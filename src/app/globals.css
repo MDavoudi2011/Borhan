@@ -263,9 +263,19 @@
   html {
     @apply font-sans;
     color-scheme: light;
-    scrollbar-gutter: stable;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent) transparent;
+  }
+
+  .katex {
+    font-size: 1.05em;
+    color: inherit;
+  }
+
+  .katex-display {
+    margin: 0 !important;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
 
   html.dark {

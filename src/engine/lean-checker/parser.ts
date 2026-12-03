@@ -1,5 +1,6 @@
 import type { Expr, Hypothesis, ParsedProof, TacticLine, TheoremHeader } from "@/engine/lean-checker/ast";
 import { freeVars } from "@/engine/lean-checker/expr";
+import { normalizeLeanUnicode } from "@/engine/lean-unicode";
 
 type TokenKind = "ident" | "nat" | "sym" | "eof";
 
@@ -332,7 +333,8 @@ function parseHeaderText(headerText: string): TheoremHeader {
 }
 
 export function parseLeanProof(code: string): ParsedProof {
-  const rawLines = code.replace(/\r\n/g, "\n").split("\n");
+  const normalized = normalizeLeanUnicode(code.replace(/\r\n/g, "\n"));
+  const rawLines = normalized.split("\n");
   const stripped = rawLines.map(stripLineComment);
   const full = stripped.join("\n");
   const byMatch = /:=[ \t]*\bby\b/.exec(full);

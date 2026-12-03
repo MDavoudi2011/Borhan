@@ -19,18 +19,31 @@ const LEAN_KEYWORDS = new Set([
   "sorry",
   "induction",
   "cases",
+  "rcases",
+  "constructor",
+  "symm",
+  "assumption",
+  "left",
+  "right",
+  "trivial",
+  "omega",
+  "decide",
+  "change",
+  "refine",
+  "with",
+  "at",
 ]);
 
 const LEAN_TYPES = new Set(["Nat", "Int", "Bool", "Prop", "Type", "Eq", "True", "False"]);
 
 const TOKEN_PATTERN =
-  /(--.*$|\b[A-Za-z_][A-Za-z0-9_']*\b|:=|⊢|∀|∃|→|←|↔|≤|≥|≠|[=+*\-])/;
+  /(--.*$|\b[A-Za-z_][A-Za-z0-9_']*\b|:=|⊢|∀|∃|→|←|↔|∧|∨|¬|⟨|⟩|≤|≥|≠|[=+*\-])/;
 
 function classifyToken(text: string): ProofTokenKind {
   if (text.startsWith("--")) return "comment";
   if (LEAN_KEYWORDS.has(text)) return "keyword";
   if (LEAN_TYPES.has(text)) return "type";
-  if (/^(:=|⊢|∀|∃|→|←|↔|≤|≥|≠|[=+*\-])$/.test(text)) return "symbol";
+  if (/^(:=|⊢|∀|∃|→|←|↔|∧|∨|¬|⟨|⟩|≤|≥|≠|[=+*\-])$/.test(text)) return "symbol";
   return "plain";
 }
 

@@ -24,7 +24,7 @@ export function RoadmapTopBar({
       >
         <div
           title="درس‌های تکمیل‌شده"
-          className="flex min-h-[44px] items-center justify-center gap-1.5 text-sm tabular-nums"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 text-sm"
         >
           <CheckCircle2
             aria-hidden="true"
@@ -41,7 +41,7 @@ export function RoadmapTopBar({
 
         <div
           title="روزهای پیوسته"
-          className="flex min-h-[44px] items-center justify-center gap-1.5 text-sm tabular-nums"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 text-sm"
         >
           <Flame
             aria-hidden="true"
@@ -58,7 +58,7 @@ export function RoadmapTopBar({
 
         <div
           title="امتیاز تجربه"
-          className="flex min-h-[44px] items-center justify-center gap-1.5 text-sm tabular-nums"
+          className="flex min-h-[44px] items-center justify-center gap-1.5 text-sm"
         >
           <Zap
             aria-hidden="true"

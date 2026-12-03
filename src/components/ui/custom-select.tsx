@@ -135,7 +135,7 @@ export function CustomSelect<T extends string>({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className="animate-step-enter absolute end-0 top-full z-50 mt-1.5 min-w-[168px] overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className="animate-step-enter absolute inset-x-0 top-full z-50 mt-1.5 w-full min-w-full overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-md"
         >
           {options.map((opt, index) => {
             const isSelected = opt.value === value;
@@ -149,7 +149,7 @@ export function CustomSelect<T extends string>({
                 onMouseEnter={() => setFocusedIndex(index)}
                 onClick={() => selectIndex(index)}
                 className={cn(
-                  "flex min-h-[40px] cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+                  "flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm",
                   isFocused && "bg-muted",
                   isSelected
                     ? "font-semibold text-primary"

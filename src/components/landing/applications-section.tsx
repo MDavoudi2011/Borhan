@@ -32,7 +32,7 @@ export function ApplicationsSection() {
               >
                 <span
                   aria-hidden="true"
-                  className="w-10 shrink-0 pt-0.5 text-2xl leading-none font-light tracking-tight text-primary tabular-nums select-none sm:w-12 sm:text-3xl"
+                  className="w-10 shrink-0 pt-0.5 text-2xl leading-none font-light tracking-tight text-primary select-none sm:w-12 sm:text-3xl"
                 >
                   {ordinal}
                 </span>

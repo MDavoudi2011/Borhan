@@ -93,7 +93,7 @@ export function CurriculumPreviewSection() {
                         href={`/learn/${lesson.slug}`}
                         className="group flex min-h-[44px] items-start gap-3 rounded-lg py-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary tabular-nums">
+                        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary">
                           {toPersianDigits(lesson.order)}
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -109,7 +109,7 @@ export function CurriculumPreviewSection() {
                   ))}
                   {unit.upcomingLessons.map((lesson) => (
                     <li key={lesson.id} className="flex items-start gap-3 py-3.5">
-                      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-background text-xs font-semibold text-muted-foreground tabular-nums">
+                      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-background text-xs font-semibold text-muted-foreground">
                         {toPersianDigits(lesson.order)}
                       </span>
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

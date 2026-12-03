@@ -39,7 +39,7 @@ export function LessonTopBar({
             <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
               {lessonTitle}
             </span>
-            <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">
               {toPersianDigits(currentStepNumber)} از{" "}
               {toPersianDigits(totalSteps)}
             </span>

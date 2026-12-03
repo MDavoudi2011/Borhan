@@ -88,13 +88,13 @@ export function LeaderboardSpotlight({
           <span className="text-[11px] font-medium opacity-85">
             {LEADERBOARD_COPY.rankPrefix}
           </span>
-          <span className="text-xl leading-tight font-extrabold tabular-nums sm:text-2xl">
+          <span className="text-xl leading-tight font-extrabold sm:text-2xl">
             {rank !== null ? toPersianDigits(rank) : "—"}
           </span>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-5 border-t border-primary-foreground/20 pt-3 text-xs font-semibold tabular-nums sm:text-sm">
+      <div className="mt-4 flex flex-wrap items-center gap-5 border-t border-primary-foreground/20 pt-3 text-xs font-semibold sm:text-sm">
         <span className="inline-flex items-center gap-1.5">
           <Zap aria-hidden="true" strokeWidth={2} className="size-4" />
           <span>

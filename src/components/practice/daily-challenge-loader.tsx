@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CodeWorkspace } from "@/components/practice/code-workspace";
+import { WorkspaceSkeleton } from "@/components/practice/workspace-skeleton";
 import { Button } from "@/components/ui/button";
 import { PRACTICE_COPY } from "@/data/practice";
 import {
@@ -56,15 +57,7 @@ export function DailyChallengeLoader() {
   }, [isConfigured]);
 
   if (loading) {
-    return (
-      <div className="flex h-dvh flex-col gap-4 bg-background p-4">
-        <div className="h-12 animate-pulse rounded-xl bg-card" />
-        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="animate-pulse rounded-2xl bg-card lg:col-span-5" />
-          <div className="animate-pulse rounded-2xl bg-card lg:col-span-7" />
-        </div>
-      </div>
-    );
+    return <WorkspaceSkeleton />;
   }
 
   if (error || !challenge) {

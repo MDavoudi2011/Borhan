@@ -141,7 +141,7 @@ export function OtpVerificationStep({
           size="sm"
           disabled={cooldown > 0 || resending}
           onClick={handleResend}
-          className="px-2 text-xs tabular-nums"
+          className="px-2 text-xs"
         >
           {resending
             ? AUTH_COPY.otp.resendLoading

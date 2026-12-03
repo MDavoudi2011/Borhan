@@ -25,7 +25,8 @@ STRICT ENGINE COMPATIBILITY RULES:
   - Supported built-in lemmas ONLY: \`Nat.add_zero\`, \`Nat.zero_add\`, \`Nat.add_comm\`, \`Nat.add_assoc\`, \`Nat.mul_zero\`, \`Nat.zero_mul\`, \`Nat.mul_one\`, \`Nat.one_mul\`, \`Nat.succ_add\`, \`Nat.add_succ\`, \`And.intro\`, \`Or.inl\`, \`Or.inr\`, \`Eq.symm\`, \`.symm\`.
 - \`starter_code\` MUST end with \`  sorry\`.
 - \`solution_code\` MUST have the exact same theorem header as \`starter_code\` and a complete, valid proof with NO \`sorry\` and NO \`admit\`.
-- Write crisp, natural Persian with standard ی/ک and proper ZWNJ (می‌شود). Never repeat "در Lean 4" at the end of sentences. Wrap inline math/code in backticks.
+- Write crisp, natural Persian with standard ی/ک and proper ZWNJ (می‌شود). Never repeat "در Lean 4" at the end of sentences.
+- In \`statement\`, format ALL mathematical expressions using standard LaTeX (inline \`$a + 0 = a$\`, \`$\\forall a, b \\in \\mathbb{N}$\`, \`$P \\land Q \\to Q \\land P$\`, and an optional standalone display equation \`$$...$$\`) instead of raw ASCII or backticks. Never include hints or reveal tactic names inside \`statement\`.
 - Avoid repeating these recent daily challenge titles:
 ${avoidList}
 
@@ -33,7 +34,7 @@ OUTPUT ONLY RAW JSON (no markdown fences):
 {
   "title": "string (Persian, 2-5 words)",
   "summary": "string (Persian, 1 crisp line)",
-  "statement": "string (Persian, clear mathematical problem statement)",
+  "statement": "string (Persian + standard LaTeX math, zero hints)",
   "difficulty": "easy" | "medium" | "hard",
   "starter_code": "theorem ... := by\\n  sorry",
   "solution_code": "theorem ... := by\\n  ..."

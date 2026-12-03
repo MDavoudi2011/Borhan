@@ -32,7 +32,7 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
-        item.summary.toLowerCase().includes(q) ||
+        item.statement.toLowerCase().includes(q) ||
         item.tactics.some((t) => t.toLowerCase().includes(q))
       );
     });
@@ -54,48 +54,52 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
   const hasFilters = query.trim().length > 0 || difficulty !== "all";
 
   return (
-    <section aria-labelledby="exercise-bank-heading" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2
-          id="exercise-bank-heading"
-          className="text-base font-bold text-foreground sm:text-lg"
-        >
-          {PRACTICE_COPY.bank.heading}
-        </h2>
+    <section
+      aria-labelledby="exercise-bank-heading"
+      className="flex flex-col gap-3.5"
+    >
+      <h2
+        id="exercise-bank-heading"
+        className="text-base font-bold text-foreground sm:text-lg"
+      >
+        {PRACTICE_COPY.bank.heading}
+      </h2>
 
-        <CustomSelect
-          value={sort}
-          options={PRACTICE_COPY.bank.sorts}
-          onChange={setSort}
-          ariaLabel={PRACTICE_COPY.bank.sortAriaLabel}
-          className="w-36 sm:w-40"
-        />
-      </div>
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-muted-foreground"
+            />
+            <Input
+              type="text"
+              inputMode="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={PRACTICE_COPY.bank.searchPlaceholder}
+              className="ps-10 pe-10"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={PRACTICE_COPY.bank.searchClearAria}
+                className="absolute inset-y-0 end-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-e-lg text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <X aria-hidden="true" strokeWidth={1.85} className="size-4" />
+              </button>
+            ) : null}
+          </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            strokeWidth={1.75}
-            className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-muted-foreground"
+          <CustomSelect
+            value={sort}
+            options={PRACTICE_COPY.bank.sorts}
+            onChange={setSort}
+            ariaLabel={PRACTICE_COPY.bank.sortAriaLabel}
+            className="w-[140px] shrink-0 sm:w-44"
           />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={PRACTICE_COPY.bank.searchPlaceholder}
-            className="ps-10 pe-10"
-          />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label={PRACTICE_COPY.bank.searchClearAria}
-              className="absolute inset-y-0 end-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-e-lg text-muted-foreground hover:text-foreground"
-            >
-              <X aria-hidden="true" className="size-4" />
-            </button>
-          ) : null}
         </div>
 
         <div
@@ -112,7 +116,7 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
                 aria-pressed={active}
                 onClick={() => setDifficulty(item.id)}
                 className={cn(
-                  "min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "min-h-[44px] rounded-lg px-2 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
                   active
                     ? "bg-card text-primary shadow-xs"
                     : "text-muted-foreground hover:text-foreground"

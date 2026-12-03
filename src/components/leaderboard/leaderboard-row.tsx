@@ -43,7 +43,7 @@ function RankMarker({ rank }: { rank: number }) {
   }
 
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center text-sm font-bold text-muted-foreground tabular-nums">
+    <span className="flex size-7 shrink-0 items-center justify-center text-sm font-bold text-muted-foreground">
       {toPersianDigits(rank)}
     </span>
   );
@@ -84,7 +84,7 @@ export function LeaderboardRow({ entry, isCurrentUser }: LeaderboardRowProps) {
         </div>
 
         {entry.streak > 0 ? (
-          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
+          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
             <Flame aria-hidden="true" strokeWidth={2} className="size-3 text-hint" />
             <span>
               {toPersianDigits(entry.streak)} {LEADERBOARD_COPY.streakUnit}
@@ -95,7 +95,7 @@ export function LeaderboardRow({ entry, isCurrentUser }: LeaderboardRowProps) {
 
       <div
         title={`${toPersianDigits(entry.xp)} ${LEADERBOARD_COPY.xpUnit}`}
-        className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-foreground tabular-nums"
+        className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-foreground"
       >
         <Zap aria-hidden="true" strokeWidth={2} className="size-4 text-primary" />
         <span>{toPersianDigits(entry.xp)}</span>

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const TOKEN_CLASSES: Record<ProofTokenKind, string> = {
   plain: "text-foreground",
   keyword: "font-semibold text-code-keyword",
-  symbol: "font-semibold text-code-symbol",
+  symbol: "font-normal text-code-symbol",
   type: "font-medium text-code-type",
   comment: "text-code-comment",
 };

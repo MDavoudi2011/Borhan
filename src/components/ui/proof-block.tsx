@@ -36,7 +36,7 @@ export interface ProofBlockProps extends React.ComponentProps<"div"> {
 const TOKEN_KIND_CLASSES: Record<ProofTokenKind, string> = {
   plain: "text-foreground",
   keyword: "font-semibold text-code-keyword",
-  symbol: "font-semibold text-code-symbol",
+  symbol: "font-normal text-code-symbol",
   type: "font-medium text-code-type",
   comment: "text-code-comment",
 };
@@ -155,8 +155,8 @@ function ProofBlock({
                 </div>
               ))}
               <div className="mt-1 whitespace-pre border-t border-border pt-1.5">
-                <span className="font-semibold text-code-symbol">⊢ </span>
-                <span className="font-semibold text-foreground">
+                <span className="font-normal text-code-symbol">⊢ </span>
+                <span className="font-medium text-foreground">
                   {proofState.goal}
                 </span>
               </div>

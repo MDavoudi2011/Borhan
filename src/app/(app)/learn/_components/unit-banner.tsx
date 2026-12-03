@@ -51,7 +51,7 @@ export function UnitBanner({
             <span>فصل {toPersianDigits(unit.order)}</span>
           </span>
 
-          <span className="text-xs font-semibold opacity-95 tabular-nums">
+          <span className="text-xs font-semibold opacity-95">
             {toPersianDigits(completedInUnit)} از {toPersianDigits(totalInUnit)}{" "}
             درس
           </span>

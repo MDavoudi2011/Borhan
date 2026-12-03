@@ -3,14 +3,19 @@
 import { useRef } from "react";
 import type { ProofTokenKind } from "@/components/ui/proof-block";
 import { toProofLines } from "@/engine/lean-tokenizer";
+import {
+  applyLeanUnicodeAtCursor,
+  applyLeanUnicodeOnTab,
+  normalizeLeanUnicode,
+} from "@/engine/lean-unicode";
 import { cn } from "@/lib/utils";
 
-const LEAN_SYMBOLS = ["←", "→", "∀", "∧", "∨", "¬", "⟨", "⟩"] as const;
+const LEAN_SYMBOLS = ["←", "→", "∀", "∃", "∧", "∨", "¬", "⟨", "⟩"] as const;
 
 const TOKEN_CLASSES: Record<ProofTokenKind, string> = {
   plain: "text-foreground",
   keyword: "text-code-keyword",
-  symbol: "text-code-symbol",
+  symbol: "font-normal text-code-symbol",
   type: "text-code-type",
   comment: "text-code-comment",
 };
@@ -47,6 +52,15 @@ export function LeanCodeEditor({
     }
   }
 
+  function restoreCursor(pos: number): void {
+    window.requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      ta.focus();
+      ta.setSelectionRange(pos, pos);
+    });
+  }
+
   function insertAtCursor(snippet: string): void {
     const ta = textareaRef.current;
     if (!ta) {
@@ -57,11 +71,30 @@ export function LeanCodeEditor({
     const end = ta.selectionEnd ?? value.length;
     const next = value.slice(0, start) + snippet + value.slice(end);
     onChange(next);
-    window.requestAnimationFrame(() => {
-      ta.focus();
-      const pos = start + snippet.length;
-      ta.setSelectionRange(pos, pos);
-    });
+    restoreCursor(start + snippet.length);
+  }
+
+  function handleChange(event: React.ChangeEvent<HTMLTextAreaElement>): void {
+    const rawNext = event.target.value;
+    const cursor = event.target.selectionStart ?? rawNext.length;
+
+    // Handle multi-character paste containing \forall, \exists, etc.
+    if (rawNext.length - value.length > 1) {
+      const before = normalizeLeanUnicode(rawNext.slice(0, cursor));
+      const after = normalizeLeanUnicode(rawNext.slice(cursor));
+      const normalized = before + after;
+      onChange(normalized);
+      if (normalized !== rawNext) {
+        restoreCursor(before.length);
+      }
+      return;
+    }
+
+    const result = applyLeanUnicodeAtCursor(rawNext, cursor);
+    onChange(result.value);
+    if (result.replaced) {
+      restoreCursor(result.cursor);
+    }
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>): void {
@@ -70,9 +103,18 @@ export function LeanCodeEditor({
       onRun();
       return;
     }
+
     if (event.key === "Tab") {
       event.preventDefault();
-      insertAtCursor("  ");
+      const ta = textareaRef.current;
+      const cursor = ta?.selectionStart ?? value.length;
+      const tabResult = applyLeanUnicodeOnTab(value, cursor);
+      if (tabResult.replaced) {
+        onChange(tabResult.value);
+        restoreCursor(tabResult.cursor);
+      } else {
+        insertAtCursor("  ");
+      }
     }
   }
 
@@ -80,16 +122,16 @@ export function LeanCodeEditor({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-code">
       <div
         dir="ltr"
-        className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-1.5"
+        className="flex h-9 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border bg-card px-3 whitespace-nowrap"
       >
-        <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+        <span className="shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">
           Lean 4
         </span>
 
         <div
           role="toolbar"
           aria-label="درج سریع نمادهای منطقی"
-          className="flex flex-wrap items-center gap-1"
+          className="flex shrink-0 items-center gap-1"
         >
           {LEAN_SYMBOLS.map((sym) => (
             <button
@@ -98,7 +140,7 @@ export function LeanCodeEditor({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => insertAtCursor(sym)}
               aria-label={`درج ${sym}`}
-              className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-md border border-border bg-background px-1.5 font-mono text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background px-1.5 font-mono text-xs font-normal text-foreground transition-colors hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {sym}
             </button>
@@ -110,7 +152,7 @@ export function LeanCodeEditor({
         <div
           ref={gutterRef}
           aria-hidden="true"
-          className="w-10 shrink-0 select-none overflow-hidden border-e border-border/70 bg-card/50 py-4 text-right font-mono text-[13px] leading-7 tabular-nums text-muted-foreground"
+          className="w-10 shrink-0 select-none overflow-hidden border-e border-border/70 bg-card/50 py-3.5 text-right font-mono text-[13px] leading-6 tabular-nums text-muted-foreground"
         >
           {rawLines.map((_, idx) => {
             const lineNum = idx + 1;
@@ -133,7 +175,7 @@ export function LeanCodeEditor({
           <pre
             ref={preRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden p-4 font-mono text-[13px] leading-7 font-normal whitespace-pre"
+            className="pointer-events-none absolute inset-0 overflow-hidden p-3.5 font-mono text-[13px] leading-6 font-normal whitespace-pre"
           >
             {highlightedLines.map((line) => (
               <div
@@ -158,7 +200,7 @@ export function LeanCodeEditor({
           <textarea
             ref={textareaRef}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={handleChange}
             onScroll={syncScroll}
             onKeyDown={handleKeyDown}
             spellCheck={false}
@@ -167,7 +209,7 @@ export function LeanCodeEditor({
             autoCorrect="off"
             wrap="off"
             aria-label="ویرایشگر کد Lean 4"
-            className="absolute inset-0 size-full resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-7 font-normal whitespace-pre text-transparent caret-foreground outline-none selection:bg-primary/25"
+            className="absolute inset-0 size-full resize-none overflow-auto bg-transparent p-3.5 font-mono text-[13px] leading-6 font-normal whitespace-pre text-transparent caret-foreground outline-none selection:bg-primary/25"
           />
         </div>
       </div>

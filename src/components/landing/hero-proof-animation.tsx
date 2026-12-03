@@ -47,7 +47,7 @@ export function HeroProofAnimation() {
           </span>
         </div>
 
-        <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-xs font-medium text-muted-foreground">
           گام {toPersianDigits(frame.stepOrder)} از{" "}
           {toPersianDigits(HERO_ANIMATION_FRAMES.length)}
         </span>
@@ -88,9 +88,9 @@ export function HeroProofAnimation() {
             </span>
             <code
               dir="ltr"
-              className="font-mono text-xs font-semibold text-foreground sm:text-sm [unicode-bidi:isolate]"
+              className="font-mono text-xs font-medium text-foreground sm:text-sm [unicode-bidi:isolate]"
             >
-              <span className="text-code-symbol">⊢ </span>
+              <span className="font-normal text-code-symbol">⊢ </span>
               {frame.goal}
             </code>
           </>

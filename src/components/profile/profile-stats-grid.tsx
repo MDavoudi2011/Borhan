@@ -19,7 +19,7 @@ export function ProfileStatsGrid({
     <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
       <div className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-2.5 py-4 text-center sm:px-4">
         <Zap aria-hidden="true" strokeWidth={2} className="size-5 text-primary" />
-        <span className="text-lg font-bold text-foreground tabular-nums sm:text-xl">
+        <span className="text-lg font-bold text-foreground sm:text-xl">
           {toPersianDigits(xp)}
         </span>
         <span className="text-[11px] font-medium text-muted-foreground sm:text-xs">
@@ -29,7 +29,7 @@ export function ProfileStatsGrid({
 
       <div className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-2.5 py-4 text-center sm:px-4">
         <Flame aria-hidden="true" strokeWidth={2} className="size-5 text-hint" />
-        <span className="text-lg font-bold text-foreground tabular-nums sm:text-xl">
+        <span className="text-lg font-bold text-foreground sm:text-xl">
           {toPersianDigits(streak)}
         </span>
         <span className="text-[11px] font-medium text-muted-foreground sm:text-xs">
@@ -43,7 +43,7 @@ export function ProfileStatsGrid({
           strokeWidth={2}
           className="size-5 text-success"
         />
-        <span className="text-lg font-bold text-foreground tabular-nums sm:text-xl">
+        <span className="text-lg font-bold text-foreground sm:text-xl">
           {toPersianDigits(completedCount)} از{" "}
           {toPersianDigits(totalPlayableCount)}
         </span>

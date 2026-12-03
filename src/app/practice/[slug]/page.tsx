@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ExerciseLoader } from "@/components/practice/exercise-loader";
+import { WorkspaceSkeleton } from "@/components/practice/workspace-skeleton";
 
 export const metadata: Metadata = {
   title: "تمرین | برهان",
@@ -20,14 +21,7 @@ export default function PracticeExercisePage({
   params,
 }: PracticeExercisePageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-5 px-4 py-8 sm:px-6">
-          <div className="h-12 animate-pulse rounded-xl bg-card" />
-          <div className="h-64 animate-pulse rounded-2xl bg-card" />
-        </div>
-      }
-    >
+    <Suspense fallback={<WorkspaceSkeleton />}>
       <ExercisePageContent params={params} />
     </Suspense>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Vazirmatn } from "next/font/google";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { ThemeInitializer } from "@/components/theme-toggle";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 const vazirmatn = Vazirmatn({

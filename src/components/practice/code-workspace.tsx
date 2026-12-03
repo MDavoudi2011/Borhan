@@ -1,17 +1,16 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowRight, Play, RotateCcw } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { LeanCodeEditor } from "@/components/practice/lean-code-editor";
+import { PaneResizer } from "@/components/practice/pane-resizer";
 import { ProblemStatementPanel } from "@/components/practice/problem-statement-panel";
 import {
   ProofStatusPanel,
   type WorkspaceRewardState,
 } from "@/components/practice/proof-status-panel";
-import { Button } from "@/components/ui/button";
-import { DIFFICULTY_LABELS, PRACTICE_COPY } from "@/data/practice";
+import { WorkspaceHeader } from "@/components/practice/workspace-header";
+import { PRACTICE_COPY } from "@/data/practice";
 import { checkLeanProof, type CheckResult } from "@/engine/lean-checker";
 import {
   markGuestDailyCompleted,
@@ -21,6 +20,18 @@ import { useProgress } from "@/engine/use-progress";
 import { createClient } from "@/lib/supabase/client";
 import type { PracticeDifficulty } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
+
+const DEFAULT_STATEMENT_PCT = 40;
+const MIN_STATEMENT_PCT = 24;
+const MAX_STATEMENT_PCT = 60;
+
+const DEFAULT_EDITOR_PCT = 60;
+const MIN_EDITOR_PCT = 28;
+const MAX_EDITOR_PCT = 78;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
 
 export interface CodeWorkspaceProps {
   mode: "daily" | "exercise";
@@ -45,6 +56,12 @@ export function CodeWorkspace({
   const { refreshRemoteProgress } = useProgress();
   const [code, setCode] = useState(starterCode);
   const [mobileTab, setMobileTab] = useState<"statement" | "editor">("editor");
+  const [statementPct, setStatementPct] = useState(DEFAULT_STATEMENT_PCT);
+  const [editorPct, setEditorPct] = useState(DEFAULT_EDITOR_PCT);
+
+  const splitContainerRef = useRef<HTMLDivElement>(null);
+  const editorColumnRef = useRef<HTMLDivElement>(null);
+
   const initialPreview = useMemo(() => {
     const withoutSorry = starterCode.replace(/\bsorry\b/g, "");
     return checkLeanProof(withoutSorry);
@@ -106,58 +123,36 @@ export function CodeWorkspace({
     setResult(initialPreview);
   }
 
+  const handleVerticalResize = useCallback((clientX: number) => {
+    const container = splitContainerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    // RTL: statement column starts at the right edge and grows toward the left.
+    const widthFromRight = rect.right - clientX;
+    setStatementPct(
+      clamp((widthFromRight / rect.width) * 100, MIN_STATEMENT_PCT, MAX_STATEMENT_PCT)
+    );
+  }, []);
+
+  const handleHorizontalResize = useCallback((_clientX: number, clientY: number) => {
+    const column = editorColumnRef.current;
+    if (!column) return;
+    const rect = column.getBoundingClientRect();
+    if (rect.height <= 0) return;
+    const heightFromTop = clientY - rect.top;
+    setEditorPct(
+      clamp((heightFromTop / rect.height) * 100, MIN_EDITOR_PCT, MAX_EDITOR_PCT)
+    );
+  }, []);
+
   const accomplished = Boolean(result?.ok && result.accomplished);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <header className="flex h-[57px] shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            render={<Link href="/practice" />}
-            nativeButton={false}
-            aria-label={PRACTICE_COPY.workspace.backAriaLabel}
-          >
-            <ArrowRight strokeWidth={1.75} className="size-4" />
-          </Button>
-          <span className="truncate text-sm font-bold text-foreground sm:text-base">
-            {title}
-          </span>
-          <span className="hidden shrink-0 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-semibold text-muted-foreground sm:inline">
-            {DIFFICULTY_LABELS[difficulty]}
-          </span>
-        </div>
+      <WorkspaceHeader onReset={handleReset} onRun={handleRun} />
 
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleReset}
-            title={PRACTICE_COPY.workspace.resetLabel}
-            aria-label={PRACTICE_COPY.workspace.resetLabel}
-            className="gap-1.5 px-2.5 sm:px-3"
-          >
-            <RotateCcw aria-hidden="true" strokeWidth={1.75} className="size-4" />
-            <span className="hidden sm:inline">
-              {PRACTICE_COPY.workspace.resetLabel}
-            </span>
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleRun}
-            className="gap-1.5 px-3.5 sm:px-4"
-          >
-            <Play aria-hidden="true" strokeWidth={2} className="size-3.5" />
-            <span>{PRACTICE_COPY.workspace.runLabel}</span>
-          </Button>
-        </div>
-      </header>
-
-      <div className="grid shrink-0 grid-cols-2 border-b border-border bg-card p-1.5 lg:hidden">
+      <div className="grid shrink-0 grid-cols-2 gap-1.5 border-b border-border bg-card p-1.5 lg:hidden">
         {(["statement", "editor"] as const).map((tab) => {
           const active = mobileTab === tab;
           return (
@@ -166,7 +161,7 @@ export function CodeWorkspace({
               type="button"
               onClick={() => setMobileTab(tab)}
               className={cn(
-                "min-h-[40px] rounded-lg text-xs font-semibold transition-colors",
+                "min-h-[44px] rounded-lg text-xs font-semibold transition-colors",
                 active
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -180,31 +175,55 @@ export function CodeWorkspace({
         })}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-12">
+      <div
+        ref={splitContainerRef}
+        className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:flex-row"
+      >
         <aside
+          style={{ ["--pane-statement" as string]: `${statementPct}%` }}
           className={cn(
-            "min-h-0 overflow-y-auto border-border bg-background lg:col-span-5 lg:block lg:border-e",
+            "min-h-0 flex-1 overflow-y-auto bg-background lg:flex-none lg:w-[var(--pane-statement)] lg:block",
             mobileTab === "statement" ? "block" : "hidden"
           )}
         >
           <ProblemStatementPanel
+            mode={mode}
             title={title}
             statement={statement}
             difficulty={difficulty}
             xpReward={xpReward}
-            starterCode={starterCode}
             accomplished={accomplished}
             rewardState={rewardState}
           />
         </aside>
 
+        <PaneResizer
+          orientation="vertical"
+          ariaLabel="تغییر عرض ستون صورت مسئله و ویرایشگر"
+          valueNow={statementPct}
+          valueMin={MIN_STATEMENT_PCT}
+          valueMax={MAX_STATEMENT_PCT}
+          onResize={handleVerticalResize}
+          onStep={(delta) =>
+            setStatementPct((prev) =>
+              clamp(prev + delta, MIN_STATEMENT_PCT, MAX_STATEMENT_PCT)
+            )
+          }
+          onReset={() => setStatementPct(DEFAULT_STATEMENT_PCT)}
+          className="hidden lg:block"
+        />
+
         <div
+          ref={editorColumnRef}
           className={cn(
-            "min-h-0 min-w-0 flex-col lg:col-span-7 lg:flex",
+            "min-h-0 min-w-0 flex-1 flex-col lg:flex",
             mobileTab === "editor" ? "flex" : "hidden"
           )}
         >
-          <div className="flex min-h-0 flex-[62] flex-col">
+          <div
+            style={{ height: `${editorPct}%` }}
+            className="flex min-h-0 shrink-0 flex-col"
+          >
             <LeanCodeEditor
               value={code}
               onChange={setCode}
@@ -212,7 +231,23 @@ export function CodeWorkspace({
               errorLine={result?.error?.line}
             />
           </div>
-          <div className="flex min-h-0 flex-[38] flex-col">
+
+          <PaneResizer
+            orientation="horizontal"
+            ariaLabel="تغییر ارتفاع ویرایشگر کد و وضعیت اثبات"
+            valueNow={editorPct}
+            valueMin={MIN_EDITOR_PCT}
+            valueMax={MAX_EDITOR_PCT}
+            onResize={handleHorizontalResize}
+            onStep={(delta) =>
+              setEditorPct((prev) =>
+                clamp(prev + delta, MIN_EDITOR_PCT, MAX_EDITOR_PCT)
+              )
+            }
+            onReset={() => setEditorPct(DEFAULT_EDITOR_PCT)}
+          />
+
+          <div className="flex min-h-0 flex-1 flex-col">
             <ProofStatusPanel result={result} rewardState={rewardState} />
           </div>
         </div>

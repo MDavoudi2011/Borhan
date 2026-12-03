@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { CheckCircle2, Clock, Flame, RotateCcw, Target, Zap } from "lucide-react";
+import { CheckCircle2, Clock, Flame, RotateCcw, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { XpAmount } from "@/components/ui/xp-amount";
 import type { LessonCompletionSummary } from "@/engine/lesson-runner";
 import { toPersianDigits } from "@/lib/format";
 
@@ -59,13 +60,14 @@ export function LessonCompleteCard({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs font-semibold text-success-foreground tabular-nums">
-            <span className="inline-flex items-center gap-1.5">
-              <Zap aria-hidden="true" strokeWidth={2} className="size-3.5 text-success" />
-              <span>
-                +{toPersianDigits(xpEarned)} امتیاز
-                {!isFirstCompletion ? " (مرور)" : ""}
-              </span>
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs font-semibold text-success-foreground">
+            <span className="inline-flex items-center gap-1">
+              <XpAmount
+                amount={xpEarned}
+                showUnit
+                iconClassName="text-success"
+              />
+              {!isFirstCompletion ? <span>(مرور)</span> : null}
             </span>
 
             {streak > 0 ? (
@@ -84,7 +86,7 @@ export function LessonCompleteCard({
                 <CheckCircle2 aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
                 <span className="text-xs font-medium text-success-foreground">گام‌ها</span>
               </div>
-              <span className="text-lg font-bold text-foreground tabular-nums sm:text-xl">
+              <span className="text-lg font-bold text-foreground sm:text-xl">
                 {toPersianDigits(summary.totalSteps)} از{" "}
                 {toPersianDigits(summary.totalSteps)}
               </span>
@@ -95,7 +97,7 @@ export function LessonCompleteCard({
                 <Target aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
                 <span className="text-xs font-medium text-accent-foreground">دقت</span>
               </div>
-              <span className="text-lg font-bold text-foreground tabular-nums sm:text-xl">
+              <span className="text-lg font-bold text-foreground sm:text-xl">
                 {toPersianDigits(accuracyPercent)}٪
               </span>
             </div>
@@ -105,7 +107,7 @@ export function LessonCompleteCard({
                 <Clock aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
                 <span className="text-xs font-medium text-hint-foreground">زمان</span>
               </div>
-              <span className="text-lg font-bold text-foreground tabular-nums sm:text-xl">
+              <span className="text-lg font-bold text-foreground sm:text-xl">
                 {toPersianDigits(summary.formattedDuration)}
               </span>
             </div>

@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { CheckCircle2, Zap } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import type { WorkspaceRewardState } from "@/components/practice/proof-status-panel";
 import { Button } from "@/components/ui/button";
-import { FormattedText } from "@/components/ui/formatted-text";
-import { ProofBlock } from "@/components/ui/proof-block";
+import { MathText } from "@/components/ui/math-text";
+import { XpAmount } from "@/components/ui/xp-amount";
 import { DIFFICULTY_LABELS, PRACTICE_COPY } from "@/data/practice";
-import { toProofLines } from "@/engine/lean-tokenizer";
-import { toPersianDigits } from "@/lib/format";
 import type { PracticeDifficulty } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
@@ -17,73 +15,72 @@ const DIFFICULTY_BADGE: Record<PracticeDifficulty, string> = {
 };
 
 export interface ProblemStatementPanelProps {
+  mode: "daily" | "exercise";
   title: string;
   statement: string;
   difficulty: PracticeDifficulty;
   xpReward: number;
-  starterCode: string;
   accomplished: boolean;
   rewardState: WorkspaceRewardState;
 }
 
-function extractHeaderLines(starterCode: string): string[] {
-  const idx = starterCode.indexOf(":= by");
-  const header = idx === -1 ? starterCode : starterCode.slice(0, idx + 5);
-  return header.trim().split("\n");
-}
-
 export function ProblemStatementPanel({
+  mode,
   title,
   statement,
   difficulty,
   xpReward,
-  starterCode,
   accomplished,
   rewardState,
 }: ProblemStatementPanelProps) {
-  const signatureLines = toProofLines(extractHeaderLines(starterCode));
-
   return (
-    <div className="flex flex-col gap-5 p-4 sm:p-6">
+    <div className="flex flex-col gap-5 p-5 sm:p-6">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              "rounded-md px-2.5 py-0.5 text-xs font-semibold",
-              DIFFICULTY_BADGE[difficulty]
-            )}
-          >
-            {DIFFICULTY_LABELS[difficulty]}
-          </span>
-
-          <span className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground tabular-nums">
-            <Zap aria-hidden="true" strokeWidth={2} className="size-3.5 text-primary" />
-            <span>
-              +{toPersianDigits(xpReward)} {PRACTICE_COPY.daily.xpUnit}
+          {mode === "exercise" ? (
+            <span
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs font-semibold",
+                DIFFICULTY_BADGE[difficulty]
+              )}
+            >
+              {DIFFICULTY_LABELS[difficulty]}
             </span>
-          </span>
+          ) : (
+            <span className="rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-foreground">
+              {PRACTICE_COPY.daily.badge}
+            </span>
+          )}
+
+          <XpAmount
+            amount={xpReward}
+            showUnit
+            unitLabel={PRACTICE_COPY.daily.xpUnit}
+            iconClassName="text-primary"
+            className="rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground"
+          />
         </div>
 
-        <h1 className="text-xl leading-[1.4] font-bold text-foreground sm:text-2xl">
+        <h1 className="text-xl leading-[1.4] font-bold tracking-tight text-foreground sm:text-2xl">
           {title}
         </h1>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <h2 className="text-xs font-bold text-muted-foreground">
+      <section
+        aria-labelledby="problem-statement-heading"
+        className="flex flex-col gap-2.5 border-t border-border pt-4"
+      >
+        <h2
+          id="problem-statement-heading"
+          className="text-xs font-bold text-muted-foreground"
+        >
           {PRACTICE_COPY.workspace.statementHeading}
         </h2>
-        <p className="text-sm leading-[1.95] text-foreground sm:text-[0.9375rem]">
-          <FormattedText text={statement} />
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <span className="text-xs font-bold text-muted-foreground">
-          {PRACTICE_COPY.workspace.signatureLabel}
-        </span>
-        <ProofBlock lines={signatureLines} />
-      </div>
+        <MathText
+          text={statement}
+          className="text-sm text-foreground sm:text-[0.9375rem]"
+        />
+      </section>
 
       {accomplished ? (
         <div className="animate-step-enter flex flex-col gap-3.5 rounded-2xl border border-success-border bg-success-surface p-4">
