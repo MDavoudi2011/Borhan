@@ -7,6 +7,7 @@ import { LogOut, User, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BidiText } from "@/components/ui/bidi-text";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { LANDING_NAV } from "@/data/landing";
@@ -69,9 +70,10 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
           <Link
             href="/"
             onClick={onClose}
-            className="inline-flex min-h-[44px] items-center text-xl font-bold tracking-tight text-primary"
+            className="inline-flex min-h-[44px] items-center gap-2.5 text-xl font-bold tracking-tight text-foreground"
           >
-            {LANDING_NAV.brand}
+            <BrandMark size="sm" />
+            <span>{LANDING_NAV.brand}</span>
           </Link>
 
           <Button
@@ -100,6 +102,21 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
             </Link>
           ))}
 
+          {user ? (
+            <Link
+              href="/profile"
+              onClick={onClose}
+              className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <User
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className="size-4 text-muted-foreground"
+              />
+              <span>صفحهٔ پروفایل ({displayName ?? "حساب کاربری"})</span>
+            </Link>
+          ) : null}
+
           <Separator className="my-3" />
 
           <div className="flex items-center justify-between px-1 py-1">
@@ -111,23 +128,12 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
         </nav>
 
         <div className="flex flex-col gap-2.5 border-t border-border p-4">
-          {user ? (
-            <div className="flex items-center gap-2 px-1 pb-1 text-sm font-medium text-foreground">
-              <User
-                aria-hidden="true"
-                strokeWidth={1.75}
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-              <span className="truncate">{displayName ?? "حساب کاربری"}</span>
-            </div>
-          ) : null}
-
           <Button
             render={<Link href={LANDING_NAV.ctaHref} onClick={onClose} />}
             nativeButton={false}
             className="w-full"
           >
-            {LANDING_NAV.ctaLabel}
+            {user ? "ادامهٔ یادگیری" : LANDING_NAV.ctaLabel}
           </Button>
 
           {user ? (
@@ -136,10 +142,10 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
               variant="outline"
               disabled={signingOut}
               onClick={handleSignOut}
-              className="w-full gap-2"
+              className="w-full gap-2 border-destructive-border bg-destructive-surface/45 text-destructive hover:bg-destructive-surface hover:text-destructive-foreground"
             >
               <LogOut aria-hidden="true" strokeWidth={1.75} className="size-4" />
-              <span>خروج از حساب</span>
+              <span>{signingOut ? "در حال خروج..." : "خروج از حساب"}</span>
             </Button>
           ) : (
             <Button

@@ -132,3 +132,19 @@ export async function resendSignupOtp(email: string): Promise<string | null> {
   }
 }
 
+export async function requestPasswordReset(email: string): Promise<string | null> {
+  const trimmed = email.trim();
+  if (!trimmed) return AUTH_COPY.validation.emailRequired;
+  if (!EMAIL_PATTERN.test(trimmed)) return AUTH_COPY.validation.emailInvalid;
+
+  try {
+    const supabase = createClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+    });
+    return error ? mapSupabaseAuthError(error.message).message : null;
+  } catch {
+    return mapSupabaseAuthError(null).message;
+  }
+}
+

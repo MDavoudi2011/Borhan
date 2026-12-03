@@ -6,7 +6,7 @@ import { CheckCircle2, Clock, Lock, RotateCcw, X } from "lucide-react";
 import type {
   LessonNodeState,
   RoadmapLessonItem,
-} from "@/app/learn/_components/roadmap-types";
+} from "@/app/(app)/learn/_components/roadmap-types";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
 import { toPersianDigits } from "@/lib/format";

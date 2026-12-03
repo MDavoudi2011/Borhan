@@ -2,7 +2,7 @@ import { Check, Clock, Lock, Play } from "lucide-react";
 import type {
   LessonNodeState,
   RoadmapLessonItem,
-} from "@/app/learn/_components/roadmap-types";
+} from "@/app/(app)/learn/_components/roadmap-types";
 import { toPersianDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

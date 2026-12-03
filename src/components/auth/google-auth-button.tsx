@@ -43,7 +43,7 @@ export function GoogleAuthButton({ disabled, onError }: GoogleAuthButtonProps) {
       variant="outline"
       disabled={disabled || submitting}
       onClick={handleGoogleLogin}
-      className="w-full gap-2.5"
+      className="w-full gap-2.5 bg-background/60 hover:bg-muted"
     >
       {submitting ? (
         <Loader2 aria-hidden="true" className="size-4 animate-spin" />
@@ -51,9 +51,24 @@ export function GoogleAuthButton({ disabled, onError }: GoogleAuthButtonProps) {
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="size-4 shrink-0 fill-current"
+          className="size-[18px] shrink-0"
         >
-          <path d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.38-1.46 4.05-5.27 4.05-3.17 0-5.76-2.63-5.76-5.88s2.59-5.88 5.76-5.88c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.78 3.85 14.68 3 12.17 3 7.1 3 3 7.11 3 12.25s4.1 9.25 9.17 9.25c5.3 0 8.81-3.73 8.81-8.98 0-.6-.06-1.06-.15-1.42z" />
+          <path
+            fill="#4285F4"
+            d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+          />
+          <path
+            fill="#34A853"
+            d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+          />
+          <path
+            fill="#FBBC05"
+            d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
+          />
+          <path
+            fill="#EA4335"
+            d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+          />
         </svg>
       )}
       <span>
@@ -62,4 +77,3 @@ export function GoogleAuthButton({ disabled, onError }: GoogleAuthButtonProps) {
     </Button>
   );
 }
-

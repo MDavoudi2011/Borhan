@@ -1,3 +1,12 @@
+export interface LeaderboardEntryRow {
+  user_id: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  xp: number;
+  streak: number;
+  rank: number;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -5,6 +14,7 @@ export interface Database {
         Row: {
           id: string;
           display_name: string | null;
+          avatar_url: string | null;
           xp: number;
           streak: number;
           last_active_date: string | null;
@@ -14,6 +24,7 @@ export interface Database {
         Insert: {
           id: string;
           display_name?: string | null;
+          avatar_url?: string | null;
           xp?: number;
           streak?: number;
           last_active_date?: string | null;
@@ -23,6 +34,7 @@ export interface Database {
         Update: {
           id?: string;
           display_name?: string | null;
+          avatar_url?: string | null;
           xp?: number;
           streak?: number;
           last_active_date?: string | null;
@@ -51,7 +63,18 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      get_leaderboard: {
+        Args: {
+          limit_count?: number;
+        };
+        Returns: LeaderboardEntryRow[];
+      };
+      get_my_rank: {
+        Args: Record<string, never>;
+        Returns: LeaderboardEntryRow[];
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
@@ -60,4 +83,3 @@ export interface Database {
 export type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 export type LessonCompletionRow =
   Database["public"]["Tables"]["lesson_completions"]["Row"];
-

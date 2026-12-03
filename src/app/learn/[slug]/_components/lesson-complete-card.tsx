@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, Clock, Flame, RotateCcw, Sparkles, Target } from "lucide-react";
+import { CheckCircle2, Clock, Flame, RotateCcw, Target, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import type { LessonCompletionSummary } from "@/engine/lesson-runner";
@@ -61,7 +61,7 @@ export function LessonCompleteCard({
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs font-semibold text-success-foreground tabular-nums">
             <span className="inline-flex items-center gap-1.5">
-              <Sparkles aria-hidden="true" strokeWidth={1.75} className="size-3.5 text-success" />
+              <Zap aria-hidden="true" strokeWidth={2} className="size-3.5 text-success" />
               <span>
                 +{toPersianDigits(xpEarned)} امتیاز
                 {!isFirstCompletion ? " (مرور)" : ""}

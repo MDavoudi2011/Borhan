@@ -1,9 +1,9 @@
-import { NodeDetailPopover } from "@/app/learn/_components/node-detail-popover";
-import { PathNode } from "@/app/learn/_components/path-node";
+import { NodeDetailPopover } from "@/app/(app)/learn/_components/node-detail-popover";
+import { PathNode } from "@/app/(app)/learn/_components/path-node";
 import type {
   LessonNodeState,
   RoadmapLessonItem,
-} from "@/app/learn/_components/roadmap-types";
+} from "@/app/(app)/learn/_components/roadmap-types";
 
 const CANVAS_WIDTH = 320;
 const CENTER_X = CANVAS_WIDTH / 2;

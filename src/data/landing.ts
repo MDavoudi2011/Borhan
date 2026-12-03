@@ -188,10 +188,4 @@ export const LANDING_FOOTER_COPY = {
   copyrightMiddle: "— تمامی حقوق برای پلتفرم",
   brandName: "برهان",
   copyrightSuffix: "محفوظ است.",
-  links: [
-    { href: "/learn", label: "مسیر یادگیری" },
-    { href: "/#what-is-lean", label: "Lean 4 چیست؟" },
-    { href: "/#applications", label: "کاربردها" },
-    { href: "/login", label: "ورود / ثبت‌نام" },
-  ],
 } as const;

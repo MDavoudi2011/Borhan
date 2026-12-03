@@ -1,7 +1,6 @@
-import Link from "next/link";
+import { HeroCtaActions } from "@/components/landing/hero-cta-actions";
 import { HeroProofAnimation } from "@/components/landing/hero-proof-animation";
 import { BidiText } from "@/components/ui/bidi-text";
-import { Button } from "@/components/ui/button";
 import { LANDING_HERO } from "@/data/landing";
 
 export function HeroSection() {
@@ -26,26 +25,7 @@ export function HeroSection() {
             <BidiText text={LANDING_HERO.subtitle} />
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Button
-              size="lg"
-              render={<Link href={LANDING_HERO.primaryCtaHref} />}
-              nativeButton={false}
-              className="px-6"
-            >
-              {LANDING_HERO.primaryCtaLabel}
-            </Button>
-
-            <Button
-              variant="outline"
-              size="lg"
-              render={<Link href={LANDING_HERO.secondaryCtaHref} />}
-              nativeButton={false}
-              className="px-5"
-            >
-              {LANDING_HERO.secondaryCtaLabel}
-            </Button>
-          </div>
+          <HeroCtaActions />
         </div>
 
         <div className="min-w-0 max-w-full lg:col-span-6">

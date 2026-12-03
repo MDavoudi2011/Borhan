@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { ClosingCtaActions } from "@/components/landing/closing-cta-actions";
 import { CLOSING_CTA_COPY } from "@/data/landing";
 
 export function ClosingCtaSection() {
@@ -21,27 +20,7 @@ export function ClosingCtaSection() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button
-            variant="outline"
-            size="lg"
-            render={<Link href={CLOSING_CTA_COPY.primaryHref} />}
-            nativeButton={false}
-            className="border-primary-border bg-card px-7 text-foreground shadow-[2px_2px_0_0_var(--primary-border)] hover:bg-background"
-          >
-            {CLOSING_CTA_COPY.primaryLabel}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="lg"
-            render={<Link href={CLOSING_CTA_COPY.secondaryHref} />}
-            nativeButton={false}
-            className="border border-primary-foreground/35 px-6 text-primary-foreground hover:bg-primary-foreground/15"
-          >
-            {CLOSING_CTA_COPY.secondaryLabel}
-          </Button>
-        </div>
+        <ClosingCtaActions />
       </div>
     </section>
   );

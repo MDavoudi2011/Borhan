@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { CurriculumRoadmap } from "@/app/learn/_components/curriculum-roadmap";
+import { CurriculumRoadmap } from "@/app/(app)/learn/_components/curriculum-roadmap";
 import type {
   RoadmapLessonItem,
   RoadmapUnitItem,
-} from "@/app/learn/_components/roadmap-types";
+} from "@/app/(app)/learn/_components/roadmap-types";
 import { getLessonBySlug, LESSONS, UNITS } from "@/content";
 
 export const metadata: Metadata = {

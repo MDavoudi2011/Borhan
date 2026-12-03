@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-type ThemeMode = "light" | "dark";
+export type ThemeMode = "light" | "dark";
 
 const listeners = new Set<() => void>();
 
@@ -21,13 +21,27 @@ function getServerSnapshot(): ThemeMode {
   return "light";
 }
 
-function toggleDocumentTheme(): void {
+export function setDocumentTheme(mode: ThemeMode): void {
   const root = document.documentElement;
-  const nextIsDark = !root.classList.contains("dark");
-  root.classList.toggle("dark", nextIsDark);
+  root.classList.toggle("dark", mode === "dark");
   for (const listener of listeners) {
     listener();
   }
+}
+
+export function toggleDocumentTheme(): void {
+  const isCurrentlyDark = document.documentElement.classList.contains("dark");
+  setDocumentTheme(isCurrentlyDark ? "light" : "dark");
+}
+
+export function useThemeMode() {
+  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return {
+    theme,
+    isDark: theme === "dark",
+    setTheme: setDocumentTheme,
+    toggleTheme: toggleDocumentTheme,
+  };
 }
 
 export interface ThemeToggleProps {
@@ -35,15 +49,14 @@ export interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ iconOnly = false }: ThemeToggleProps) {
-  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const isDark = theme === "dark";
+  const { isDark, toggleTheme } = useThemeMode();
 
   return (
     <Button
       type="button"
       variant={iconOnly ? "ghost" : "outline"}
       size={iconOnly ? "icon" : "default"}
-      onClick={toggleDocumentTheme}
+      onClick={toggleTheme}
       aria-label={isDark ? "تغییر به حالت روشن" : "تغییر به حالت تیره"}
     >
       {isDark ? (

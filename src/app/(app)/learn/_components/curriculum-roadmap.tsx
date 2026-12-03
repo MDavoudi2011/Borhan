@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RoadmapTopBar } from "@/app/learn/_components/roadmap-top-bar";
+import { RoadmapTopBar } from "@/app/(app)/learn/_components/roadmap-top-bar";
 import type {
   LessonNodeState,
   RoadmapLessonItem,
   RoadmapUnitItem,
-} from "@/app/learn/_components/roadmap-types";
-import { UnitBanner } from "@/app/learn/_components/unit-banner";
-import { WindingPath } from "@/app/learn/_components/winding-path";
+} from "@/app/(app)/learn/_components/roadmap-types";
+import { UnitBanner } from "@/app/(app)/learn/_components/unit-banner";
+import { WindingPath } from "@/app/(app)/learn/_components/winding-path";
 import { Separator } from "@/components/ui/separator";
 import { useProgress } from "@/engine/use-progress";
 import { toPersianDigits } from "@/lib/format";
@@ -73,7 +73,7 @@ export function CurriculumRoadmap({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex flex-1 flex-col">
       <RoadmapTopBar
         completedCount={completedCount}
         totalPlayableCount={totalPlayableCount}
@@ -81,12 +81,16 @@ export function CurriculumRoadmap({
         xp={progress.xp}
       />
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-36 sm:px-6 sm:pt-8">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
         {units.map((unit, index) => {
           const completedInUnit = unit.comingSoon
             ? 0
             : unit.lessons.filter((item) => isLessonCompleted(item.slug))
                 .length;
+          const nextUnitLesson = unit.comingSoon
+            ? undefined
+            : unit.lessons.find((item) => !isLessonCompleted(item.slug)) ??
+              unit.lessons[0];
 
           return (
             <section
@@ -96,7 +100,13 @@ export function CurriculumRoadmap({
             >
               {index > 0 ? <Separator className="my-2" /> : null}
 
-              <UnitBanner unit={unit} completedInUnit={completedInUnit} />
+              <UnitBanner
+                unit={unit}
+                completedInUnit={completedInUnit}
+                continueHref={
+                  nextUnitLesson ? `/learn/${nextUnitLesson.slug}` : undefined
+                }
+              />
 
               <WindingPath
                 lessons={unit.lessons}

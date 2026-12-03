@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AUTH_COPY } from "@/data/auth";
 import { submitEmailAuth } from "@/lib/supabase/auth-actions";
+import { cn } from "@/lib/utils";
 
 export interface AuthEmailFormProps {
   mode: "login" | "signup";
@@ -22,7 +24,6 @@ export function AuthEmailForm({
   onRequireOtp,
 }: AuthEmailFormProps) {
   const router = useRouter();
-  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -30,6 +31,7 @@ export function AuthEmailForm({
   const [offerOtpLink, setOfferOtpLink] = useState(false);
 
   const isSignup = mode === "signup";
+  const hasPasswordValue = password.length > 0;
 
   async function handleSubmit(event: React.FormEvent): Promise<void> {
     event.preventDefault();
@@ -41,7 +43,6 @@ export function AuthEmailForm({
       mode,
       email,
       password,
-      displayName: isSignup ? displayName : undefined,
     });
 
     if (outcome.kind === "authenticated") {
@@ -63,22 +64,6 @@ export function AuthEmailForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-      {isSignup ? (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="auth-display-name" className="text-xs font-medium text-foreground">
-            {AUTH_COPY.fields.displayNameLabel}
-          </label>
-          <Input
-            id="auth-display-name"
-            type="text"
-            autoComplete="name"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            placeholder={AUTH_COPY.fields.displayNamePlaceholder}
-          />
-        </div>
-      ) : null}
-
       <div className="flex flex-col gap-1.5">
         <label htmlFor="auth-email" className="text-xs font-medium text-foreground">
           {AUTH_COPY.fields.emailLabel}
@@ -96,14 +81,24 @@ export function AuthEmailForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="auth-password" className="text-xs font-medium text-foreground">
-          {AUTH_COPY.fields.passwordLabel}
-        </label>
-        <div dir="ltr" className="relative">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="auth-password" className="text-xs font-medium text-foreground">
+            {AUTH_COPY.fields.passwordLabel}
+          </label>
+          {!isSignup ? (
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-primary transition-colors hover:text-primary-hover hover:underline"
+            >
+              {AUTH_COPY.fields.forgotPasswordLink}
+            </Link>
+          ) : null}
+        </div>
+        <div dir="rtl" className="relative">
           <Input
             id="auth-password"
             type={showPassword ? "text" : "password"}
-            dir="ltr"
+            dir={hasPasswordValue ? "ltr" : "rtl"}
             autoComplete={isSignup ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -112,7 +107,10 @@ export function AuthEmailForm({
                 ? AUTH_COPY.fields.passwordPlaceholderSignup
                 : AUTH_COPY.fields.passwordPlaceholderLogin
             }
-            className="pe-11 text-left"
+            className={cn(
+              "text-start",
+              hasPasswordValue ? "ps-11" : "pe-11"
+            )}
           />
           <button
             type="button"

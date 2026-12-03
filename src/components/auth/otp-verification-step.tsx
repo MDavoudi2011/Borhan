@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Loader2, Mail } from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { OtpCodeInput } from "@/components/auth/otp-code-input";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AUTH_COPY } from "@/data/auth";
-import { toAsciiDigits, toPersianDigits } from "@/lib/format";
+import { toPersianDigits } from "@/lib/format";
 import { resendSignupOtp, verifySignupOtp } from "@/lib/supabase/auth-actions";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -36,8 +36,8 @@ export function OtpVerificationStep({
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  function handleOtpChange(value: string): void {
-    setToken(toAsciiDigits(value).replace(/\D/g, "").slice(0, 6));
+  function handleOtpChange(nextValue: string): void {
+    setToken(nextValue);
     if (errorMessage) setErrorMessage("");
   }
 
@@ -82,53 +82,46 @@ export function OtpVerificationStep({
 
   return (
     <form onSubmit={handleVerify} className="animate-step-enter flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2 text-primary">
-          <Mail aria-hidden="true" strokeWidth={1.75} className="size-5" />
-          <h1 className="text-lg font-bold text-foreground">{AUTH_COPY.otp.title}</h1>
-        </div>
-        <p className="text-xs leading-[1.8] text-muted-foreground sm:text-sm">
-          {AUTH_COPY.otp.subtitlePrefix}
-        </p>
-        <p
-          dir="ltr"
-          className="w-fit rounded-lg border border-border bg-secondary/50 px-3 py-1.5 font-mono text-xs font-medium text-foreground"
-        >
-          {email}
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-xl font-bold text-foreground sm:text-2xl">
+          {AUTH_COPY.otp.title}
+        </h1>
+        <p className="text-xs leading-[1.85] text-muted-foreground sm:text-sm">
+          {AUTH_COPY.otp.subtitlePrefix}{" "}
+          <span
+            dir="ltr"
+            className="inline-block font-mono font-medium text-foreground [unicode-bidi:isolate]"
+          >
+            {email}
+          </span>
         </p>
       </div>
 
       {errorMessage ? (
-        <div role="alert" className="rounded-xl border border-destructive-border bg-destructive-surface px-3.5 py-2.5 text-xs leading-relaxed text-destructive-foreground">
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive-border bg-destructive-surface px-3.5 py-2.5 text-xs leading-relaxed text-destructive-foreground"
+        >
           {errorMessage}
         </div>
       ) : null}
 
       {infoMessage ? (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-success-border bg-success-surface px-3.5 py-2.5 text-xs leading-relaxed text-success-foreground">
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-success-border bg-success-surface px-3.5 py-2.5 text-xs leading-relaxed text-success-foreground"
+        >
           <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
           <span>{infoMessage}</span>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="auth-otp-input" className="text-xs font-medium text-foreground">
-          {AUTH_COPY.otp.inputLabel}
-        </label>
-        <Input
-          id="auth-otp-input"
-          type="text"
-          dir="ltr"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          autoFocus
-          value={token}
-          onChange={(e) => handleOtpChange(e.target.value)}
-          placeholder={AUTH_COPY.otp.inputPlaceholder}
-          className="text-center font-mono text-lg font-semibold tracking-[0.45em]"
-        />
-      </div>
+      <OtpCodeInput
+        value={token}
+        onChange={handleOtpChange}
+        ariaLabel={AUTH_COPY.otp.inputGroupAria}
+        disabled={verifying}
+      />
 
       <Button type="submit" disabled={verifying} className="w-full">
         {verifying ? (

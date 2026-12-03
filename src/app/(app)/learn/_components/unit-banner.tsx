@@ -1,13 +1,20 @@
-import { BookOpen, Clock } from "lucide-react";
-import type { RoadmapUnitItem } from "@/app/learn/_components/roadmap-types";
+import Link from "next/link";
+import { ArrowLeft, BookOpen, Clock } from "lucide-react";
+import type { RoadmapUnitItem } from "@/app/(app)/learn/_components/roadmap-types";
+import { Button } from "@/components/ui/button";
 import { toPersianDigits } from "@/lib/format";
 
 export interface UnitBannerProps {
   unit: RoadmapUnitItem;
   completedInUnit: number;
+  continueHref?: string;
 }
 
-export function UnitBanner({ unit, completedInUnit }: UnitBannerProps) {
+export function UnitBanner({
+  unit,
+  completedInUnit,
+  continueHref,
+}: UnitBannerProps) {
   const totalInUnit = unit.lessons.length;
   const percent =
     !unit.comingSoon && totalInUnit > 0
@@ -37,7 +44,7 @@ export function UnitBanner({ unit, completedInUnit }: UnitBannerProps) {
 
   return (
     <div className="bg-math-dots relative overflow-hidden rounded-2xl border border-primary-border bg-primary px-5 py-5 text-primary-foreground shadow-[3px_3px_0_0_var(--primary-border)] sm:px-6 sm:py-6">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3.5">
         <div className="flex items-center justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold opacity-95">
             <BookOpen aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
@@ -50,13 +57,27 @@ export function UnitBanner({ unit, completedInUnit }: UnitBannerProps) {
           </span>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg leading-[1.4] font-bold sm:text-xl">
-            {unit.title}
-          </h2>
-          <p className="text-xs leading-[1.8] opacity-90 sm:text-sm">
-            {unit.summary}
-          </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="text-lg leading-[1.4] font-bold sm:text-xl">
+              {unit.title}
+            </h2>
+            <p className="text-xs leading-[1.8] opacity-90 sm:text-sm">
+              {unit.summary}
+            </p>
+          </div>
+
+          {continueHref ? (
+            <Button
+              variant="outline"
+              render={<Link href={continueHref} />}
+              nativeButton={false}
+              className="shrink-0 gap-2 border-primary-border bg-primary-foreground px-4 text-primary shadow-[2px_2px_0_0_var(--primary-border)] hover:bg-primary-foreground/90"
+            >
+              <span>ادامهٔ یادگیری</span>
+              <ArrowLeft aria-hidden="true" strokeWidth={2} className="size-4" />
+            </Button>
+          ) : null}
         </div>
 
         <div
@@ -65,7 +86,7 @@ export function UnitBanner({ unit, completedInUnit }: UnitBannerProps) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          className="mt-1 h-2 w-full overflow-hidden rounded-full bg-primary-foreground/25"
+          className="h-2 w-full overflow-hidden rounded-full bg-primary-foreground/25"
         >
           <div
             className="h-full rounded-full bg-primary-foreground transition-[width] duration-300 ease-out"
