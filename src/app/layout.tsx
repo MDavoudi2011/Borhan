@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { JetBrains_Mono, Vazirmatn } from "next/font/google";
+import { AuthProvider } from "@/components/auth/auth-provider";
+import "./globals.css";
+
+const vazirmatn = Vazirmatn({
+  subsets: ["arabic", "latin"],
+  variable: "--font-vazirmatn",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "برهان | یادگیری تعاملی اثبات با Lean 4",
+  description:
+    "پلتفرم فارسی و تعاملی یادگیری اثبات قضایای ریاضی و منطق صوری با Lean 4.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="fa"
+      dir="rtl"
+      className={`${vazirmatn.variable} ${jetbrainsMono.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col overflow-x-clip bg-background text-foreground">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
+    </html>
+  );
+}

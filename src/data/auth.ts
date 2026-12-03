@@ -1,0 +1,61 @@
+export const AUTH_COPY = {
+  tabs: {
+    login: "ورود",
+    signup: "ثبت‌نام",
+    ariaLabel: "انتخاب حالت ورود یا ثبت‌نام",
+  },
+  headings: {
+    loginTitle: "ورود به حساب برهان",
+    loginSubtitle: "برای همگام‌سازی پیشرفت و امتیازهای خود وارد شوید.",
+    signupTitle: "ساخت حساب کاربری",
+    signupSubtitle: "پیشرفت درس‌ها و روزهای پیوستهٔ خود را در همهٔ دستگاه‌ها ذخیره کنید.",
+  },
+  google: {
+    label: "ادامه با گوگل",
+    loadingLabel: "در حال انتقال به گوگل...",
+    divider: "یا با ایمیل",
+  },
+  fields: {
+    displayNameLabel: "نام نمایشی (اختیاری)",
+    displayNamePlaceholder: "مثلاً سارا یا علی",
+    emailLabel: "ایمیل",
+    emailPlaceholder: "name@example.com",
+    passwordLabel: "رمز عبور",
+    passwordPlaceholderLogin: "رمز عبور خود را وارد کنید",
+    passwordPlaceholderSignup: "حداقل ۸ کاراکتر",
+    showPasswordAria: "نمایش رمز عبور",
+    hidePasswordAria: "مخفی کردن رمز عبور",
+  },
+  actions: {
+    loginSubmit: "ورود به حساب",
+    loginLoading: "در حال ورود...",
+    signupSubmit: "ساخت حساب و ارسال کد",
+    signupLoading: "در حال ارسال کد...",
+    enterOtpForUnconfirmed: "وارد کردن کد تأیید ایمیل",
+  },
+  validation: {
+    emailRequired: "لطفاً نشانی ایمیل خود را وارد کنید.",
+    emailInvalid: "نشانی ایمیل واردشده معتبر نیست.",
+    passwordRequired: "لطفاً رمز عبور خود را وارد کنید.",
+    passwordTooShort: "رمز عبور باید دست‌کم ۸ کاراکتر باشد.",
+    otpIncomplete: "لطفاً کد ۶ رقمی ارسال‌شده به ایمیل را کامل وارد کنید.",
+  },
+  otp: {
+    title: "تأیید ایمیل با کد ۶ رقمی",
+    subtitlePrefix: "کد ۶ رقمی تأیید به نشانی زیر ارسال شد:",
+    inputLabel: "کد تأیید ۶ رقمی",
+    inputPlaceholder: "123456",
+    verifySubmit: "تأیید و ورود",
+    verifyLoading: "در حال بررسی کد...",
+    resendButton: "ارسال مجدد کد",
+    resendLoading: "در حال ارسال مجدد...",
+    resendSuccess: "کد تأیید جدید به ایمیل شما ارسال شد.",
+    editEmailButton: "ویرایش ایمیل",
+    countdownPrefix: "ارسال مجدد تا",
+    countdownSuffix: "ثانیه دیگر",
+  },
+  callbackError: "ورود انجام نشد یا پیوند تأیید منقضی شده است. لطفاً دوباره تلاش کنید.",
+  alreadyRegisteredError:
+    "حساب کاربری با این ایمیل از قبل ثبت شده است. از تب ورود استفاده کنید.",
+} as const;
+

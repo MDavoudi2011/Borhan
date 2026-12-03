@@ -1,0 +1,292 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Typography */
+  --font-sans: var(--font-vazirmatn), "Vazirmatn", system-ui, sans-serif;
+  --font-heading: var(--font-vazirmatn), "Vazirmatn", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+
+  /* 60% Surfaces */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-surface-code: var(--surface-code);
+
+  /* 30% Hairlines & Controls */
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-edge: var(--input-edge);
+  --color-ring: var(--ring);
+
+  /* 10% Brand Accent (Borhan Royal Cobalt) */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-border: var(--primary-border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  /* Semantic Proof States */
+  --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
+  --color-success-edge: var(--success-edge);
+  --color-success-surface: var(--success-surface);
+  --color-success-border: var(--success-border);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-on-solid: var(--success-on-solid);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-edge: var(--destructive-edge);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-destructive-border: var(--destructive-border);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-hint: var(--hint);
+  --color-hint-surface: var(--hint-surface);
+  --color-hint-border: var(--hint-border);
+  --color-hint-foreground: var(--hint-foreground);
+
+  /* Lean 4 Formal Syntax Tokens */
+  --color-code-keyword: var(--code-keyword);
+  --color-code-type: var(--code-type);
+  --color-code-symbol: var(--code-symbol);
+  --color-code-comment: var(--code-comment);
+
+  /* Radius Scale */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: var(--radius);
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+}
+
+:root {
+  /* 60% Crisp Studio Porcelain & Layered Surfaces (Light-first) */
+  --background: #f2f5fa;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --secondary: #e6ecf5;
+  --secondary-foreground: #111827;
+  --muted: #e6ecf5;
+  --muted-foreground: #47546b;
+  --surface-code: #e9eff8;
+
+  /* 30% Deep Ink & Crisp Hairlines */
+  --foreground: #111827;
+  --border: #cdd7e6;
+  --input: #b3c2d8;
+  --input-edge: #8da1bf;
+
+  /* 10% Signature Brand Accent (Borhan Royal Sapphire) */
+  --primary: #1e56c5;
+  --primary-foreground: #ffffff;
+  --primary-hover: #1745a3;
+  --primary-border: #10327a;
+  --accent: #dbe9ff;
+  --accent-foreground: #133c8f;
+  --ring: #1e56c5;
+
+  /* Semantic Proof Verification States (Rich & Clear in Light) */
+  --success: #12834a;
+  --success-hover: #0e6e3e;
+  --success-edge: #08522d;
+  --success-surface: #d6f4e4;
+  --success-border: #5bc690;
+  --success-foreground: #094f2c;
+  --success-on-solid: #ffffff;
+
+  --destructive: #c9283e;
+  --destructive-edge: #96192b;
+  --destructive-surface: #fce0e5;
+  --destructive-border: #e88997;
+  --destructive-foreground: #821223;
+
+  --hint: #b86b00;
+  --hint-surface: #fcecc6;
+  --hint-border: #e2af48;
+  --hint-foreground: #6e3f00;
+
+  /* Lean 4 Syntax Tokens */
+  --code-keyword: #1a4ebf;
+  --code-type: #0c7a50;
+  --code-symbol: #b84209;
+  --code-comment: #4f5e75;
+
+  /* Control Radius */
+  --radius: 0.5rem;
+}
+
+.dark {
+  /* 60% Observatory Slate Surfaces */
+  --background: #0e131b;
+  --card: #151c27;
+  --card-foreground: #f1f5fa;
+  --popover: #151c27;
+  --popover-foreground: #f1f5fa;
+  --secondary: #1e2736;
+  --secondary-foreground: #f1f5fa;
+  --muted: #1e2736;
+  --muted-foreground: #98a6bc;
+  --surface-code: #0b1018;
+
+  /* 30% Crisp Light Ink & Slate Rules */
+  --foreground: #f1f5fa;
+  --border: #2a364a;
+  --input: #3b4b64;
+  --input-edge: #536888;
+
+  /* 10% Deep Jewel Cobalt (Crisp White Ink on Solid) */
+  --primary: #2f6fe4;
+  --primary-foreground: #ffffff;
+  --primary-hover: #3f7ef0;
+  --primary-border: #1d4fa8;
+  --accent: #172b4d;
+  --accent-foreground: #bfd9ff;
+  --ring: #4d8bf5;
+
+  /* Semantic Proof Verification States (Luminous Jade-Emerald in Dark) */
+  --success: #2ac479;
+  --success-hover: #38d287;
+  --success-edge: #1b8c56;
+  --success-surface: #0f2f21;
+  --success-border: #2a8c5f;
+  --success-foreground: #b8f5d6;
+  --success-on-solid: #051f12;
+
+  --destructive: #dc3e52;
+  --destructive-edge: #9e2334;
+  --destructive-surface: #31141b;
+  --destructive-border: #872d3d;
+  --destructive-foreground: #ffc7cf;
+
+  --hint: #e09a24;
+  --hint-surface: #2d210d;
+  --hint-border: #805919;
+  --hint-foreground: #fce1aa;
+
+  /* Lean 4 Syntax Tokens */
+  --code-keyword: #6ba8ff;
+  --code-type: #3cd696;
+  --code-symbol: #f49c47;
+  --code-comment: #8e9fb8;
+}
+
+@keyframes borhan-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes borhan-celebrate-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes borhan-ring-pulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes borhan-float-gentle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-step-enter {
+  animation: borhan-step-enter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-celebrate-pop {
+  animation: borhan-celebrate-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-ring-pulse {
+  animation: borhan-ring-pulse 1100ms cubic-bezier(0.2, 0, 0, 1) 1 both;
+}
+
+.animate-float-gentle {
+  animation: borhan-float-gentle 2.4s ease-in-out infinite;
+}
+
+.bg-math-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--primary-foreground) 18%, transparent) 1.25px,
+    transparent 1.25px
+  );
+  background-size: 18px 18px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    color-scheme: light;
+    scrollbar-gutter: stable;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

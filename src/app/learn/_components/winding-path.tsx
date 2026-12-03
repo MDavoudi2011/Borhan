@@ -1,0 +1,110 @@
+import { NodeDetailPopover } from "@/app/learn/_components/node-detail-popover";
+import { PathNode } from "@/app/learn/_components/path-node";
+import type {
+  LessonNodeState,
+  RoadmapLessonItem,
+} from "@/app/learn/_components/roadmap-types";
+
+const CANVAS_WIDTH = 320;
+const CENTER_X = CANVAS_WIDTH / 2;
+const TOP_PAD = 98;
+const ROW_STEP = 160;
+const BOTTOM_PAD = 80;
+const S_CURVE_OFFSETS = [0, -44, 44, 0, -44, 44] as const;
+
+export interface WindingPathProps {
+  lessons: readonly RoadmapLessonItem[];
+  comingSoon: boolean;
+  selectedLessonId: string | null;
+  hasCompletedAny: boolean;
+  getLessonState: (lesson: RoadmapLessonItem) => LessonNodeState;
+  onSelectLesson: (lessonId: string) => void;
+  onClosePopover: () => void;
+}
+
+export function WindingPath({
+  lessons,
+  comingSoon,
+  selectedLessonId,
+  hasCompletedAny,
+  getLessonState,
+  onSelectLesson,
+  onClosePopover,
+}: WindingPathProps) {
+  const positions = lessons.map((lesson, index) => {
+    const offsetX = S_CURVE_OFFSETS[index % S_CURVE_OFFSETS.length];
+    const cx = CENTER_X + offsetX;
+    const cy = TOP_PAD + index * ROW_STEP;
+    const state = getLessonState(lesson);
+    return { lesson, offsetX, cx, cy, state };
+  });
+
+  const canvasHeight =
+    lessons.length > 0
+      ? TOP_PAD + (lessons.length - 1) * ROW_STEP + BOTTOM_PAD
+      : TOP_PAD + BOTTOM_PAD;
+
+  const selectedEntry =
+    positions.find((entry) => entry.lesson.id === selectedLessonId) ?? null;
+
+  return (
+    <div className="relative flex w-full justify-center">
+      <div
+        dir="ltr"
+        style={{ width: `${CANVAS_WIDTH}px`, height: `${canvasHeight}px` }}
+        className="relative max-w-full"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox={`0 0 ${CANVAS_WIDTH} ${canvasHeight}`}
+          className="pointer-events-none absolute inset-0 z-0 size-full overflow-visible"
+          fill="none"
+        >
+          {positions.slice(0, -1).map((from, index) => {
+            const to = positions[index + 1];
+            const midY = (from.cy + to.cy) / 2;
+            const d = `M ${from.cx} ${from.cy} C ${from.cx} ${midY}, ${to.cx} ${midY}, ${to.cx} ${to.cy}`;
+            const isSegmentCompleted = from.state === "completed";
+
+            return (
+              <path
+                key={`${from.lesson.id}-${to.lesson.id}`}
+                d={d}
+                stroke={isSegmentCompleted ? "var(--success)" : "var(--border)"}
+                strokeWidth={isSegmentCompleted ? 4 : 3}
+                strokeLinecap="round"
+                strokeDasharray={comingSoon ? "6 7" : undefined}
+              />
+            );
+          })}
+        </svg>
+
+        {positions.map(({ lesson, cx, cy, state }) => (
+          <div
+            key={lesson.id}
+            style={{ left: `${cx}px`, top: `${cy}px` }}
+            className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+          >
+            <PathNode
+              lesson={lesson}
+              state={state}
+              isSelected={selectedLessonId === lesson.id}
+              hasCompletedAny={hasCompletedAny}
+              onSelect={() => onSelectLesson(lesson.id)}
+            />
+          </div>
+        ))}
+
+        {selectedEntry ? (
+          <NodeDetailPopover
+            lesson={selectedEntry.lesson}
+            state={selectedEntry.state}
+            caretOffsetPx={selectedEntry.offsetX}
+            topPx={selectedEntry.cy + 54}
+            onClose={onClosePopover}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
