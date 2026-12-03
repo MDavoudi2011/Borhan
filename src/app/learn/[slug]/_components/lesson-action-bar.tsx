@@ -9,6 +9,7 @@ export interface LessonActionBarProps {
   canCheck: boolean;
   canAdvance: boolean;
   isLastStep: boolean;
+  finishLabel?: string;
   onToggleHint: () => void;
   onCheck: () => void;
   onAdvance: () => void;
@@ -21,6 +22,7 @@ export function LessonActionBar({
   canCheck,
   canAdvance,
   isLastStep,
+  finishLabel = "پایان درس",
   onToggleHint,
   onCheck,
   onAdvance,
@@ -29,7 +31,7 @@ export function LessonActionBar({
   const isVerifiedAdvance = status === "correct" && canAdvance;
   const primaryLabel = canAdvance
     ? isLastStep
-      ? "پایان درس"
+      ? finishLabel
       : "ادامه"
     : "بررسی";
 

@@ -1,3 +1,5 @@
+export type PracticeDifficulty = "easy" | "medium" | "hard";
+
 export interface LeaderboardEntryRow {
   user_id: string;
   display_name: string | null;
@@ -5,6 +7,11 @@ export interface LeaderboardEntryRow {
   xp: number;
   streak: number;
   rank: number;
+}
+
+export interface PracticeCompletionRpcRow {
+  newly_completed: boolean;
+  xp_awarded: number;
 }
 
 export interface Database {
@@ -61,6 +68,114 @@ export interface Database {
         };
         Relationships: [];
       };
+      daily_challenges: {
+        Row: {
+          id: string;
+          challenge_date: string;
+          title: string;
+          summary: string;
+          difficulty: PracticeDifficulty;
+          xp_reward: number;
+          steps: unknown;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          challenge_date: string;
+          title: string;
+          summary: string;
+          difficulty: PracticeDifficulty;
+          xp_reward?: number;
+          steps: unknown;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          challenge_date?: string;
+          title?: string;
+          summary?: string;
+          difficulty?: PracticeDifficulty;
+          xp_reward?: number;
+          steps?: unknown;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      practice_exercises: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          summary: string;
+          difficulty: PracticeDifficulty;
+          tactics: string[];
+          xp_reward: number;
+          steps: unknown;
+          is_published: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          summary: string;
+          difficulty: PracticeDifficulty;
+          tactics?: string[];
+          xp_reward?: number;
+          steps: unknown;
+          is_published?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          title?: string;
+          summary?: string;
+          difficulty?: PracticeDifficulty;
+          tactics?: string[];
+          xp_reward?: number;
+          steps?: unknown;
+          is_published?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      daily_challenge_completions: {
+        Row: {
+          user_id: string;
+          challenge_id: string;
+          completed_at: string;
+        };
+        Insert: {
+          user_id: string;
+          challenge_id: string;
+          completed_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          challenge_id?: string;
+          completed_at?: string;
+        };
+        Relationships: [];
+      };
+      practice_completions: {
+        Row: {
+          user_id: string;
+          exercise_id: string;
+          completed_at: string;
+        };
+        Insert: {
+          user_id: string;
+          exercise_id: string;
+          completed_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          exercise_id?: string;
+          completed_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -74,6 +189,18 @@ export interface Database {
         Args: Record<string, never>;
         Returns: LeaderboardEntryRow[];
       };
+      complete_daily_challenge: {
+        Args: {
+          p_challenge_id: string;
+        };
+        Returns: PracticeCompletionRpcRow[];
+      };
+      complete_practice_exercise: {
+        Args: {
+          p_exercise_id: string;
+        };
+        Returns: PracticeCompletionRpcRow[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
@@ -83,3 +210,7 @@ export interface Database {
 export type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 export type LessonCompletionRow =
   Database["public"]["Tables"]["lesson_completions"]["Row"];
+export type DailyChallengeRow =
+  Database["public"]["Tables"]["daily_challenges"]["Row"];
+export type PracticeExerciseRow =
+  Database["public"]["Tables"]["practice_exercises"]["Row"];

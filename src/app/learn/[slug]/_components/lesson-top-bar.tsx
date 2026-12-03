@@ -9,6 +9,8 @@ export interface LessonTopBarProps {
   currentStepNumber: number;
   totalSteps: number;
   progressPercent: number;
+  closeHref?: string;
+  closeAriaLabel?: string;
 }
 
 export function LessonTopBar({
@@ -16,6 +18,8 @@ export function LessonTopBar({
   currentStepNumber,
   totalSteps,
   progressPercent,
+  closeHref = "/learn",
+  closeAriaLabel = "خروج و بازگشت به مسیر یادگیری",
 }: LessonTopBarProps) {
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur-sm">
@@ -23,9 +27,9 @@ export function LessonTopBar({
         <Button
           variant="ghost"
           size="icon"
-          render={<Link href="/learn" />}
+          render={<Link href={closeHref} />}
           nativeButton={false}
-          aria-label="خروج و بازگشت به مسیر یادگیری"
+          aria-label={closeAriaLabel}
         >
           <X strokeWidth={1.75} />
         </Button>

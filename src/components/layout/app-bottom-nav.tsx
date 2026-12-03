@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Trophy, User } from "lucide-react";
+import { Home, Target, Trophy, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_TABS = [
   { href: "/learn", label: "خانه", icon: Home },
+  { href: "/practice", label: "تمرین", icon: Target },
   { href: "/leaderboard", label: "رتبه‌بندی", icon: Trophy },
   { href: "/profile", label: "پروفایل", icon: User },
 ] as const;
@@ -19,7 +20,7 @@ export function AppBottomNav() {
       aria-label="ناوبری اپلیکیشن"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
     >
-      <div className="mx-auto grid w-full max-w-2xl grid-cols-3">
+      <div className="mx-auto grid w-full max-w-2xl grid-cols-4">
         {NAV_TABS.map((tab) => {
           const active = pathname === tab.href;
           const Icon = tab.icon;
@@ -30,7 +31,7 @@ export function AppBottomNav() {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-2 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-1.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 active
                   ? "font-bold text-primary"
                   : "font-medium text-muted-foreground hover:text-foreground"
@@ -39,7 +40,7 @@ export function AppBottomNav() {
               {active ? (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 h-[2.5px] w-10 rounded-b-full bg-primary"
+                  className="absolute top-0 h-[2.5px] w-9 rounded-b-full bg-primary"
                 />
               ) : null}
               <Icon
@@ -55,4 +56,3 @@ export function AppBottomNav() {
     </nav>
   );
 }
-

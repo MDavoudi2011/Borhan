@@ -155,6 +155,21 @@ export function useProgress() {
     }
   }, [user]);
 
+  const refreshRemoteProgress = useCallback(async (): Promise<void> => {
+    if (!user) return;
+    try {
+      const remote = await syncProgressOnLogin(
+        createClient(),
+        user.id,
+        DEFAULT_PROGRESS
+      );
+      syncedUserId = user.id;
+      setProgressSnapshot(remote);
+    } catch {
+      // Keep current cached snapshot if network fails.
+    }
+  }, [user]);
+
   const effectiveStreak = getEffectiveStreak(progress);
   const completedCount = ORDERED_PLAYABLE_SLUGS.filter((slug) =>
     isLessonCompletedInProgress(progress, slug)
@@ -168,5 +183,6 @@ export function useProgress() {
     isLessonCompleted,
     isLessonUnlocked,
     resetProgress,
+    refreshRemoteProgress,
   };
 }

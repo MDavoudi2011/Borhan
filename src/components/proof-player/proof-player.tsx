@@ -1,0 +1,116 @@
+"use client";
+
+import { useCallback } from "react";
+import { LessonActionBar } from "@/app/learn/[slug]/_components/lesson-action-bar";
+import { LessonTopBar } from "@/app/learn/[slug]/_components/lesson-top-bar";
+import { StepStage } from "@/app/learn/[slug]/_components/step-stage";
+import { useLessonKeyboard } from "@/app/learn/[slug]/_components/use-lesson-keyboard";
+import type { LessonCompletionSummary } from "@/engine/lesson-runner";
+import type { Lesson } from "@/engine/schema";
+import { useLessonRunner } from "@/engine/use-lesson-runner";
+
+export interface ProofPlayerProps {
+  lesson: Lesson;
+  closeHref: string;
+  closeAriaLabel: string;
+  finishLabel?: string;
+  onComplete: () => void;
+  renderCompleted: (args: {
+    summary: LessonCompletionSummary;
+    onRestart: () => void;
+  }) => React.ReactNode;
+}
+
+export function ProofPlayer({
+  lesson,
+  closeHref,
+  closeAriaLabel,
+  finishLabel = "پایان درس",
+  onComplete,
+  renderCompleted,
+}: ProofPlayerProps) {
+  const {
+    state,
+    currentStep,
+    displayedProofState,
+    selectedOption,
+    feedback,
+    progressPercent,
+    canCheck,
+    canAdvance,
+    isLastStep,
+    completionSummary,
+    onSelectOption,
+    onCheck,
+    onAdvance,
+    onToggleHint,
+    onReset,
+  } = useLessonRunner(lesson);
+
+  const handleAdvance = useCallback(() => {
+    if (isLastStep && canAdvance) {
+      onComplete();
+    }
+    onAdvance();
+  }, [isLastStep, canAdvance, onComplete, onAdvance]);
+
+  useLessonKeyboard({
+    isCompleted: state.isCompleted,
+    status: state.status,
+    currentStep,
+    canAdvance,
+    canCheck,
+    onAdvance: handleAdvance,
+    onCheck,
+    onToggleHint,
+    onSelectOption,
+  });
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      <LessonTopBar
+        lessonTitle={lesson.title}
+        currentStepNumber={
+          state.isCompleted ? lesson.steps.length : state.stepIndex + 1
+        }
+        totalSteps={lesson.steps.length}
+        progressPercent={progressPercent}
+        closeHref={closeHref}
+        closeAriaLabel={closeAriaLabel}
+      />
+
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
+        {state.isCompleted ? (
+          renderCompleted({ summary: completionSummary, onRestart: onReset })
+        ) : (
+          <StepStage
+            key={currentStep.id}
+            step={currentStep}
+            displayedProofState={displayedProofState}
+            selectedOptionId={state.selectedOptionId}
+            selectedOption={selectedOption}
+            status={state.status}
+            feedback={feedback}
+            hintVisible={state.hintVisible}
+            onSelectOption={onSelectOption}
+          />
+        )}
+      </main>
+
+      {!state.isCompleted ? (
+        <LessonActionBar
+          hasHint={Boolean(currentStep.hint)}
+          hintVisible={state.hintVisible}
+          status={state.status}
+          canCheck={canCheck}
+          canAdvance={canAdvance}
+          isLastStep={isLastStep}
+          finishLabel={finishLabel}
+          onToggleHint={onToggleHint}
+          onCheck={onCheck}
+          onAdvance={handleAdvance}
+        />
+      ) : null}
+    </div>
+  );
+}
