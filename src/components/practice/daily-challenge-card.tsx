@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, CheckCircle2, Clock, Zap } from "lucide-react";
-import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
+import { FormattedText } from "@/components/ui/formatted-text";
 import { DIFFICULTY_LABELS, PRACTICE_COPY } from "@/data/practice";
 import type { DailyChallengeItem } from "@/engine/practice-schema";
 import {
@@ -58,7 +58,9 @@ export function DailyChallengeCard({
 
   const formattedDate = formatPersianDate(challenge.challengeDate);
   const countdownText =
-    secondsLeft !== null ? toPersianDigits(formatCountdownHMS(secondsLeft)) : "—:—:—";
+    secondsLeft !== null
+      ? toPersianDigits(formatCountdownHMS(secondsLeft))
+      : "—:—:—";
 
   return (
     <section
@@ -74,7 +76,11 @@ export function DailyChallengeCard({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <span className="inline-flex items-center gap-1.5">
             {completed ? (
-              <CheckCircle2 aria-hidden="true" strokeWidth={2} className="size-4 text-success" />
+              <CheckCircle2
+                aria-hidden="true"
+                strokeWidth={2}
+                className="size-4 text-success"
+              />
             ) : (
               <Calendar aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
             )}
@@ -87,37 +93,43 @@ export function DailyChallengeCard({
 
           <span
             className={cn(
-              "tabular-nums",
+              "inline-flex items-center gap-3 tabular-nums",
               completed ? "text-success-foreground/85" : "opacity-90"
             )}
           >
-            {formattedDate}
+            <span>{formattedDate}</span>
+            <span className="inline-flex items-center gap-1">
+              <Clock aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
+              <span>{countdownText}</span>
+            </span>
           </span>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <h2 className="text-lg leading-[1.4] font-bold sm:text-xl">
-            <BidiText text={challenge.title} />
+          <h2 className="text-xl leading-[1.35] font-bold sm:text-2xl">
+            {challenge.title}
           </h2>
           <p
             className={cn(
-              "text-xs leading-[1.8] sm:text-sm",
+              "text-xs leading-[1.85] sm:text-sm",
               completed ? "text-success-foreground/90" : "opacity-90"
             )}
           >
-            <BidiText text={challenge.summary} />
+            <FormattedText text={challenge.summary} />
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-3.5 text-xs font-semibold tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-current/15 pt-4">
+          <div className="flex items-center gap-2.5 text-xs font-bold tabular-nums">
             <span
               className={cn(
-                "inline-flex items-center gap-1",
-                completed ? "text-success-foreground" : ""
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1",
+                completed
+                  ? "bg-success/15 text-success-foreground"
+                  : "bg-primary-foreground/15"
               )}
             >
-              <Zap aria-hidden="true" strokeWidth={2} className="size-4" />
+              <Zap aria-hidden="true" strokeWidth={2.25} className="size-3.5" />
               <span>
                 +{toPersianDigits(challenge.xpReward)} {PRACTICE_COPY.daily.xpUnit}
               </span>
@@ -125,23 +137,13 @@ export function DailyChallengeCard({
 
             <span
               className={cn(
-                "rounded-md px-2 py-0.5 text-[11px]",
+                "rounded-lg px-2.5 py-1 text-[11px] font-semibold",
                 completed
-                  ? "bg-success/15 text-success-foreground"
-                  : "bg-primary-foreground/15"
+                  ? "bg-card/70 text-success-foreground"
+                  : "bg-primary-foreground/12"
               )}
             >
               {DIFFICULTY_LABELS[challenge.difficulty]}
-            </span>
-
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 text-[11px]",
-                completed ? "text-success-foreground/80" : "opacity-85"
-              )}
-            >
-              <Clock aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
-              <span>{countdownText}</span>
             </span>
           </div>
 

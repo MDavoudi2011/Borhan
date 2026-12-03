@@ -115,59 +115,50 @@ export function PracticeHub() {
     };
   }, [isConfigured, authLoading, user, reloadTick]);
 
-  function handleRetry(): void {
-    setLoading(true);
-    setError(false);
-    setReloadTick((prev) => prev + 1);
-  }
-
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex w-full max-w-2xl items-center px-4 py-2 sm:px-6">
-          <h1 className="inline-flex min-h-[44px] items-center text-base font-bold text-foreground sm:text-lg">
-            {PRACTICE_COPY.pageTitle}
-          </h1>
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-8 sm:px-6">
+      {loading ? (
+        <div aria-busy="true" className="flex flex-col gap-4">
+          <div className="h-44 animate-pulse rounded-2xl border border-border bg-card/70" />
+          <div className="h-11 animate-pulse rounded-xl border border-border bg-card/70" />
+          {SKELETON_CARDS.map((item) => (
+            <div
+              key={item}
+              className="h-24 animate-pulse rounded-2xl border border-border bg-card/70"
+            />
+          ))}
         </div>
-      </header>
+      ) : error ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center">
+          <p className="text-sm text-muted-foreground">
+            {PRACTICE_COPY.workspace.errorLoad}
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setLoading(true);
+              setError(false);
+              setReloadTick((prev) => prev + 1);
+            }}
+          >
+            تلاش مجدد
+          </Button>
+        </div>
+      ) : (
+        <>
+          <DailyChallengeCard
+            challenge={dailyChallenge}
+            completed={Boolean(
+              dailyChallenge && completedDailyIds.has(dailyChallenge.id)
+            )}
+          />
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-5 pb-8 sm:px-6">
-        {loading ? (
-          <div aria-busy="true" className="flex flex-col gap-4">
-            <div className="h-44 animate-pulse rounded-2xl border border-border bg-card/70" />
-            <div className="h-11 animate-pulse rounded-xl border border-border bg-card/70" />
-            {SKELETON_CARDS.map((item) => (
-              <div
-                key={item}
-                className="h-24 animate-pulse rounded-2xl border border-border bg-card/70"
-              />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              {PRACTICE_COPY.player.errorLoad}
-            </p>
-            <Button variant="outline" onClick={handleRetry}>
-              تلاش مجدد
-            </Button>
-          </div>
-        ) : (
-          <>
-            <DailyChallengeCard
-              challenge={dailyChallenge}
-              completed={Boolean(
-                dailyChallenge && completedDailyIds.has(dailyChallenge.id)
-              )}
-            />
-
-            <ExerciseBank
-              exercises={exercises}
-              completedIds={completedExerciseIds}
-            />
-          </>
-        )}
-      </main>
-    </div>
+          <ExerciseBank
+            exercises={exercises}
+            completedIds={completedExerciseIds}
+          />
+        </>
+      )}
+    </main>
   );
 }

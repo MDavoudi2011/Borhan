@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { ExerciseCard } from "@/components/practice/exercise-card";
 import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
 import {
   DIFFICULTY_ORDER,
@@ -52,14 +53,9 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
 
   const hasFilters = query.trim().length > 0 || difficulty !== "all";
 
-  function handleResetFilters(): void {
-    setQuery("");
-    setDifficulty("all");
-  }
-
   return (
     <section aria-labelledby="exercise-bank-heading" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-3">
         <h2
           id="exercise-bank-heading"
           className="text-base font-bold text-foreground sm:text-lg"
@@ -67,18 +63,13 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
           {PRACTICE_COPY.bank.heading}
         </h2>
 
-        <select
-          aria-label={PRACTICE_COPY.bank.sortAriaLabel}
+        <CustomSelect
           value={sort}
-          onChange={(e) => setSort(e.target.value as ExerciseSort)}
-          className="min-h-[44px] rounded-xl border border-input bg-card px-3 text-xs font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
-        >
-          {PRACTICE_COPY.bank.sorts.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+          options={PRACTICE_COPY.bank.sorts}
+          onChange={setSort}
+          ariaLabel={PRACTICE_COPY.bank.sortAriaLabel}
+          className="w-36 sm:w-40"
+        />
       </div>
 
       <div className="flex flex-col gap-3">
@@ -110,7 +101,7 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
         <div
           role="group"
           aria-label="فیلتر سطح دشواری"
-          className="flex flex-wrap items-center gap-2"
+          className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-secondary/65 p-1"
         >
           {PRACTICE_COPY.bank.filters.map((item) => {
             const active = difficulty === item.id;
@@ -121,10 +112,10 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
                 aria-pressed={active}
                 onClick={() => setDifficulty(item.id)}
                 className={cn(
-                  "min-h-[44px] rounded-xl border px-3.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-card text-primary shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {item.label}
@@ -143,7 +134,14 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
             {PRACTICE_COPY.bank.emptyDescription}
           </p>
           {hasFilters ? (
-            <Button variant="outline" size="sm" onClick={handleResetFilters}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setQuery("");
+                setDifficulty("all");
+              }}
+            >
               {PRACTICE_COPY.bank.clearFilters}
             </Button>
           ) : null}

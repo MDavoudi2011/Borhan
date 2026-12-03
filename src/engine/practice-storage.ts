@@ -56,3 +56,4 @@ export function markGuestExerciseCompleted(exerciseId: string): boolean {
   });
   return true;
 }
+

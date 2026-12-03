@@ -66,9 +66,12 @@ export async function GET(request: NextRequest) {
         challenge_date: challengeDate,
         title: generated.title,
         summary: generated.summary,
+        statement: generated.statement,
         difficulty: generated.difficulty,
         xp_reward: DAILY_XP_REWARD,
-        steps: generated.steps,
+        starter_code: generated.starter_code,
+        solution_code: generated.solution_code,
+        steps: null,
       })
       .select("id, title, challenge_date")
       .single();

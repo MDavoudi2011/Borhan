@@ -1,7 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
+import { checkLeanProof } from "@/engine/lean-checker";
+import { parseLeanProof } from "@/engine/lean-checker/parser";
 import {
-  GeneratedDailyChallengeSchema,
-  type GeneratedDailyChallenge,
+  GeneratedCodingChallengeSchema,
+  type GeneratedCodingChallenge,
 } from "@/engine/practice-schema";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
@@ -12,68 +14,33 @@ function buildPrompt(recentTitles: readonly string[], retryFeedback?: string): s
       ? recentTitles.map((t) => `- ${t}`).join("\n")
       : "- (none yet)";
 
-  const basePrompt = `You are a Lean 4 formal mathematics curriculum author for "Borhan" (برهان), a Persian interactive theorem-proving platform.
+  const basePrompt = `You are a Lean 4 formal mathematics author for "Borhan" (برهان), a Persian coding platform for theorem proving.
 
-Generate ONE original, 100% mathematically sound Lean 4 daily challenge in natural Persian.
+Generate ONE original, 100% mathematically sound Lean 4 coding problem in natural Persian.
 
-STRICT MATHEMATICAL RULES:
-- Use ONLY elementary, verifiable Lean 4 core tactics and Nat/Prop lemmas: rfl, rw, intro, exact, apply, Nat.add_zero, Nat.zero_add, Nat.add_comm, Nat.add_assoc, basic implication/equality chains.
-- Every step transition (initialProofState -> nextProofState) MUST be exact in Lean 4.
-- Final step's nextProofState MUST have "accomplished": true.
-- All option IDs within a step MUST be unique, and correctOptionId MUST match one of them.
-- Exactly 2 or 3 steps. ONLY interactive types: "tactic-select", "fill-blank", or "goal-predict". NEVER use "concept".
-- For "fill-blank", include "templatePrefix" and "templateSuffix" (strings) and put ___ in codeLines where the blank goes.
-- For "goal-predict", include "appliedTactic" (non-empty string) and options starting with "⊢ ".
-
-PERSIAN COPY RULES:
-- Clean, natural Persian with proper ی/ک and half-space (ZWNJ, e.g. می‌شود، برنامه‌نویسی).
-- Do NOT repeat "در Lean 4" at the end of every sentence.
-- Keep title concise (2-5 words) and summary a crisp 1-line sentence.
-- Wrap inline Lean code in backticks (e.g. \`rw [h]\`).
+STRICT ENGINE COMPATIBILITY RULES:
+- Use ONLY syntax supported by our symbolic Lean 4 checker:
+  - Header: \`theorem <name> (<params>) : <goal> := by\` (types: \`Nat\`, \`Prop\`; operators: \`=\`, \`+\`, \`*\`, \`→\`, \`∀\`, \`∧\`, \`∨\`, \`¬\`, \`Nat.succ\`).
+  - Supported tactics ONLY: \`rfl\`, \`intro\`, \`intros\`, \`exact\`, \`assumption\`, \`apply\`, \`rw [...]\`, \`rw [← ...]\`, \`rw [...] at h\`, \`symm\`, \`constructor\`, \`left\`, \`right\`, \`rcases h with ⟨a, b⟩\`, \`rcases h with a | b\`, \`cases h\`, \`simp\`.
+  - Supported built-in lemmas ONLY: \`Nat.add_zero\`, \`Nat.zero_add\`, \`Nat.add_comm\`, \`Nat.add_assoc\`, \`Nat.mul_zero\`, \`Nat.zero_mul\`, \`Nat.mul_one\`, \`Nat.one_mul\`, \`Nat.succ_add\`, \`Nat.add_succ\`, \`And.intro\`, \`Or.inl\`, \`Or.inr\`, \`Eq.symm\`, \`.symm\`.
+- \`starter_code\` MUST end with \`  sorry\`.
+- \`solution_code\` MUST have the exact same theorem header as \`starter_code\` and a complete, valid proof with NO \`sorry\` and NO \`admit\`.
+- Write crisp, natural Persian with standard ی/ک and proper ZWNJ (می‌شود). Never repeat "در Lean 4" at the end of sentences. Wrap inline math/code in backticks.
 - Avoid repeating these recent daily challenge titles:
 ${avoidList}
 
-OUTPUT JSON SCHEMA (return ONLY raw JSON, no markdown fences):
+OUTPUT ONLY RAW JSON (no markdown fences):
 {
   "title": "string (Persian, 2-5 words)",
-  "summary": "string (Persian, 1 crisp sentence)",
+  "summary": "string (Persian, 1 crisp line)",
+  "statement": "string (Persian, clear mathematical problem statement)",
   "difficulty": "easy" | "medium" | "hard",
-  "steps": [
-    {
-      "id": "dc-s1",
-      "type": "tactic-select" | "fill-blank" | "goal-predict",
-      "title": "string",
-      "prompt": "string",
-      "proofTitle": "string",
-      "hint": "string",
-      "templatePrefix": "string (ONLY for fill-blank)",
-      "templateSuffix": "string (ONLY for fill-blank)",
-      "appliedTactic": "string (ONLY for goal-predict)",
-      "initialProofState": {
-        "hypotheses": [{ "name": "a b", "type": "Nat" }],
-        "goal": "string (without ⊢)",
-        "codeLines": ["theorem ... := by", "  sorry"],
-        "activeLine": 2
-      },
-      "nextProofState": {
-        "hypotheses": [{ "name": "a b", "type": "Nat" }],
-        "goal": "string (without ⊢)",
-        "codeLines": ["theorem ... := by", "  rw [...]"],
-        "activeLine": 2,
-        "accomplished": true
-      },
-      "options": [
-        { "id": "opt-1", "label": "string", "feedbackFa": "string" },
-        { "id": "opt-2", "label": "string", "feedbackFa": "string" },
-        { "id": "opt-3", "label": "string", "feedbackFa": "string" }
-      ],
-      "correctOptionId": "opt-1"
-    }
-  ]
+  "starter_code": "theorem ... := by\\n  sorry",
+  "solution_code": "theorem ... := by\\n  ..."
 }`;
 
   if (!retryFeedback) return basePrompt;
-  return `${basePrompt}\n\nPREVIOUS OUTPUT FAILED SCHEMA VALIDATION. Fix all errors below and return valid JSON:\n${retryFeedback}`;
+  return `${basePrompt}\n\nPREVIOUS ATTEMPT FAILED VERIFICATION. Fix the errors below and return valid JSON:\n${retryFeedback}`;
 }
 
 async function requestOnce(
@@ -91,45 +58,63 @@ async function requestOnce(
   });
 
   const text = response.text?.trim();
-  if (!text) {
-    throw new Error("Gemini returned an empty response.");
+  if (!text) throw new Error("Gemini returned an empty response.");
+  return JSON.parse(text) as unknown;
+}
+
+function verifyGeneratedChallenge(candidate: GeneratedCodingChallenge): string | null {
+  try {
+    parseLeanProof(candidate.starter_code);
+  } catch (err) {
+    return `starter_code parse error: ${err instanceof Error ? err.message : "invalid"}`;
   }
 
-  return JSON.parse(text) as unknown;
+  const check = checkLeanProof(candidate.solution_code, candidate.starter_code);
+  if (!check.ok || !check.accomplished) {
+    const detail = check.error
+      ? `Line ${check.error.line}: ${check.error.detailEn ?? check.error.messageFa}`
+      : `Proof incomplete; remaining goals: ${check.goals.map((g) => g.target).join("; ")}`;
+    return `solution_code failed Lean checker verification: ${detail}`;
+  }
+
+  return null;
 }
 
 export async function generateDailyChallengeWithRetry(
   recentTitles: readonly string[]
-): Promise<GeneratedDailyChallenge> {
+): Promise<GeneratedCodingChallenge> {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("Missing GEMINI_API_KEY.");
-  }
+  if (!apiKey) throw new Error("Missing GEMINI_API_KEY.");
 
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const ai = new GoogleGenAI({ apiKey });
 
-  let lastIssues = "";
+  let lastFeedback = "";
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const prompt = buildPrompt(
       recentTitles,
-      attempt === 0 ? undefined : lastIssues
+      attempt === 0 ? undefined : lastFeedback
     );
     try {
       const raw = await requestOnce(ai, model, prompt);
-      const parsed = GeneratedDailyChallengeSchema.safeParse(raw);
-      if (parsed.success) {
+      const parsed = GeneratedCodingChallengeSchema.safeParse(raw);
+      if (!parsed.success) {
+        lastFeedback = parsed.error.issues
+          .map((i) => `${i.path.join(".")}: ${i.message}`)
+          .join("\n");
+        continue;
+      }
+
+      const verifyError = verifyGeneratedChallenge(parsed.data);
+      if (!verifyError) {
         return parsed.data;
       }
-      lastIssues = parsed.error.issues
-        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-        .join("\n");
+      lastFeedback = verifyError;
     } catch (err) {
-      lastIssues =
-        err instanceof Error ? err.message : "Invalid JSON returned.";
+      lastFeedback = err instanceof Error ? err.message : "Invalid JSON response.";
     }
   }
 
-  throw new Error(`Failed to generate valid daily challenge: ${lastIssues}`);
+  throw new Error(`Failed to generate verified daily challenge: ${lastFeedback}`);
 }

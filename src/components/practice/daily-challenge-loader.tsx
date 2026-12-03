@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PracticeSessionPlayer } from "@/components/practice/practice-session-player";
+import { CodeWorkspace } from "@/components/practice/code-workspace";
 import { Button } from "@/components/ui/button";
 import { PRACTICE_COPY } from "@/data/practice";
 import {
@@ -57,9 +57,12 @@ export function DailyChallengeLoader() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-5 px-4 py-8 sm:px-6">
+      <div className="flex h-dvh flex-col gap-4 bg-background p-4">
         <div className="h-12 animate-pulse rounded-xl bg-card" />
-        <div className="h-64 animate-pulse rounded-2xl bg-card" />
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="animate-pulse rounded-2xl bg-card lg:col-span-5" />
+          <div className="animate-pulse rounded-2xl bg-card lg:col-span-7" />
+        </div>
       </div>
     );
   }
@@ -69,30 +72,30 @@ export function DailyChallengeLoader() {
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="text-lg font-bold text-foreground">
           {error
-            ? PRACTICE_COPY.player.errorLoad
-            : PRACTICE_COPY.player.dailyNotFoundTitle}
+            ? PRACTICE_COPY.workspace.errorLoad
+            : PRACTICE_COPY.workspace.dailyNotFoundTitle}
         </h1>
         {!error ? (
           <p className="text-sm text-muted-foreground">
-            {PRACTICE_COPY.player.dailyNotFoundDescription}
+            {PRACTICE_COPY.workspace.dailyNotFoundDescription}
           </p>
         ) : null}
         <Button render={<Link href="/practice" />} nativeButton={false}>
-          {PRACTICE_COPY.player.backToPractice}
+          {PRACTICE_COPY.workspace.backToPractice}
         </Button>
       </main>
     );
   }
 
   return (
-    <PracticeSessionPlayer
+    <CodeWorkspace
       mode="daily"
       entityId={challenge.id}
-      slug={`daily-${challenge.challengeDate}`}
       title={challenge.title}
-      summary={challenge.summary}
+      statement={challenge.statement}
+      difficulty={challenge.difficulty}
       xpReward={challenge.xpReward}
-      steps={challenge.steps}
+      starterCode={challenge.starterCode}
     />
   );
 }

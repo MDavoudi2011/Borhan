@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PracticeSessionPlayer } from "@/components/practice/practice-session-player";
+import { CodeWorkspace } from "@/components/practice/code-workspace";
 import { Button } from "@/components/ui/button";
 import { PRACTICE_COPY } from "@/data/practice";
 import {
@@ -61,9 +61,12 @@ export function ExerciseLoader({ slug }: ExerciseLoaderProps) {
 
   if (loading) {
     return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-5 px-4 py-8 sm:px-6">
+      <div className="flex h-dvh flex-col gap-4 bg-background p-4">
         <div className="h-12 animate-pulse rounded-xl bg-card" />
-        <div className="h-64 animate-pulse rounded-2xl bg-card" />
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="animate-pulse rounded-2xl bg-card lg:col-span-5" />
+          <div className="animate-pulse rounded-2xl bg-card lg:col-span-7" />
+        </div>
       </div>
     );
   }
@@ -73,30 +76,30 @@ export function ExerciseLoader({ slug }: ExerciseLoaderProps) {
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="text-lg font-bold text-foreground">
           {error
-            ? PRACTICE_COPY.player.errorLoad
-            : PRACTICE_COPY.player.notFoundTitle}
+            ? PRACTICE_COPY.workspace.errorLoad
+            : PRACTICE_COPY.workspace.notFoundTitle}
         </h1>
         {!error ? (
           <p className="text-sm text-muted-foreground">
-            {PRACTICE_COPY.player.notFoundDescription}
+            {PRACTICE_COPY.workspace.notFoundDescription}
           </p>
         ) : null}
         <Button render={<Link href="/practice" />} nativeButton={false}>
-          {PRACTICE_COPY.player.backToPractice}
+          {PRACTICE_COPY.workspace.backToPractice}
         </Button>
       </main>
     );
   }
 
   return (
-    <PracticeSessionPlayer
+    <CodeWorkspace
       mode="exercise"
       entityId={exercise.id}
-      slug={exercise.slug}
       title={exercise.title}
-      summary={exercise.summary}
+      statement={exercise.statement}
+      difficulty={exercise.difficulty}
       xpReward={exercise.xpReward}
-      steps={exercise.steps}
+      starterCode={exercise.starterCode}
     />
   );
 }

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { LessonStepSchema, type Lesson, type LessonStep } from "@/engine/schema";
 import type {
   DailyChallengeRow,
   PracticeDifficulty,
@@ -8,20 +7,17 @@ import type {
 
 export const PracticeDifficultySchema = z.enum(["easy", "medium", "hard"]);
 
-export const InteractiveOnlyStepSchema = LessonStepSchema.refine(
-  (step) => step.type !== "concept",
-  { message: "Daily challenge steps must be interactive (no concept steps)." }
-);
-
-export const GeneratedDailyChallengeSchema = z.object({
+export const GeneratedCodingChallengeSchema = z.object({
   title: z.string().min(3).max(80),
   summary: z.string().min(8).max(180),
+  statement: z.string().min(12).max(600),
   difficulty: PracticeDifficultySchema,
-  steps: z.array(InteractiveOnlyStepSchema).min(2).max(3),
+  starter_code: z.string().min(15).max(1200),
+  solution_code: z.string().min(15).max(1600),
 });
 
-export type GeneratedDailyChallenge = z.infer<
-  typeof GeneratedDailyChallengeSchema
+export type GeneratedCodingChallenge = z.infer<
+  typeof GeneratedCodingChallengeSchema
 >;
 
 export interface DailyChallengeItem {
@@ -29,9 +25,10 @@ export interface DailyChallengeItem {
   readonly challengeDate: string;
   readonly title: string;
   readonly summary: string;
+  readonly statement: string;
   readonly difficulty: PracticeDifficulty;
   readonly xpReward: number;
-  readonly steps: readonly LessonStep[];
+  readonly starterCode: string;
 }
 
 export interface PracticeExerciseItem {
@@ -39,68 +36,44 @@ export interface PracticeExerciseItem {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
+  readonly statement: string;
   readonly difficulty: PracticeDifficulty;
   readonly tactics: readonly string[];
   readonly xpReward: number;
-  readonly steps: readonly LessonStep[];
+  readonly starterCode: string;
   readonly createdAt: string;
 }
-
-const StepsArraySchema = z.array(LessonStepSchema).min(1);
 
 export function parseDailyChallengeRow(
   row: DailyChallengeRow
 ): DailyChallengeItem | null {
-  const stepsResult = StepsArraySchema.safeParse(row.steps);
-  if (!stepsResult.success) return null;
-
+  if (!row.starter_code?.trim()) return null;
   return {
     id: row.id,
     challengeDate: row.challenge_date,
     title: row.title,
     summary: row.summary,
+    statement: row.statement || row.summary,
     difficulty: row.difficulty,
     xpReward: row.xp_reward,
-    steps: stepsResult.data,
+    starterCode: row.starter_code,
   };
 }
 
 export function parsePracticeExerciseRow(
   row: PracticeExerciseRow
 ): PracticeExerciseItem | null {
-  const stepsResult = StepsArraySchema.safeParse(row.steps);
-  if (!stepsResult.success) return null;
-
+  if (!row.starter_code?.trim()) return null;
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
     summary: row.summary,
+    statement: row.statement || row.summary,
     difficulty: row.difficulty,
     tactics: row.tactics ?? [],
     xpReward: row.xp_reward,
-    steps: stepsResult.data,
+    starterCode: row.starter_code,
     createdAt: row.created_at,
-  };
-}
-
-/** Adapts a challenge or practice exercise into a Lesson object for the shared runner. */
-export function toPlayableLesson(params: {
-  id: string;
-  slug: string;
-  title: string;
-  summary: string;
-  xpReward: number;
-  steps: readonly LessonStep[];
-}): Lesson {
-  return {
-    id: params.id,
-    slug: params.slug,
-    unitId: "practice",
-    title: params.title,
-    summary: params.summary,
-    order: 1,
-    xpReward: params.xpReward,
-    steps: [...params.steps],
   };
 }

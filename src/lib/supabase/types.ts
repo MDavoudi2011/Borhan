@@ -74,9 +74,12 @@ export interface Database {
           challenge_date: string;
           title: string;
           summary: string;
+          statement: string;
           difficulty: PracticeDifficulty;
           xp_reward: number;
-          steps: unknown;
+          starter_code: string;
+          solution_code: string;
+          steps: unknown | null;
           created_at: string;
         };
         Insert: {
@@ -84,9 +87,12 @@ export interface Database {
           challenge_date: string;
           title: string;
           summary: string;
+          statement: string;
           difficulty: PracticeDifficulty;
           xp_reward?: number;
-          steps: unknown;
+          starter_code: string;
+          solution_code: string;
+          steps?: unknown | null;
           created_at?: string;
         };
         Update: {
@@ -94,9 +100,12 @@ export interface Database {
           challenge_date?: string;
           title?: string;
           summary?: string;
+          statement?: string;
           difficulty?: PracticeDifficulty;
           xp_reward?: number;
-          steps?: unknown;
+          starter_code?: string;
+          solution_code?: string;
+          steps?: unknown | null;
           created_at?: string;
         };
         Relationships: [];
@@ -107,10 +116,13 @@ export interface Database {
           slug: string;
           title: string;
           summary: string;
+          statement: string;
           difficulty: PracticeDifficulty;
           tactics: string[];
           xp_reward: number;
-          steps: unknown;
+          starter_code: string;
+          solution_code: string;
+          steps: unknown | null;
           is_published: boolean;
           created_at: string;
         };
@@ -119,10 +131,13 @@ export interface Database {
           slug: string;
           title: string;
           summary: string;
+          statement: string;
           difficulty: PracticeDifficulty;
           tactics?: string[];
           xp_reward?: number;
-          steps: unknown;
+          starter_code: string;
+          solution_code: string;
+          steps?: unknown | null;
           is_published?: boolean;
           created_at?: string;
         };
@@ -131,10 +146,13 @@ export interface Database {
           slug?: string;
           title?: string;
           summary?: string;
+          statement?: string;
           difficulty?: PracticeDifficulty;
           tactics?: string[];
           xp_reward?: number;
-          steps?: unknown;
+          starter_code?: string;
+          solution_code?: string;
+          steps?: unknown | null;
           is_published?: boolean;
           created_at?: string;
         };
