@@ -26,6 +26,15 @@ const VARIANT_MAP = {
   inverted: "bg-primary-foreground/20 text-primary-foreground",
 } as const;
 
+function getSafeAvatarSrc(raw: string | null | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("https://") || trimmed.startsWith("blob:")) {
+    return trimmed;
+  }
+  return null;
+}
+
 export function UserAvatar({
   src,
   name,
@@ -34,8 +43,8 @@ export function UserAvatar({
   className,
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const cleanSrc = src?.trim() || null;
-  const showImage = Boolean(cleanSrc && failedSrc !== cleanSrc);
+  const safeSrc = getSafeAvatarSrc(src);
+  const showImage = Boolean(safeSrc && failedSrc !== safeSrc);
   const initial = name?.trim().charAt(0) ?? "";
   const dims = SIZE_MAP[size];
 
@@ -48,15 +57,15 @@ export function UserAvatar({
         className
       )}
     >
-      {showImage && cleanSrc ? (
+      {showImage && safeSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={cleanSrc}
+          src={safeSrc}
           alt={name?.trim() || "تصویر کاربر"}
           referrerPolicy="no-referrer"
           loading="lazy"
           decoding="async"
-          onError={() => setFailedSrc(cleanSrc)}
+          onError={() => setFailedSrc(safeSrc)}
           className="size-full object-cover"
         />
       ) : initial ? (
@@ -67,4 +76,3 @@ export function UserAvatar({
     </span>
   );
 }
-

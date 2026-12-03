@@ -81,7 +81,7 @@ export async function saveProfileChanges(params: {
   newAvatarFile: File | null;
   removeAvatar: boolean;
 }): Promise<SaveProfileOutcome> {
-  const trimmedName = params.displayName.trim();
+  const trimmedName = params.displayName.trim().slice(0, 60);
   let nextAvatarUrl = params.removeAvatar ? null : params.currentAvatarUrl;
 
   try {

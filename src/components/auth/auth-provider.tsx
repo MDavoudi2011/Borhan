@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -81,13 +82,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(isConfigured);
+  const requestSeqRef = useRef(0);
 
   const hydrateVerifiedUser = useCallback(async () => {
     if (!isConfigured) return;
+    const seq = ++requestSeqRef.current;
     const supabase = createClient();
     const {
       data: { user: verifiedUser },
     } = await supabase.auth.getUser();
+
+    if (seq !== requestSeqRef.current) return;
 
     setUser(verifiedUser ?? null);
     if (!verifiedUser) {
@@ -107,6 +112,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .select("display_name, avatar_url")
       .eq("id", verifiedUser.id)
       .maybeSingle();
+
+    if (seq !== requestSeqRef.current) return;
 
     if (data?.display_name) {
       setDisplayName(data.display_name);

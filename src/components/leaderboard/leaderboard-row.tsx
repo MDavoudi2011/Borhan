@@ -83,12 +83,14 @@ export function LeaderboardRow({ entry, isCurrentUser }: LeaderboardRowProps) {
           ) : null}
         </div>
 
-        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
-          <Flame aria-hidden="true" strokeWidth={2} className="size-3 text-hint" />
-          <span>
-            {toPersianDigits(entry.streak)} {LEADERBOARD_COPY.streakUnit}
+        {entry.streak > 0 ? (
+          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
+            <Flame aria-hidden="true" strokeWidth={2} className="size-3 text-hint" />
+            <span>
+              {toPersianDigits(entry.streak)} {LEADERBOARD_COPY.streakUnit}
+            </span>
           </span>
-        </span>
+        ) : null}
       </div>
 
       <div

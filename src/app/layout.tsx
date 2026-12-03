@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Vazirmatn } from "next/font/google";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { ThemeInitializer } from "@/components/theme-toggle";
 import "./globals.css";
 
 const vazirmatn = Vazirmatn({
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${vazirmatn.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col overflow-x-clip bg-background text-foreground">
+        <ThemeInitializer />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

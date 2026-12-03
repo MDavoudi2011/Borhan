@@ -167,6 +167,7 @@ export function EditProfileModal({
           <Input
             id="edit-profile-name"
             type="text"
+            maxLength={60}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={PROFILE_COPY.editModal.namePlaceholder}
@@ -196,3 +197,4 @@ export function EditProfileModal({
     </ModalDialog>
   );
 }
+

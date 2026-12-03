@@ -175,7 +175,7 @@ export const CURRICULUM_PREVIEW_COPY = {
 export const CLOSING_CTA_COPY = {
   heading: "اولین قضیهٔ خود را همین امروز اثبات کنید",
   subtitle:
-    "با درس اول رایگان شروع کنید و اولین اثبات خود را همین حالا بنویسید.",
+    "با درس‌های کوتاه و تعاملی، مهارت اثبات ریاضی خود را قدم‌به‌قدم بسازید.",
   primaryLabel: "شروع رایگان",
   primaryHref: "/learn",
   secondaryLabel: "ثبت‌نام",

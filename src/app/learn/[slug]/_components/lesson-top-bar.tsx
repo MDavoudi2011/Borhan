@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { X } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { toPersianDigits } from "@/lib/format";
@@ -43,8 +42,6 @@ export function LessonTopBar({
           </div>
           <Progress value={progressPercent} aria-label="پیشرفت درس" />
         </div>
-
-        <ThemeToggle iconOnly />
       </div>
     </header>
   );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AuthEmailForm } from "@/components/auth/auth-email-form";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShowcasePanel } from "@/components/auth/auth-showcase-panel";
+import { ForgotPasswordStep } from "@/components/auth/forgot-password-step";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { OtpVerificationStep } from "@/components/auth/otp-verification-step";
 import { AUTH_COPY } from "@/data/auth";
@@ -14,16 +15,15 @@ export interface AuthCardProps {
   defaultTab: "login" | "signup";
 }
 
+type AuthStep = "form" | "otp" | "forgot";
+
 function subscribeNoop(): () => void {
   return () => {};
 }
 
-function getCallbackErrorFlag(): boolean {
+function readQueryFlag(key: string, expected: string): boolean {
   if (typeof window === "undefined") return false;
-  return (
-    new URLSearchParams(window.location.search).get("error") ===
-    "auth_callback_failed"
-  );
+  return new URLSearchParams(window.location.search).get(key) === expected;
 }
 
 export function AuthCard({ defaultTab }: AuthCardProps) {
@@ -31,14 +31,22 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
   const { user, loading } = useAuth();
   const hasCallbackError = useSyncExternalStore(
     subscribeNoop,
-    getCallbackErrorFlag,
+    () => readQueryFlag("error", "auth_callback_failed"),
     () => false
   );
+  const startsOnForgot = useSyncExternalStore(
+    subscribeNoop,
+    () => readQueryFlag("view", "forgot"),
+    () => false
+  );
+
   const [activeTab, setActiveTab] = useState<"login" | "signup">(defaultTab);
-  const [otpEmail, setOtpEmail] = useState<string | null>(null);
+  const [step, setStep] = useState<AuthStep | null>(null);
   const [lastEmail, setLastEmail] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [dismissedCallbackError, setDismissedCallbackError] = useState(false);
+
+  const effectiveStep: AuthStep = step ?? (startsOnForgot ? "forgot" : "form");
 
   useEffect(() => {
     if (!loading && user) {
@@ -49,6 +57,7 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
   function handleTabChange(nextTab: "login" | "signup"): void {
     if (nextTab === activeTab) return;
     setActiveTab(nextTab);
+    setStep("form");
     setErrorMessage("");
     setDismissedCallbackError(true);
     window.history.replaceState(
@@ -67,12 +76,26 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
     setLastEmail(email);
     setErrorMessage("");
     setDismissedCallbackError(true);
-    setOtpEmail(email);
+    setStep("otp");
+  }
+
+  function handleForgotPassword(email: string): void {
+    setLastEmail(email);
+    setErrorMessage("");
+    setDismissedCallbackError(true);
+    setStep("forgot");
+  }
+
+  function handleBackToLogin(): void {
+    setActiveTab("login");
+    setStep("form");
+    setErrorMessage("");
+    window.history.replaceState(null, "", "/login");
   }
 
   function handleEditEmail(): void {
-    setOtpEmail(null);
     setActiveTab("signup");
+    setStep("form");
     setErrorMessage("");
   }
 
@@ -87,8 +110,16 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
         <AuthShowcasePanel />
 
         <div className="flex min-w-0 flex-col justify-center gap-5 p-5 sm:p-8 lg:col-span-7 lg:p-10">
-          {otpEmail ? (
-            <OtpVerificationStep email={otpEmail} onEditEmail={handleEditEmail} />
+          {effectiveStep === "otp" ? (
+            <OtpVerificationStep
+              email={lastEmail}
+              onEditEmail={handleEditEmail}
+            />
+          ) : effectiveStep === "forgot" ? (
+            <ForgotPasswordStep
+              initialEmail={lastEmail}
+              onBackToLogin={handleBackToLogin}
+            />
           ) : (
             <>
               <h1 className="text-xl font-bold text-foreground sm:text-2xl">
@@ -141,6 +172,7 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
                 initialEmail={lastEmail}
                 onError={handleSetError}
                 onRequireOtp={handleRequireOtp}
+                onForgotPassword={handleForgotPassword}
               />
 
               <div className="flex items-center gap-3">

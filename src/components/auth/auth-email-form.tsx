@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +14,7 @@ export interface AuthEmailFormProps {
   initialEmail: string;
   onError: (message: string) => void;
   onRequireOtp: (email: string) => void;
+  onForgotPassword: (email: string) => void;
 }
 
 export function AuthEmailForm({
@@ -22,6 +22,7 @@ export function AuthEmailForm({
   initialEmail,
   onError,
   onRequireOtp,
+  onForgotPassword,
 }: AuthEmailFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState(initialEmail);
@@ -86,12 +87,13 @@ export function AuthEmailForm({
             {AUTH_COPY.fields.passwordLabel}
           </label>
           {!isSignup ? (
-            <Link
-              href="/forgot-password"
-              className="text-xs font-medium text-primary transition-colors hover:text-primary-hover hover:underline"
+            <button
+              type="button"
+              onClick={() => onForgotPassword(email.trim())}
+              className="text-xs font-medium text-primary transition-colors hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {AUTH_COPY.fields.forgotPasswordLink}
-            </Link>
+            </button>
           ) : null}
         </div>
         <div dir="rtl" className="relative">

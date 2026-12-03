@@ -43,16 +43,7 @@ export function ProfileHub() {
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex w-full max-w-2xl items-center px-4 py-2 sm:px-6">
-          <h1 className="inline-flex min-h-[44px] items-center text-base font-bold text-foreground sm:text-lg">
-            {PROFILE_COPY.pageTitle}
-          </h1>
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-5 pb-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-6 pb-8 sm:px-6">
         {loading ? (
           <div aria-busy="true" className="flex flex-col gap-4">
             <div className="h-52 animate-pulse rounded-2xl border border-border bg-card/70" />
@@ -183,7 +174,6 @@ export function ProfileHub() {
             ) : null}
           </>
         )}
-      </main>
-    </div>
+    </main>
   );
 }

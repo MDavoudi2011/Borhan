@@ -3,25 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut, Moon, Sun, User } from "lucide-react";
+import { ChevronDown, LogOut, User } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { useThemeMode } from "@/components/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/lib/utils";
 
-export interface UserProfileMenuProps {
-  compact?: boolean;
-  showThemeToggle?: boolean;
-}
-
-export function UserProfileMenu({
-  compact = false,
-  showThemeToggle = false,
-}: UserProfileMenuProps) {
+export function UserProfileMenu() {
   const router = useRouter();
   const { user, displayName, avatarUrl, signOut } = useAuth();
-  const { isDark, toggleTheme } = useThemeMode();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -70,19 +60,11 @@ export function UserProfileMenu({
         aria-expanded={open}
         aria-label="منوی حساب کاربری"
         onClick={() => setOpen((prev) => !prev)}
-        className={cn(
-          "inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-background px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          compact && "border-transparent bg-transparent px-1.5 hover:bg-muted sm:px-2"
-        )}
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-background px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <UserAvatar src={avatarUrl} name={label} size="xs" />
 
-        <span
-          className={cn(
-            "max-w-[110px] truncate text-xs font-semibold sm:text-sm",
-            compact && "hidden sm:inline"
-          )}
-        >
+        <span className="max-w-[110px] truncate text-xs font-semibold sm:text-sm">
           {label}
         </span>
 
@@ -131,35 +113,6 @@ export function UserProfileMenu({
             />
             <span>صفحهٔ پروفایل</span>
           </Link>
-
-          {showThemeToggle ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={toggleTheme}
-              className="flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="flex items-center gap-2.5">
-                {isDark ? (
-                  <Sun
-                    aria-hidden="true"
-                    strokeWidth={1.75}
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                ) : (
-                  <Moon
-                    aria-hidden="true"
-                    strokeWidth={1.75}
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                )}
-                <span>{isDark ? "حالت روشن" : "حالت تیره"}</span>
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {isDark ? "تیره" : "روشن"}
-              </span>
-            </button>
-          ) : null}
 
           <Separator className="my-1" />
 

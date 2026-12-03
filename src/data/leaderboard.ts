@@ -4,7 +4,6 @@ export const LEADERBOARD_COPY = {
   youLabel: "شما",
   spotlightLabel: "جایگاه فعلی شما",
   rankPrefix: "رتبهٔ",
-  unrankedLabel: "بدون رتبه",
   xpUnit: "امتیاز",
   streakUnit: "روز پیوسته",
   listHeading: "برترین‌های برهان",

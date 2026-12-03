@@ -1,11 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export type ThemeMode = "light" | "dark";
 
+const THEME_STORAGE_KEY = "borhan_theme";
 const listeners = new Set<() => void>();
 
 function subscribe(callback: () => void): () => void {
@@ -21,9 +22,16 @@ function getServerSnapshot(): ThemeMode {
   return "light";
 }
 
-export function setDocumentTheme(mode: ThemeMode): void {
+export function setDocumentTheme(mode: ThemeMode, persist = true): void {
   const root = document.documentElement;
   root.classList.toggle("dark", mode === "dark");
+  if (persist) {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage errors safely.
+    }
+  }
   for (const listener of listeners) {
     listener();
   }
@@ -32,6 +40,21 @@ export function setDocumentTheme(mode: ThemeMode): void {
 export function toggleDocumentTheme(): void {
   const isCurrentlyDark = document.documentElement.classList.contains("dark");
   setDocumentTheme(isCurrentlyDark ? "light" : "dark");
+}
+
+export function ThemeInitializer() {
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "dark" || saved === "light") {
+        setDocumentTheme(saved, false);
+      }
+    } catch {
+      // Ignore storage errors safely.
+    }
+  }, []);
+
+  return null;
 }
 
 export function useThemeMode() {

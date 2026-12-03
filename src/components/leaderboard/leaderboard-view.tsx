@@ -92,16 +92,7 @@ export function LeaderboardView() {
   const hasAnyXp = entries.some((item) => item.xp > 0);
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex w-full max-w-2xl items-center px-4 py-2 sm:px-6">
-          <h1 className="inline-flex min-h-[44px] items-center text-base font-bold text-foreground sm:text-lg">
-            {LEADERBOARD_COPY.pageTitle}
-          </h1>
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-5 pb-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-6 pb-8 sm:px-6">
         {!authLoading ? (
           <LeaderboardSpotlight
             isAuthenticated={Boolean(user)}
@@ -168,7 +159,6 @@ export function LeaderboardView() {
             </ol>
           </section>
         )}
-      </main>
-    </div>
+    </main>
   );
 }
