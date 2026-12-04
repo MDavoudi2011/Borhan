@@ -67,11 +67,13 @@ export function ProfileHub({
       ) : (
         <div className="animate-step-enter flex flex-col gap-5">
           <ProfileIdentityCard
+            userId={user.id}
             displayName={displayName}
             avatarUrl={avatarUrl}
             email={user.email}
             createdAt={user.created_at}
             onEdit={() => setEditOpen(true)}
+            onAvatarUpdated={(nextUrl) => setAvatarUrlLocal(nextUrl, false)}
           />
 
           <ProfileStatsGrid

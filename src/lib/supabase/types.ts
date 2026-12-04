@@ -1,4 +1,4 @@
-export type PracticeDifficulty = "easy" | "medium" | "hard";
+export type PracticeDifficulty = "easy" | "medium" | "hard" | "expert";
 
 export interface LeaderboardEntryRow {
   user_id: string;
@@ -105,6 +105,9 @@ export interface Database {
           xp: number;
           streak: number;
           last_active_date: string | null;
+          onboarding_completed: boolean;
+          skill_level: number;
+          placement_lesson_slug: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -115,6 +118,9 @@ export interface Database {
           xp?: number;
           streak?: number;
           last_active_date?: string | null;
+          onboarding_completed?: boolean;
+          skill_level?: number;
+          placement_lesson_slug?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -125,6 +131,9 @@ export interface Database {
           xp?: number;
           streak?: number;
           last_active_date?: string | null;
+          onboarding_completed?: boolean;
+          skill_level?: number;
+          placement_lesson_slug?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -310,6 +319,15 @@ export interface Database {
           p_lesson_slugs: string[];
         };
         Returns: number;
+      };
+      complete_onboarding: {
+        Args: {
+          p_display_name: string;
+          p_avatar_url?: string | null;
+          p_skill_level: number;
+          p_placement_lesson_slug?: string | null;
+        };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;

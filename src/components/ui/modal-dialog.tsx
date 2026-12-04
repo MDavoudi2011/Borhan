@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -34,9 +35,9 @@ export function ModalDialog({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       dir="rtl"
       role="dialog"
@@ -47,10 +48,10 @@ export function ModalDialog({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="animate-in fade-in fixed inset-0 bg-foreground/40 backdrop-blur-[2px] duration-150"
+        className="animate-in fade-in fixed inset-0 bg-backdrop backdrop-blur-sm duration-150"
       />
 
-      <div className="animate-step-enter relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-card sm:max-w-md sm:rounded-2xl">
+      <div className="animate-step-enter relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-lg sm:max-w-md sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
           <h2 className="text-base font-bold text-foreground">{title}</h2>
           <Button
@@ -68,7 +69,7 @@ export function ModalDialog({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
-

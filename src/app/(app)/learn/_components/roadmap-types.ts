@@ -1,4 +1,9 @@
-export type LessonNodeState = "completed" | "current" | "locked" | "coming-soon";
+export type LessonNodeState =
+  | "completed"
+  | "current"
+  | "available"
+  | "locked"
+  | "coming-soon";
 
 export interface RoadmapLessonItem {
   readonly id: string;

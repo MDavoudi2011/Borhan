@@ -28,7 +28,7 @@ function readQueryFlag(key: string, expected: string): boolean {
 
 export function AuthCard({ defaultTab }: AuthCardProps) {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, onboardingCompleted, profileLoaded } = useAuth();
   const hasCallbackError = useSyncExternalStore(
     subscribeNoop,
     () => readQueryFlag("error", "auth_callback_failed"),
@@ -49,10 +49,10 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
   const effectiveStep: AuthStep = step ?? (startsOnForgot ? "forgot" : "form");
 
   useEffect(() => {
-    if (!loading && user) {
-      router.replace("/learn");
+    if (!loading && user && profileLoaded) {
+      router.replace(onboardingCompleted === false ? "/onboarding" : "/learn");
     }
-  }, [loading, user, router]);
+  }, [loading, user, profileLoaded, onboardingCompleted, router]);
 
   function handleTabChange(nextTab: "login" | "signup"): void {
     if (nextTab === activeTab) return;

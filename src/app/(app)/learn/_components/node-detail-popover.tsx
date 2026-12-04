@@ -44,6 +44,13 @@ const STATE_STYLES: Record<
     closeBtn: "text-success-foreground/85 hover:bg-background/60",
     statusLabel: "تکمیل‌شده",
   },
+  available: {
+    border: "border-primary/40",
+    header: "border-b border-accent-border bg-accent text-accent-foreground",
+    caret: "border-accent-border bg-accent",
+    closeBtn: "text-accent-foreground/85 hover:bg-background/60",
+    statusLabel: "در دسترس",
+  },
   locked: {
     border: "border-border",
     header: "border-b border-border bg-secondary text-muted-foreground",
@@ -149,7 +156,7 @@ export function NodeDetailPopover({
             </p>
           </div>
 
-          {state === "current" ? (
+          {state === "current" || state === "available" ? (
             <Button
               render={<Link href={`/learn/${lesson.slug}`} />}
               nativeButton={false}

@@ -48,6 +48,7 @@ export interface LeanCodeEditorProps {
   onRun: () => void;
   onReset: () => void;
   errorLine?: number;
+  hideRunButton?: boolean;
 }
 
 export function LeanCodeEditor({
@@ -56,6 +57,7 @@ export function LeanCodeEditor({
   onRun,
   onReset,
   errorLine,
+  hideRunButton = false,
 }: LeanCodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
@@ -314,19 +316,21 @@ export function LeanCodeEditor({
             </span>
           </button>
 
-          <button
-            type="button"
-            dir="rtl"
-            onClick={onRun}
-            title={`${PRACTICE_COPY.workspace.runLabel} (Ctrl+Enter)`}
-            aria-label={PRACTICE_COPY.workspace.runLabel}
-            className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary-border bg-primary px-2 text-xs font-bold text-primary-foreground shadow-[1.5px_1.5px_0_0_var(--primary-border)] transition-[color,background-color,transform,box-shadow] duration-150 hover:bg-primary-hover active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3"
-          >
-            <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5 shrink-0" />
-            <span className="hidden font-sans sm:inline">
-              {PRACTICE_COPY.workspace.runLabel}
-            </span>
-          </button>
+          {!hideRunButton ? (
+            <button
+              type="button"
+              dir="rtl"
+              onClick={onRun}
+              title={`${PRACTICE_COPY.workspace.runLabel} (Ctrl+Enter)`}
+              aria-label={PRACTICE_COPY.workspace.runLabel}
+              className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary-border bg-primary px-2 text-xs font-bold text-primary-foreground shadow-[1.5px_1.5px_0_0_var(--primary-border)] transition-[color,background-color,transform,box-shadow] duration-150 hover:bg-primary-hover active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3"
+            >
+              <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5 shrink-0" />
+              <span className="hidden font-sans sm:inline">
+                {PRACTICE_COPY.workspace.runLabel}
+              </span>
+            </button>
+          ) : null}
         </div>
       </div>
 

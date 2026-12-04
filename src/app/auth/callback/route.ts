@@ -31,19 +31,55 @@ function resolveSafeRedirectUrl(nextParam: string | null, origin: string): strin
   }
 }
 
+async function resolvePostAuthRedirect(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  nextParam: string | null,
+  origin: string
+): Promise<string> {
+  const target = resolveSafeRedirectUrl(nextParam, origin);
+  const targetPath = new URL(target).pathname;
+
+  if (targetPath === "/reset-password") {
+    return target;
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return target;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("onboarding_completed")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!profile || profile.onboarding_completed !== true) {
+    return `${origin}/onboarding`;
+  }
+
+  return target;
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const rawType = searchParams.get("type");
-  const redirectTarget = resolveSafeRedirectUrl(searchParams.get("next"), origin);
+  const nextParam = searchParams.get("next");
 
   const supabase = await createClient();
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(redirectTarget);
+      const destination = await resolvePostAuthRedirect(
+        supabase,
+        nextParam,
+        origin
+      );
+      return NextResponse.redirect(destination);
     }
   } else if (
     tokenHash &&
@@ -55,7 +91,12 @@ export async function GET(request: NextRequest) {
       token_hash: tokenHash,
     });
     if (!error) {
-      return NextResponse.redirect(redirectTarget);
+      const destination = await resolvePostAuthRedirect(
+        supabase,
+        nextParam,
+        origin
+      );
+      return NextResponse.redirect(destination);
     }
   }
 

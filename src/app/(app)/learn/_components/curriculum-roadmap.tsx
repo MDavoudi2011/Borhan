@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { RoadmapTopBar } from "@/app/(app)/learn/_components/roadmap-top-bar";
 import type {
   LessonNodeState,
@@ -19,6 +20,8 @@ export interface CurriculumRoadmapProps {
   totalPlayableCount: number;
 }
 
+type OffscreenDirection = "above" | "below" | null;
+
 export function CurriculumRoadmap({
   units,
   playableSlugs,
@@ -28,19 +31,72 @@ export function CurriculumRoadmap({
     progress,
     effectiveStreak,
     completedCount,
+    activeLessonSlug,
+    isHydrated,
     isLessonCompleted,
     isLessonUnlocked,
   } = useProgress(playableSlugs);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [offscreenDir, setOffscreenDir] = useState<OffscreenDirection>(null);
+  const unitRefs = useRef<Record<string, HTMLElement | null>>({});
+  const hasAutoScrolledRef = useRef(false);
+
+  const activeUnitInfo = useMemo(() => {
+    if (!activeLessonSlug) return { index: -1, id: null as string | null };
+    const index = units.findIndex(
+      (u) => !u.comingSoon && u.lessons.some((l) => l.slug === activeLessonSlug)
+    );
+    return { index, id: index >= 0 ? units[index].id : null };
+  }, [units, activeLessonSlug]);
+
+  const activeLessonGlobalIndex = activeLessonSlug
+    ? playableSlugs.indexOf(activeLessonSlug)
+    : -1;
+
+  // Smart auto-scroll once per mount after hydration when active unit is beyond Unit 1
+  useEffect(() => {
+    if (!isHydrated || hasAutoScrolledRef.current) return;
+    hasAutoScrolledRef.current = true;
+
+    const shouldScroll =
+      activeUnitInfo.index > 0 || activeLessonGlobalIndex >= 3;
+    if (!shouldScroll || !activeUnitInfo.id) return;
+
+    const targetEl = unitRefs.current[activeUnitInfo.id];
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+  }, [isHydrated, activeUnitInfo.id, activeUnitInfo.index, activeLessonGlobalIndex]);
+
+  // Show unobtrusive floating pill ONLY when active unit is scrolled offscreen
+  useEffect(() => {
+    if (!isHydrated || !activeUnitInfo.id) return;
+    const targetEl = unitRefs.current[activeUnitInfo.id];
+    if (!targetEl) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          setOffscreenDir(null);
+        } else {
+          setOffscreenDir(entry.boundingClientRect.top < 0 ? "above" : "below");
+        }
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(targetEl);
+    return () => observer.disconnect();
+  }, [isHydrated, activeUnitInfo.id]);
 
   useEffect(() => {
     if (!selectedNodeId) return;
 
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") {
-        setSelectedNodeId(null);
-      }
+      if (event.key === "Escape") setSelectedNodeId(null);
     }
 
     function handlePointerDown(event: PointerEvent): void {
@@ -66,12 +122,21 @@ export function CurriculumRoadmap({
   function resolveLessonState(lesson: RoadmapLessonItem): LessonNodeState {
     if (lesson.comingSoon) return "coming-soon";
     if (isLessonCompleted(lesson.slug)) return "completed";
-    if (isLessonUnlocked(lesson.slug)) return "current";
+    if (activeLessonSlug && lesson.slug === activeLessonSlug) return "current";
+    if (isLessonUnlocked(lesson.slug)) return "available";
     return "locked";
   }
 
   function handleSelectNode(lessonId: string): void {
     setSelectedNodeId((prev) => (prev === lessonId ? null : lessonId));
+  }
+
+  function handleJumpToActive(): void {
+    if (!activeUnitInfo.id) return;
+    unitRefs.current[activeUnitInfo.id]?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   }
 
   return (
@@ -91,7 +156,12 @@ export function CurriculumRoadmap({
           const completedInUnit = playableInUnit.filter((item) =>
             isLessonCompleted(item.slug)
           ).length;
+
+          const activeInUnit = activeLessonSlug
+            ? playableInUnit.find((item) => item.slug === activeLessonSlug)
+            : undefined;
           const nextUnitLesson =
+            activeInUnit ??
             playableInUnit.find(
               (item) =>
                 !isLessonCompleted(item.slug) && isLessonUnlocked(item.slug)
@@ -104,8 +174,12 @@ export function CurriculumRoadmap({
           return (
             <section
               key={unit.id}
+              data-unit-id={unit.id}
+              ref={(el) => {
+                unitRefs.current[unit.id] = el;
+              }}
               aria-label={`فصل ${toPersianDigits(unit.order)}: ${unit.title}`}
-              className="flex flex-col gap-4"
+              className="flex scroll-mt-20 flex-col gap-4"
             >
               {index > 0 ? <Separator className="my-2" /> : null}
 
@@ -130,6 +204,21 @@ export function CurriculumRoadmap({
           );
         })}
       </main>
+
+      {offscreenDir ? (
+        <button
+          type="button"
+          onClick={handleJumpToActive}
+          className="animate-step-enter fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 rounded-full border border-primary/45 bg-card/95 px-4 text-xs font-semibold text-primary shadow-sm backdrop-blur-sm transition-[color,background-color,transform] duration-150 outline-none hover:bg-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {offscreenDir === "above" ? (
+            <ArrowUp aria-hidden="true" strokeWidth={2} className="size-3.5" />
+          ) : (
+            <ArrowDown aria-hidden="true" strokeWidth={2} className="size-3.5" />
+          )}
+          <span>پرش به درس فعلی</span>
+        </button>
+      ) : null}
     </div>
   );
 }

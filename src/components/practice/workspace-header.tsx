@@ -10,6 +10,7 @@ const DIFFICULTY_BADGE: Record<PracticeDifficulty, string> = {
   easy: "border border-success-border/75 bg-success-surface text-success-foreground",
   medium: "border border-hint-border/75 bg-hint-surface text-hint-foreground",
   hard: "border border-destructive-border/75 bg-destructive-surface text-destructive-foreground",
+  expert: "border border-primary-border bg-primary text-primary-foreground",
 };
 
 export interface WorkspaceHeaderProps {

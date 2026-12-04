@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { X } from "lucide-react";
+import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { toPersianDigits } from "@/lib/format";
@@ -37,7 +38,7 @@ export function LessonTopBar({
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
             <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
-              {lessonTitle}
+              <BidiText text={lessonTitle} />
             </span>
             <span className="shrink-0 text-xs font-medium text-muted-foreground">
               {toPersianDigits(currentStepNumber)} از{" "}

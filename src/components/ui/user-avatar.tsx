@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export interface UserAvatarProps {
   src?: string | null;
   name?: string | null;
-  size?: "xs" | "sm" | "md" | "lg" | "xl";
+  size?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
   variant?: "default" | "primary" | "inverted";
   className?: string;
 }
@@ -18,6 +18,7 @@ const SIZE_MAP = {
   md: { box: "size-12 text-base", icon: "size-5" },
   lg: { box: "size-14 text-xl", icon: "size-6" },
   xl: { box: "size-20 text-2xl", icon: "size-8" },
+  "2xl": { box: "size-24 text-3xl sm:size-28 sm:text-4xl", icon: "size-10 sm:size-11" },
 } as const;
 
 const VARIANT_MAP = {

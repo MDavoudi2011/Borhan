@@ -1,19 +1,27 @@
+import { CodeWriteStage } from "@/app/learn/[slug]/_components/code-write-stage";
 import { StepInteraction } from "@/app/learn/[slug]/_components/step-interaction";
+import { BidiText } from "@/components/ui/bidi-text";
 import { MathText } from "@/components/ui/math-text";
 import { ProofBlock } from "@/components/ui/proof-block";
+import type { CheckResult } from "@/engine/lean-checker";
 import { toProofLines, toProofStatePreview } from "@/engine/lean-tokenizer";
 import type { StepFeedback, VerificationStatus } from "@/engine/lesson-runner";
 import type { LessonStep, ProofState, StepOption } from "@/engine/schema";
 
 export interface StepStageProps {
   step: LessonStep;
-  displayedProofState: ProofState;
+  displayedProofState: ProofState | null;
   selectedOptionId: string | null;
   selectedOption: StepOption | null;
+  codeValue: string;
+  codeCheckResult: CheckResult | null;
   status: VerificationStatus;
   feedback: StepFeedback | null;
   hintVisible: boolean;
   onSelectOption: (optionId: string) => void;
+  onCodeChange: (nextCode: string) => void;
+  onResetCode: () => void;
+  onCheck: () => void;
 }
 
 const STEP_TYPE_LABELS: Record<LessonStep["type"], string> = {
@@ -21,6 +29,7 @@ const STEP_TYPE_LABELS: Record<LessonStep["type"], string> = {
   "tactic-select": "انتخاب تاکتیک",
   "fill-blank": "تکمیل دستور",
   "goal-predict": "پیش‌بینی هدف بعدی",
+  "code-write": "اثبات‌نویسی با کد",
 };
 
 export function StepStage({
@@ -28,17 +37,16 @@ export function StepStage({
   displayedProofState,
   selectedOptionId,
   selectedOption,
+  codeValue,
+  codeCheckResult,
   status,
   feedback,
   hintVisible,
   onSelectOption,
+  onCodeChange,
+  onResetCode,
+  onCheck,
 }: StepStageProps) {
-  const proofLines = toProofLines(
-    displayedProofState.codeLines,
-    displayedProofState.activeLine
-  );
-  const proofPreview = toProofStatePreview(displayedProofState);
-
   return (
     <div className="animate-step-enter flex flex-col gap-5 sm:gap-6">
       <div className="flex flex-col gap-2">
@@ -46,7 +54,7 @@ export function StepStage({
           {STEP_TYPE_LABELS[step.type]}
         </span>
         <h1 className="text-xl leading-[1.4] font-bold text-foreground sm:text-2xl">
-          {step.title}
+          <BidiText text={step.title} />
         </h1>
         <MathText
           text={step.prompt}
@@ -66,11 +74,26 @@ export function StepStage({
         ) : null}
       </div>
 
-      <ProofBlock
-        title={step.proofTitle}
-        lines={proofLines}
-        proofState={proofPreview}
-      />
+      {step.type === "code-write" ? (
+        <CodeWriteStage
+          starterCode={step.starterCode}
+          code={codeValue}
+          checkResult={codeCheckResult}
+          status={status}
+          onCodeChange={onCodeChange}
+          onResetCode={onResetCode}
+          onCheck={onCheck}
+        />
+      ) : displayedProofState ? (
+        <ProofBlock
+          title={step.proofTitle}
+          lines={toProofLines(
+            displayedProofState.codeLines,
+            displayedProofState.activeLine
+          )}
+          proofState={toProofStatePreview(displayedProofState)}
+        />
+      ) : null}
 
       <StepInteraction
         step={step}

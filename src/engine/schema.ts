@@ -59,15 +59,23 @@ export const GoalPredictStepSchema = BaseStepSchema.extend({
   ...InteractiveOptionsFields,
 });
 
+export const CodeWriteStepSchema = BaseStepSchema.extend({
+  type: z.literal("code-write"),
+  starterCode: z.string().min(1),
+  solutionCode: z.string().min(1),
+  successMessage: z.string().min(1),
+});
+
 export const LessonStepSchema = z
   .discriminatedUnion("type", [
     ConceptStepSchema,
     TacticSelectStepSchema,
     FillBlankStepSchema,
     GoalPredictStepSchema,
+    CodeWriteStepSchema,
   ])
   .superRefine((step, ctx) => {
-    if (step.type === "concept") return;
+    if (step.type === "concept" || step.type === "code-write") return;
 
     const optionIds = new Set<string>();
     for (const option of step.options) {
@@ -123,7 +131,7 @@ export const UnitSchema = z.object({
   slug: SlugSchema,
   title: z.string().min(1),
   summary: z.string().min(1),
-  order: z.number().int().positive(),
+  order: z.number().int().nonnegative(),
   comingSoon: z.boolean().default(false),
   lessonSlugs: z.array(z.string().min(1)).default([]),
   upcomingLessons: z.array(UpcomingLessonSchema).default([]),
@@ -136,7 +144,12 @@ export type ConceptStep = z.infer<typeof ConceptStepSchema>;
 export type TacticSelectStep = z.infer<typeof TacticSelectStepSchema>;
 export type FillBlankStep = z.infer<typeof FillBlankStepSchema>;
 export type GoalPredictStep = z.infer<typeof GoalPredictStepSchema>;
+export type CodeWriteStep = z.infer<typeof CodeWriteStepSchema>;
 export type LessonStep = z.infer<typeof LessonStepSchema>;
+export type OptionInteractiveStep =
+  | TacticSelectStep
+  | FillBlankStep
+  | GoalPredictStep;
 export type InteractiveLessonStep = Exclude<LessonStep, ConceptStep>;
 export type Lesson = z.infer<typeof LessonSchema>;
 export type UpcomingLesson = z.infer<typeof UpcomingLessonSchema>;

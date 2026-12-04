@@ -122,13 +122,50 @@ export function isLessonCompletedInProgress(
 export function isLessonUnlockedInProgress(
   progress: ProgressData,
   slug: string,
-  orderedPlayableSlugs: readonly string[]
+  orderedPlayableSlugs: readonly string[],
+  placementLessonSlug?: string | null
 ): boolean {
   const index = orderedPlayableSlugs.indexOf(slug);
   if (index === -1) return false;
   if (index === 0) return true;
   if (isLessonCompletedInProgress(progress, slug)) return true;
-  return isLessonCompletedInProgress(progress, orderedPlayableSlugs[index - 1]);
+  if (isLessonCompletedInProgress(progress, orderedPlayableSlugs[index - 1])) {
+    return true;
+  }
+  if (placementLessonSlug) {
+    const placementIndex = orderedPlayableSlugs.indexOf(placementLessonSlug);
+    if (placementIndex !== -1 && index <= placementIndex) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function getActiveLessonSlug(
+  progress: ProgressData,
+  orderedPlayableSlugs: readonly string[],
+  placementLessonSlug?: string | null
+): string | null {
+  if (orderedPlayableSlugs.length === 0) return null;
+
+  const placementIdx = placementLessonSlug
+    ? orderedPlayableSlugs.indexOf(placementLessonSlug)
+    : -1;
+  const startIdx = placementIdx >= 0 ? placementIdx : 0;
+
+  for (let i = startIdx; i < orderedPlayableSlugs.length; i++) {
+    if (!isLessonCompletedInProgress(progress, orderedPlayableSlugs[i])) {
+      return orderedPlayableSlugs[i];
+    }
+  }
+
+  for (let i = 0; i < startIdx; i++) {
+    if (!isLessonCompletedInProgress(progress, orderedPlayableSlugs[i])) {
+      return orderedPlayableSlugs[i];
+    }
+  }
+
+  return null;
 }
 
 export function applyLessonCompletion(

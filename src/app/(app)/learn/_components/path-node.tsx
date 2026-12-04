@@ -1,8 +1,9 @@
-import { Check, Clock, Lock, Play } from "lucide-react";
+import { BookOpen, Check, Clock, Lock, Play } from "lucide-react";
 import type {
   LessonNodeState,
   RoadmapLessonItem,
 } from "@/app/(app)/learn/_components/roadmap-types";
+import { BidiText } from "@/components/ui/bidi-text";
 import { toPersianDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,8 @@ export function PathNode({
             "border-2 border-primary-border bg-primary text-primary-foreground shadow-[3px_3px_0_0_var(--primary-border)] ring-[6px] ring-accent hover:bg-primary-hover active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_0_var(--primary-border)]",
           state === "completed" &&
             "border-2 border-success-edge bg-success text-success-on-solid shadow-[3px_3px_0_0_var(--success-edge)] hover:bg-success-hover active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_0_var(--success-edge)]",
+          state === "available" &&
+            "border-2 border-primary/55 bg-card text-primary shadow-[3px_3px_0_0_var(--accent-border)] hover:border-primary hover:bg-accent/45 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_0_var(--accent-border)]",
           state === "locked" &&
             "border-2 border-input bg-secondary text-muted-foreground shadow-[3px_3px_0_0_var(--input-edge)] hover:border-input-edge active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_0_var(--input-edge)]",
           state === "coming-soon" &&
@@ -67,6 +70,8 @@ export function PathNode({
             strokeWidth={2}
             className="size-6 translate-x-px fill-current"
           />
+        ) : state === "available" ? (
+          <BookOpen aria-hidden="true" strokeWidth={1.85} className="size-5" />
         ) : state === "locked" ? (
           <Lock aria-hidden="true" strokeWidth={1.75} className="size-5" />
         ) : (
@@ -77,12 +82,12 @@ export function PathNode({
       <span
         className={cn(
           "pointer-events-none absolute top-full left-1/2 z-10 mt-2.5 w-max max-w-[10.5rem] -translate-x-1/2 rounded-md bg-background/95 px-2.5 py-0.5 text-center text-xs leading-snug font-semibold",
-          state === "current" || state === "completed"
+          state === "current" || state === "completed" || state === "available"
             ? "text-foreground"
             : "text-muted-foreground"
         )}
       >
-        {lesson.shortTitle}
+        <BidiText text={lesson.shortTitle} />
       </span>
     </div>
   );

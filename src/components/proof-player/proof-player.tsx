@@ -41,6 +41,8 @@ export function ProofPlayer({
     isLastStep,
     completionSummary,
     onSelectOption,
+    onCodeChange,
+    onResetCode,
     onCheck,
     onAdvance,
     onToggleHint,
@@ -89,10 +91,15 @@ export function ProofPlayer({
             displayedProofState={displayedProofState}
             selectedOptionId={state.selectedOptionId}
             selectedOption={selectedOption}
+            codeValue={state.codeValue}
+            codeCheckResult={state.codeCheckResult}
             status={state.status}
             feedback={feedback}
             hintVisible={state.hintVisible}
             onSelectOption={onSelectOption}
+            onCodeChange={onCodeChange}
+            onResetCode={onResetCode}
+            onCheck={onCheck}
           />
         )}
       </main>
@@ -105,6 +112,7 @@ export function ProofPlayer({
           canCheck={canCheck}
           canAdvance={canAdvance}
           isLastStep={isLastStep}
+          checkLabel={currentStep.type === "code-write" ? "بررسی اثبات" : "بررسی"}
           finishLabel={finishLabel}
           onToggleHint={onToggleHint}
           onCheck={onCheck}

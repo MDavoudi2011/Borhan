@@ -99,7 +99,7 @@ export function StepInteraction({
         </div>
       ) : null}
 
-      {step.type !== "concept" ? (
+      {step.type !== "concept" && step.type !== "code-write" ? (
         <div className="flex flex-col gap-3">
           <span className="text-xs font-semibold text-muted-foreground">
             {step.type === "goal-predict"

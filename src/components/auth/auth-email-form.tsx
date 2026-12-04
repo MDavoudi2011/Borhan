@@ -47,7 +47,7 @@ export function AuthEmailForm({
     });
 
     if (outcome.kind === "authenticated") {
-      router.replace("/learn");
+      router.replace(outcome.needsOnboarding ? "/onboarding" : "/learn");
       router.refresh();
       return;
     }

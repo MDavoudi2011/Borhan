@@ -24,6 +24,10 @@ const DIFFICULTY_STYLES: Record<
     badge:
       "border border-destructive-border/75 bg-destructive-surface text-destructive-foreground",
   },
+  expert: {
+    bar: "bg-primary",
+    badge: "border border-primary-border bg-primary text-primary-foreground",
+  },
 };
 
 export interface ExerciseCardProps {

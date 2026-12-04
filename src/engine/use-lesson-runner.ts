@@ -13,14 +13,18 @@ import {
   getDisplayedProofState,
   getProgressPercent,
   getSelectedOption,
+  resetCodeValue,
   selectOption,
   toggleHint,
+  updateCodeValue,
   type LessonRunnerState,
 } from "@/engine/lesson-runner";
 import type { Lesson } from "@/engine/schema";
 
 type RunnerAction =
   | { type: "select"; optionId: string }
+  | { type: "update-code"; code: string }
+  | { type: "reset-code" }
   | { type: "check" }
   | { type: "advance"; elapsedSeconds: number }
   | { type: "toggle-hint" }
@@ -38,6 +42,10 @@ export function useLessonRunner(lesson: Lesson) {
       switch (action.type) {
         case "select":
           return selectOption(current, action.optionId);
+        case "update-code":
+          return updateCodeValue(current, action.code);
+        case "reset-code":
+          return resetCodeValue(lesson, current);
         case "check":
           return checkCurrentStep(lesson, current);
         case "advance":
@@ -45,10 +53,10 @@ export function useLessonRunner(lesson: Lesson) {
         case "toggle-hint":
           return toggleHint(current);
         case "reset":
-          return createInitialRunnerState();
+          return createInitialRunnerState(lesson);
       }
     },
-    undefined,
+    lesson,
     createInitialRunnerState
   );
 
@@ -75,6 +83,8 @@ export function useLessonRunner(lesson: Lesson) {
     completionSummary,
     onSelectOption: (optionId: string) =>
       dispatch({ type: "select", optionId }),
+    onCodeChange: (code: string) => dispatch({ type: "update-code", code }),
+    onResetCode: () => dispatch({ type: "reset-code" }),
     onCheck: () => dispatch({ type: "check" }),
     onAdvance: () => {
       const startedAt = startedAtRef.current ?? Date.now();

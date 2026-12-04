@@ -62,7 +62,11 @@ export function useLessonKeyboard({
         return;
       }
 
-      if (currentStep.type !== "concept" && status !== "correct") {
+      if (
+        currentStep.type !== "concept" &&
+        currentStep.type !== "code-write" &&
+        status !== "correct"
+      ) {
         const optionIndex = Number(event.key) - 1;
         if (
           Number.isInteger(optionIndex) &&

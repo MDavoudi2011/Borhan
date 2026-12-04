@@ -1,7 +1,9 @@
+import { checkLeanProof, type CheckResult } from "@/engine/lean-checker";
 import type {
   InteractiveLessonStep,
   Lesson,
   LessonStep,
+  OptionInteractiveStep,
   ProofState,
   StepOption,
 } from "@/engine/schema";
@@ -11,6 +13,8 @@ export type VerificationStatus = "idle" | "correct" | "incorrect";
 export interface LessonRunnerState {
   readonly stepIndex: number;
   readonly selectedOptionId: string | null;
+  readonly codeValue: string;
+  readonly codeCheckResult: CheckResult | null;
   readonly status: VerificationStatus;
   readonly hintVisible: boolean;
   readonly isCompleted: boolean;
@@ -39,6 +43,12 @@ export function isInteractiveStep(step: LessonStep): step is InteractiveLessonSt
   return step.type !== "concept";
 }
 
+export function isOptionInteractiveStep(
+  step: LessonStep
+): step is OptionInteractiveStep {
+  return step.type !== "concept" && step.type !== "code-write";
+}
+
 export function formatDuration(totalSeconds: number): string {
   const safeSeconds = Math.max(0, Math.floor(totalSeconds));
   const minutes = Math.floor(safeSeconds / 60);
@@ -46,10 +56,22 @@ export function formatDuration(totalSeconds: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function createInitialRunnerState(): LessonRunnerState {
+export function getCodeWriteInitialPreview(starterCode: string): CheckResult {
+  const withoutSorry = starterCode.replace(/\bsorry\b/g, "");
+  return checkLeanProof(withoutSorry);
+}
+
+function getInitialCodeForStep(step: LessonStep | undefined): string {
+  return step?.type === "code-write" ? step.starterCode : "";
+}
+
+export function createInitialRunnerState(lesson?: Lesson): LessonRunnerState {
+  const firstStep = lesson?.steps[0];
   return {
     stepIndex: 0,
     selectedOptionId: null,
+    codeValue: getInitialCodeForStep(firstStep),
+    codeCheckResult: null,
     status: "idle",
     hintVisible: false,
     isCompleted: false,
@@ -67,7 +89,10 @@ export function getCurrentStep(lesson: Lesson, state: LessonRunnerState): Lesson
 export function getDisplayedProofState(
   step: LessonStep,
   status: VerificationStatus
-): ProofState {
+): ProofState | null {
+  if (step.type === "code-write") {
+    return null;
+  }
   if (step.type === "concept") {
     return step.proofState;
   }
@@ -78,7 +103,7 @@ export function getSelectedOption(
   step: LessonStep,
   selectedOptionId: string | null
 ): StepOption | null {
-  if (!isInteractiveStep(step) || !selectedOptionId) return null;
+  if (!isOptionInteractiveStep(step) || !selectedOptionId) return null;
   return step.options.find((opt) => opt.id === selectedOptionId) ?? null;
 }
 
@@ -86,7 +111,16 @@ export function getActiveFeedback(
   step: LessonStep,
   state: LessonRunnerState
 ): StepFeedback | null {
-  if (!isInteractiveStep(step) || state.status === "idle") return null;
+  if (step.type === "code-write") {
+    if (state.status !== "correct") return null;
+    return {
+      tone: "verified",
+      title: "اثبات تأیید شد",
+      message: step.successMessage,
+    };
+  }
+
+  if (!isOptionInteractiveStep(step) || state.status === "idle") return null;
   const option = getSelectedOption(step, state.selectedOptionId);
   if (!option) return null;
 
@@ -120,7 +154,10 @@ export function canCheckStep(
   step: LessonStep,
   state: LessonRunnerState
 ): boolean {
-  if (!isInteractiveStep(step)) return false;
+  if (step.type === "code-write") {
+    return state.codeValue.trim().length > 0 && state.status !== "correct";
+  }
+  if (!isOptionInteractiveStep(step)) return false;
   return state.selectedOptionId !== null && state.status !== "correct";
 }
 
@@ -144,6 +181,31 @@ export function selectOption(
   };
 }
 
+export function updateCodeValue(
+  state: LessonRunnerState,
+  nextCode: string
+): LessonRunnerState {
+  return {
+    ...state,
+    codeValue: nextCode,
+    status: state.status === "idle" ? "idle" : "idle",
+  };
+}
+
+export function resetCodeValue(
+  lesson: Lesson,
+  state: LessonRunnerState
+): LessonRunnerState {
+  const step = getCurrentStep(lesson, state);
+  if (step.type !== "code-write") return state;
+  return {
+    ...state,
+    codeValue: step.starterCode,
+    codeCheckResult: null,
+    status: "idle",
+  };
+}
+
 export function toggleHint(state: LessonRunnerState): LessonRunnerState {
   return {
     ...state,
@@ -156,8 +218,30 @@ export function checkCurrentStep(
   state: LessonRunnerState
 ): LessonRunnerState {
   const step = getCurrentStep(lesson, state);
-  if (!isInteractiveStep(step) || !state.selectedOptionId) return state;
   if (state.status === "correct") return state;
+
+  if (step.type === "code-write") {
+    if (!state.codeValue.trim()) return state;
+    const previousAttempts = state.attemptsByStep[step.id] ?? 0;
+    const result = checkLeanProof(state.codeValue, step.starterCode);
+    const isCorrect = result.ok && result.accomplished;
+
+    return {
+      ...state,
+      codeCheckResult: result,
+      status: isCorrect ? "correct" : "incorrect",
+      attemptsByStep: {
+        ...state.attemptsByStep,
+        [step.id]: previousAttempts + 1,
+      },
+      firstTryCorrectCount:
+        isCorrect && previousAttempts === 0
+          ? state.firstTryCorrectCount + 1
+          : state.firstTryCorrectCount,
+    };
+  }
+
+  if (!isOptionInteractiveStep(step) || !state.selectedOptionId) return state;
 
   const previousAttempts = state.attemptsByStep[step.id] ?? 0;
   const isCorrect = state.selectedOptionId === step.correctOptionId;
@@ -193,10 +277,13 @@ export function advanceStep(
     };
   }
 
+  const nextStep = lesson.steps[nextIndex];
   return {
     ...state,
     stepIndex: nextIndex,
     selectedOptionId: null,
+    codeValue: getInitialCodeForStep(nextStep),
+    codeCheckResult: null,
     status: "idle",
     hintVisible: false,
   };

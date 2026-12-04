@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, User, X } from "lucide-react";
@@ -49,9 +50,9 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
     router.refresh();
   }
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       dir="rtl"
       role="dialog"
@@ -62,7 +63,7 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="animate-in fade-in fixed inset-0 bg-foreground/35 backdrop-blur-[2px] duration-200"
+        className="animate-in fade-in fixed inset-0 bg-backdrop backdrop-blur-sm duration-200"
       />
 
       <div className="animate-in slide-in-from-right fixed inset-y-0 start-0 flex w-[min(300px,85vw)] flex-col border-e border-border bg-card duration-200">
@@ -159,6 +160,7 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

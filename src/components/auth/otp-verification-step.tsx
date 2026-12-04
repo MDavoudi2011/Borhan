@@ -59,7 +59,7 @@ export function OtpVerificationStep({
       return;
     }
 
-    router.replace("/learn");
+    router.replace("/onboarding");
     router.refresh();
   }
 

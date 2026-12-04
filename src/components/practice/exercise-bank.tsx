@@ -105,7 +105,7 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
         <div
           role="group"
           aria-label="فیلتر سطح دشواری"
-          className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-secondary/70 p-1"
+          className="grid grid-cols-5 gap-1 rounded-xl border border-border bg-secondary/70 p-1"
         >
           {PRACTICE_COPY.bank.filters.map((item) => {
             const active = difficulty === item.id;
@@ -116,7 +116,7 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
                 aria-pressed={active}
                 onClick={() => setDifficulty(item.id)}
                 className={cn(
-                  "min-h-[44px] rounded-lg px-2 text-xs font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
+                  "min-h-[44px] rounded-lg px-1 text-[11px] font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-2 sm:text-sm",
                   active
                     ? "bg-card text-primary shadow-xs"
                     : "text-muted-foreground hover:text-foreground"

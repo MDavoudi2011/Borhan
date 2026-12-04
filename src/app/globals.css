@@ -22,6 +22,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-surface-code: var(--surface-code);
+  --color-backdrop: var(--backdrop);
 
   /* 30% Hairlines & Controls */
   --color-border: var(--border);
@@ -84,6 +85,7 @@
   --muted: #e6ecf5;
   --muted-foreground: #47546b;
   --surface-code: #e9eff8;
+  --backdrop: rgba(15, 23, 42, 0.42);
 
   /* 30% Deep Ink & Crisp Hairlines */
   --foreground: #111827;
@@ -143,6 +145,7 @@
   --muted: #222e42;
   --muted-foreground: #96a7c0;
   --surface-code: #0d131e;
+  --backdrop: rgba(3, 6, 12, 0.72);
 
   /* 30% Crisp Light Ink & Slate Rules */
   --foreground: #f2f6fc;

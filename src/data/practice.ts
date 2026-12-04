@@ -7,12 +7,14 @@ export const DIFFICULTY_LABELS: Record<PracticeDifficulty, string> = {
   easy: "مقدماتی",
   medium: "متوسط",
   hard: "چالشی",
+  expert: "پیشرفته",
 };
 
 export const DIFFICULTY_ORDER: Record<PracticeDifficulty, number> = {
   easy: 1,
   medium: 2,
   hard: 3,
+  expert: 4,
 };
 
 export const PRACTICE_COPY = {
@@ -36,6 +38,7 @@ export const PRACTICE_COPY = {
       { id: "easy", label: "مقدماتی" },
       { id: "medium", label: "متوسط" },
       { id: "hard", label: "چالشی" },
+      { id: "expert", label: "پیشرفته" },
     ] as readonly { readonly id: DifficultyFilter; readonly label: string }[],
     sorts: [
       { value: "oldest", label: "قدیمی‌ترین" },

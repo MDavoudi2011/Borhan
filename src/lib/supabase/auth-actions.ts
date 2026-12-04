@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type EmailAuthOutcome =
-  | { readonly kind: "authenticated" }
+  | { readonly kind: "authenticated"; readonly needsOnboarding: boolean }
   | { readonly kind: "require_otp"; readonly email: string }
   | {
       readonly kind: "error";
@@ -48,7 +48,7 @@ export async function submitEmailAuth(params: {
     const supabase = createClient();
 
     if (params.mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: trimmedEmail,
         password: params.password,
       });
@@ -61,7 +61,18 @@ export async function submitEmailAuth(params: {
           isUnconfirmedEmail: mapped.isUnconfirmedEmail,
         };
       }
-      return { kind: "authenticated" };
+
+      let needsOnboarding = false;
+      if (signInData.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("onboarding_completed")
+          .eq("id", signInData.user.id)
+          .maybeSingle();
+        needsOnboarding = profile?.onboarding_completed !== true;
+      }
+
+      return { kind: "authenticated", needsOnboarding };
     }
 
     const trimmedName = params.displayName?.trim();
@@ -90,7 +101,7 @@ export async function submitEmailAuth(params: {
     }
 
     if (data.session) {
-      return { kind: "authenticated" };
+      return { kind: "authenticated", needsOnboarding: true };
     }
 
     return { kind: "require_otp", email: trimmedEmail };

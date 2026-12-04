@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EditableAvatar } from "@/components/ui/editable-avatar";
 import { Input } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";
-import { UserAvatar } from "@/components/ui/user-avatar";
 import { PROFILE_COPY } from "@/data/profile";
 import {
   saveProfileChanges,
@@ -31,7 +31,6 @@ export function EditProfileModal({
   onClose,
   onSaved,
 }: EditProfileModalProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(initialName);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -47,11 +46,7 @@ export function EditProfileModal({
 
   const activeAvatarSrc = removeAvatar ? null : (previewUrl ?? initialAvatarUrl);
 
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>): void {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
+  function handleSelectFile(file: File): void {
     const validationError = validateAvatarFile(file);
     if (validationError) {
       setErrorMessage(validationError);
@@ -108,49 +103,26 @@ export function EditProfileModal({
   return (
     <ModalDialog open title={PROFILE_COPY.editModal.title} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <div className="flex flex-col items-center gap-3">
-          <UserAvatar
+        <div className="flex flex-col items-center gap-2.5">
+          <EditableAvatar
             src={activeAvatarSrc}
             name={name || initialName}
-            size="xl"
-            className="ring-2 ring-border"
+            disabled={saving}
+            ariaLabel={PROFILE_COPY.editModal.choosePhoto}
+            onSelectFile={handleSelectFile}
           />
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button
+          {activeAvatarSrc ? (
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               disabled={saving}
-              onClick={() => fileInputRef.current?.click()}
-              className="gap-1.5 px-3.5"
+              onClick={handleRemovePhoto}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive-surface/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             >
-              <Camera aria-hidden="true" strokeWidth={1.75} className="size-4" />
-              <span>{PROFILE_COPY.editModal.choosePhoto}</span>
-            </Button>
-
-            {activeAvatarSrc ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={saving}
-                onClick={handleRemovePhoto}
-                className="gap-1.5 px-3 text-destructive hover:bg-destructive-surface/60 hover:text-destructive"
-              >
-                <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-4" />
-                <span>{PROFILE_COPY.editModal.removePhoto}</span>
-              </Button>
-            ) : null}
-          </div>
+              <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
+              <span>{PROFILE_COPY.editModal.removePhoto}</span>
+            </button>
+          ) : null}
 
           <span className="text-[11px] text-muted-foreground">
             {PROFILE_COPY.editModal.photoHint}
@@ -197,4 +169,3 @@ export function EditProfileModal({
     </ModalDialog>
   );
 }
-

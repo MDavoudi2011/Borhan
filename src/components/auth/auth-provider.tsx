@@ -15,14 +15,26 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 
 const AVATAR_REMOVED_PREFIX = "borhan_avatar_removed_";
 
+export interface OnboardingLocalUpdate {
+  readonly displayName: string;
+  readonly avatarUrl: string | null;
+  readonly skillLevel: number;
+  readonly placementLessonSlug: string | null;
+}
+
 export interface AuthContextValue {
   readonly user: User | null;
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
+  readonly onboardingCompleted: boolean | null;
+  readonly skillLevel: number;
+  readonly placementLessonSlug: string | null;
+  readonly profileLoaded: boolean;
   readonly loading: boolean;
   readonly signOut: () => Promise<void>;
   readonly setDisplayNameLocal: (name: string | null) => void;
   readonly setAvatarUrlLocal: (url: string | null, markRemoved?: boolean) => void;
+  readonly markOnboardingCompletedLocal: (data: OnboardingLocalUpdate) => void;
   readonly refreshUser: () => Promise<void>;
 }
 
@@ -30,10 +42,15 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   displayName: null,
   avatarUrl: null,
+  onboardingCompleted: null,
+  skillLevel: 1,
+  placementLessonSlug: null,
+  profileLoaded: false,
   loading: false,
   signOut: async () => {},
   setDisplayNameLocal: () => {},
   setAvatarUrlLocal: () => {},
+  markOnboardingCompletedLocal: () => {},
   refreshUser: async () => {},
 });
 
@@ -81,6 +98,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
+  const [skillLevel, setSkillLevel] = useState<number>(1);
+  const [placementLessonSlug, setPlacementLessonSlug] = useState<string | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState<boolean>(!isConfigured);
   const [loading, setLoading] = useState<boolean>(isConfigured);
   const requestSeqRef = useRef(0);
 
@@ -98,6 +119,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!verifiedUser) {
       setDisplayName(null);
       setAvatarUrl(null);
+      setOnboardingCompleted(null);
+      setSkillLevel(1);
+      setPlacementLessonSlug(null);
+      setProfileLoaded(true);
       setLoading(false);
       return;
     }
@@ -109,11 +134,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data } = await supabase
       .from("profiles")
-      .select("display_name, avatar_url")
+      .select(
+        "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug"
+      )
       .eq("id", verifiedUser.id)
       .maybeSingle();
 
     if (seq !== requestSeqRef.current) return;
+
+    setOnboardingCompleted(data?.onboarding_completed ?? false);
+    setSkillLevel(data?.skill_level ?? 1);
+    setPlacementLessonSlug(data?.placement_lesson_slug ?? null);
+    setProfileLoaded(true);
 
     if (data?.display_name) {
       setDisplayName(data.display_name);
@@ -124,7 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Auto-sync Google avatar once for existing users whose profile avatar_url is null.
+    // Auto-sync Google avatar once for users whose profile avatar_url is null.
     if (metaAvatar && !isAvatarRemovalMarked(verifiedUser.id)) {
       setAvatarUrl(metaAvatar);
       await supabase
@@ -159,9 +191,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(null);
           setDisplayName(null);
           setAvatarUrl(null);
+          setOnboardingCompleted(null);
+          setSkillLevel(1);
+          setPlacementLessonSlug(null);
+          setProfileLoaded(true);
           setLoading(false);
         }
         return;
+      }
+      if (active) {
+        setProfileLoaded(false);
       }
       void runHydrate();
     });
@@ -179,6 +218,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setDisplayName(null);
     setAvatarUrl(null);
+    setOnboardingCompleted(null);
+    setSkillLevel(1);
+    setPlacementLessonSlug(null);
+    setProfileLoaded(true);
   }, [isConfigured]);
 
   const setDisplayNameLocal = useCallback((name: string | null) => {
@@ -195,25 +238,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user]
   );
 
+  const markOnboardingCompletedLocal = useCallback(
+    (data: OnboardingLocalUpdate) => {
+      setDisplayName(data.displayName);
+      if (data.avatarUrl !== null) {
+        setAvatarUrl(data.avatarUrl);
+      }
+      setSkillLevel(data.skillLevel);
+      setPlacementLessonSlug(data.placementLessonSlug);
+      setOnboardingCompleted(true);
+      setProfileLoaded(true);
+    },
+    []
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       displayName,
       avatarUrl,
+      onboardingCompleted,
+      skillLevel,
+      placementLessonSlug,
+      profileLoaded,
       loading,
       signOut,
       setDisplayNameLocal,
       setAvatarUrlLocal,
+      markOnboardingCompletedLocal,
       refreshUser: hydrateVerifiedUser,
     }),
     [
       user,
       displayName,
       avatarUrl,
+      onboardingCompleted,
+      skillLevel,
+      placementLessonSlug,
+      profileLoaded,
       loading,
       signOut,
       setDisplayNameLocal,
       setAvatarUrlLocal,
+      markOnboardingCompletedLocal,
       hydrateVerifiedUser,
     ]
   );

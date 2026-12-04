@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import {
   applyLessonCompletion,
   clearProgressFromStorage,
   DEFAULT_LESSON_XP,
   DEFAULT_PROGRESS,
+  getActiveLessonSlug,
   getEffectiveStreak,
   hasProgressData,
   isLessonCompletedInProgress,
@@ -70,11 +71,19 @@ function subscribe(callback: () => void): () => void {
 }
 
 export function useProgress(orderedPlayableSlugs?: readonly string[]) {
-  const { user, loading: authLoading } = useAuth();
+  const {
+    user,
+    loading: authLoading,
+    profileLoaded,
+    placementLessonSlug,
+  } = useAuth();
   const progress = useSyncExternalStore(
     subscribe,
     getClientSnapshot,
     getServerSnapshot
+  );
+  const [syncedForUserId, setSyncedForUserId] = useState<string | null>(
+    () => syncedUserId
   );
 
   useEffect(() => {
@@ -103,6 +112,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
         if (inFlightSyncUserId !== userId) return;
         syncedUserId = userId;
         inFlightSyncUserId = null;
+        setSyncedForUserId(userId);
         setProgressSnapshot(merged);
         if (hasProgressData(guestProgress)) {
           clearProgressFromStorage();
@@ -111,6 +121,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
       .catch(() => {
         if (inFlightSyncUserId === userId) {
           inFlightSyncUserId = null;
+          setSyncedForUserId(userId);
         }
       });
   }, [user, authLoading]);
@@ -120,6 +131,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     try {
       const remote = await fetchRemoteProgress(createClient(), user.id);
       syncedUserId = user.id;
+      setSyncedForUserId(user.id);
       setProgressSnapshot(remote);
     } catch {
       // Keep current cached snapshot if network fails.
@@ -170,8 +182,13 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
 
   const isLessonUnlocked = useCallback(
     (slug: string): boolean =>
-      isLessonUnlockedInProgress(progress, slug, orderedPlayableSlugs ?? []),
-    [progress, orderedPlayableSlugs]
+      isLessonUnlockedInProgress(
+        progress,
+        slug,
+        orderedPlayableSlugs ?? [],
+        placementLessonSlug
+      ),
+    [progress, orderedPlayableSlugs, placementLessonSlug]
   );
 
   const resetProgress = useCallback((): void => {
@@ -187,11 +204,20 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
         isLessonCompletedInProgress(progress, slug)
       ).length
     : Object.keys(progress.completedLessons).length;
+  const activeLessonSlug = getActiveLessonSlug(
+    progress,
+    orderedPlayableSlugs ?? [],
+    placementLessonSlug
+  );
+  const isHydrated = !authLoading && (!user || (profileLoaded && syncedForUserId === user.id));
 
   return {
     progress,
     effectiveStreak,
     completedCount,
+    activeLessonSlug,
+    placementLessonSlug,
+    isHydrated,
     completeLesson,
     isLessonCompleted,
     isLessonUnlocked,

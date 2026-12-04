@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CheckCircle2, Clock, Flame, RotateCcw, Target } from "lucide-react";
+import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { XpAmount } from "@/components/ui/xp-amount";
@@ -56,7 +57,7 @@ export function LessonCompleteCard({
               درس با موفقیت کامل شد
             </h1>
             <p className="text-sm font-medium text-success-foreground">
-              {lessonTitle}
+              <BidiText text={lessonTitle} />
             </p>
           </div>
 

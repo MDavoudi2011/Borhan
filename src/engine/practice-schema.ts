@@ -5,7 +5,12 @@ import type {
   PracticeExerciseRow,
 } from "@/lib/supabase/types";
 
-export const PracticeDifficultySchema = z.enum(["easy", "medium", "hard"]);
+export const PracticeDifficultySchema = z.enum([
+  "easy",
+  "medium",
+  "hard",
+  "expert",
+]);
 
 export const GeneratedCodingChallengeSchema = z.object({
   title: z.string().min(3).max(80),
