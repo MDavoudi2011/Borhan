@@ -61,14 +61,18 @@ export function LessonCompleteCard({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs font-semibold text-success-foreground">
-            <span className="inline-flex items-center gap-1">
-              <XpAmount
-                amount={xpEarned}
-                showUnit
-                iconClassName="text-success"
-              />
-              {!isFirstCompletion ? <span>(مرور)</span> : null}
-            </span>
+            {xpEarned > 0 ? (
+              <span className="inline-flex items-center gap-1">
+                <XpAmount
+                  amount={xpEarned}
+                  showUnit
+                  iconClassName="text-success"
+                />
+                {!isFirstCompletion ? <span>(مرور)</span> : null}
+              </span>
+            ) : (
+              <span>مرور کامل شد</span>
+            )}
 
             {streak > 0 ? (
               <span className="inline-flex items-center gap-1.5 text-hint-foreground">

@@ -4,13 +4,19 @@ import { generateDailyChallengeWithRetry } from "@/lib/ai/generate-daily-challen
 import { getTehranDateString } from "@/lib/date";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+export const maxDuration = 60;
+
 const DAILY_XP_REWARD = 50;
+const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
 
 function isAuthorizedCronRequest(request: NextRequest): boolean {
-  const expectedSecret = process.env.CRON_SECRET;
-  if (!expectedSecret) return false;
+  const expectedSecret = process.env.CRON_SECRET?.trim();
+  if (!expectedSecret) {
+    console.error("[cron/daily-challenge] CRON_SECRET is not configured.");
+    return false;
+  }
 
-  const authHeader = request.headers.get("authorization") ?? "";
+  const authHeader = (request.headers.get("authorization") ?? "").trim();
   const expectedHeader = `Bearer ${expectedSecret}`;
 
   const a = Buffer.from(authHeader);
@@ -22,7 +28,11 @@ function isAuthorizedCronRequest(request: NextRequest): boolean {
 
 export async function GET(request: NextRequest) {
   if (!isAuthorizedCronRequest(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    console.error("[cron/daily-challenge] Unauthorized cron invocation rejected.");
+    return NextResponse.json(
+      { error: "Unauthorized" },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
   }
 
   try {
@@ -36,29 +46,44 @@ export async function GET(request: NextRequest) {
       .maybeSingle();
 
     if (existingError) {
+      console.error("[cron/daily-challenge] DB lookup error", {
+        challengeDate,
+        error: existingError.message,
+      });
       return NextResponse.json(
         { error: "Failed to check existing daily challenge." },
-        { status: 500 }
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
 
     if (existing) {
-      return NextResponse.json({
-        status: "already_exists",
+      console.info("[cron/daily-challenge] Challenge already exists", {
         challengeDate,
         id: existing.id,
-        title: existing.title,
       });
+      return NextResponse.json(
+        {
+          status: "already_exists",
+          challengeDate,
+          id: existing.id,
+          title: existing.title,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
     const { data: recentRows } = await admin
       .from("daily_challenges")
       .select("title")
       .order("challenge_date", { ascending: false })
-      .limit(7);
+      .limit(14);
 
     const recentTitles = (recentRows ?? []).map((row) => row.title);
-    const generated = await generateDailyChallengeWithRetry(recentTitles);
+    const result = await generateDailyChallengeWithRetry(
+      recentTitles,
+      challengeDate
+    );
+    const generated = result.challenge;
 
     const { data: inserted, error: insertError } = await admin
       .from("daily_challenges")
@@ -77,11 +102,25 @@ export async function GET(request: NextRequest) {
       .single();
 
     if (insertError) {
+      console.error("[cron/daily-challenge] DB insert failed", {
+        challengeDate,
+        source: result.source,
+        error: insertError.message,
+      });
       return NextResponse.json(
         { error: "Failed to save generated daily challenge." },
-        { status: 500 }
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
+
+    console.info("[cron/daily-challenge] Daily challenge created", {
+      challengeDate: inserted.challenge_date,
+      id: inserted.id,
+      title: inserted.title,
+      source: result.source,
+      modelUsed: result.modelUsed,
+      attempts: result.attempts,
+    });
 
     return NextResponse.json(
       {
@@ -89,12 +128,19 @@ export async function GET(request: NextRequest) {
         id: inserted.id,
         challengeDate: inserted.challenge_date,
         title: inserted.title,
+        source: result.source,
+        modelUsed: result.modelUsed,
+        attempts: result.attempts,
       },
-      { status: 201 }
+      { status: 201, headers: NO_STORE_HEADERS }
     );
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Daily challenge generation failed.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[cron/daily-challenge] Unhandled error", { error: message });
+    return NextResponse.json(
+      { error: message },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }

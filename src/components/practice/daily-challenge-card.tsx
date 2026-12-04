@@ -62,6 +62,10 @@ export function DailyChallengeCard({
       ? toPersianDigits(formatCountdownHMS(secondsLeft))
       : "—:—:—";
 
+  const xpPillClasses = completed
+    ? "bg-success/15 text-success-foreground"
+    : "bg-primary-foreground/15 text-primary-foreground";
+
   return (
     <section
       aria-label={PRACTICE_COPY.daily.badge}
@@ -131,9 +135,19 @@ export function DailyChallengeCard({
           </div>
         </div>
 
-        <h2 className="text-xl leading-[1.35] font-bold sm:text-2xl">
-          {challenge.title}
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="min-w-0 text-xl leading-[1.35] font-bold sm:text-2xl">
+            {challenge.title}
+          </h2>
+
+          <XpAmount
+            amount={challenge.xpReward}
+            className={cn(
+              "shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold sm:hidden",
+              xpPillClasses
+            )}
+          />
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-current/15 pt-4">
           <XpAmount
@@ -141,10 +155,8 @@ export function DailyChallengeCard({
             showUnit
             unitLabel={PRACTICE_COPY.daily.xpUnit}
             className={cn(
-              "rounded-lg px-2.5 py-1 text-xs font-bold",
-              completed
-                ? "bg-success/15 text-success-foreground"
-                : "bg-primary-foreground/15 text-primary-foreground"
+              "hidden rounded-lg px-2.5 py-1 text-xs font-bold sm:inline-flex",
+              xpPillClasses
             )}
           />
 

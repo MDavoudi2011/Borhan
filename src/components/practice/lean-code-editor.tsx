@@ -1,7 +1,21 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useRef, useState } from "react";
+import { Play, RotateCcw } from "lucide-react";
+import { EditorAutocomplete } from "@/components/practice/editor-autocomplete";
 import type { ProofTokenKind } from "@/components/ui/proof-block";
+import { PRACTICE_COPY } from "@/data/practice";
+import {
+  getLeanCompletions,
+  type AutocompleteItem,
+  type AutocompleteResult,
+} from "@/engine/lean-autocomplete";
+import {
+  applyAutoPairKey,
+  applyOutdent,
+  applyPairBackspace,
+  applySmartEnter,
+} from "@/engine/lean-editor-editing";
 import { toProofLines } from "@/engine/lean-tokenizer";
 import {
   applyLeanUnicodeAtCursor,
@@ -11,6 +25,9 @@ import {
 import { cn } from "@/lib/utils";
 
 const LEAN_SYMBOLS = ["←", "→", "∀", "∃", "∧", "∨", "¬", "⟨", "⟩"] as const;
+const LINE_HEIGHT_PX = 24;
+const CHAR_WIDTH_PX = 7.8;
+const EDITOR_PAD_PX = 14;
 
 const TOKEN_CLASSES: Record<ProofTokenKind, string> = {
   plain: "text-foreground",
@@ -20,10 +37,16 @@ const TOKEN_CLASSES: Record<ProofTokenKind, string> = {
   comment: "text-code-comment",
 };
 
+interface PopupPos {
+  readonly top: number;
+  readonly left: number;
+}
+
 export interface LeanCodeEditorProps {
   value: string;
   onChange: (next: string) => void;
   onRun: () => void;
+  onReset: () => void;
   errorLine?: number;
 }
 
@@ -31,14 +54,79 @@ export function LeanCodeEditor({
   value,
   onChange,
   onRun,
+  onReset,
   errorLine,
 }: LeanCodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
+  const editorBoxRef = useRef<HTMLDivElement>(null);
+
+  const [completion, setCompletion] = useState<AutocompleteResult | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [popupPos, setPopupPos] = useState<PopupPos>({ top: 38, left: 14 });
 
   const rawLines = value.replace(/\r\n/g, "\n").split("\n");
   const highlightedLines = toProofLines(rawLines);
+
+  const restoreCursor = useCallback((pos: number) => {
+    window.requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      ta.focus();
+      ta.setSelectionRange(pos, pos);
+    });
+  }, []);
+
+  const updateCompletion = useCallback(
+    (code: string, cursor: number, explicit = false) => {
+      const next = getLeanCompletions(code, cursor, explicit);
+      setCompletion(next);
+      setSelectedIndex(0);
+      if (!next) return;
+
+      const ta = textareaRef.current;
+      const box = editorBoxRef.current;
+      const before = code.slice(0, cursor);
+      const lines = before.split("\n");
+      const lineIdx = lines.length - 1;
+      const col = lines[lineIdx]?.length ?? 0;
+
+      const scrollTop = ta?.scrollTop ?? 0;
+      const scrollLeft = ta?.scrollLeft ?? 0;
+      const boxW = box?.clientWidth ?? 320;
+      const boxH = box?.clientHeight ?? 240;
+
+      const rawTop = EDITOR_PAD_PX + (lineIdx + 1) * LINE_HEIGHT_PX - scrollTop + 2;
+      const rawLeft = EDITOR_PAD_PX + col * CHAR_WIDTH_PX - scrollLeft;
+      const estMenuH = Math.min(next.items.length, 8) * 30 + 10;
+
+      const top =
+        rawTop + estMenuH > boxH && rawTop - estMenuH - LINE_HEIGHT_PX > 4
+          ? rawTop - estMenuH - LINE_HEIGHT_PX
+          : Math.max(4, Math.min(rawTop, Math.max(4, boxH - estMenuH)));
+      const left = Math.max(8, Math.min(rawLeft, Math.max(8, boxW - 264)));
+
+      setPopupPos({ top, left });
+    },
+    []
+  );
+
+  const acceptCompletion = useCallback(
+    (item: AutocompleteItem) => {
+      if (!completion) return;
+      const nextValue =
+        value.slice(0, completion.replaceStart) +
+        item.insertText +
+        value.slice(completion.replaceEnd);
+      const nextCursor =
+        completion.replaceStart + item.insertText.length - (item.cursorBack ?? 0);
+      onChange(nextValue);
+      setCompletion(null);
+      restoreCursor(nextCursor);
+    },
+    [completion, value, onChange, restoreCursor]
+  );
 
   function syncScroll(): void {
     const ta = textareaRef.current;
@@ -50,15 +138,7 @@ export function LeanCodeEditor({
     if (gutterRef.current) {
       gutterRef.current.scrollTop = ta.scrollTop;
     }
-  }
-
-  function restoreCursor(pos: number): void {
-    window.requestAnimationFrame(() => {
-      const ta = textareaRef.current;
-      if (!ta) return;
-      ta.focus();
-      ta.setSelectionRange(pos, pos);
-    });
+    if (completion) setCompletion(null);
   }
 
   function insertAtCursor(snippet: string): void {
@@ -71,6 +151,7 @@ export function LeanCodeEditor({
     const end = ta.selectionEnd ?? value.length;
     const next = value.slice(0, start) + snippet + value.slice(end);
     onChange(next);
+    setCompletion(null);
     restoreCursor(start + snippet.length);
   }
 
@@ -78,42 +159,117 @@ export function LeanCodeEditor({
     const rawNext = event.target.value;
     const cursor = event.target.selectionStart ?? rawNext.length;
 
-    // Handle multi-character paste containing \forall, \exists, etc.
     if (rawNext.length - value.length > 1) {
       const before = normalizeLeanUnicode(rawNext.slice(0, cursor));
       const after = normalizeLeanUnicode(rawNext.slice(cursor));
       const normalized = before + after;
       onChange(normalized);
-      if (normalized !== rawNext) {
-        restoreCursor(before.length);
-      }
+      setCompletion(null);
+      if (normalized !== rawNext) restoreCursor(before.length);
       return;
     }
 
-    const result = applyLeanUnicodeAtCursor(rawNext, cursor);
-    onChange(result.value);
-    if (result.replaced) {
-      restoreCursor(result.cursor);
+    const unicodeRes = applyLeanUnicodeAtCursor(rawNext, cursor);
+    onChange(unicodeRes.value);
+    if (unicodeRes.replaced) {
+      setCompletion(null);
+      restoreCursor(unicodeRes.cursor);
+    } else {
+      updateCompletion(unicodeRes.value, unicodeRes.cursor, false);
     }
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>): void {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
+      setCompletion(null);
       onRun();
+      return;
+    }
+
+    if (event.ctrlKey && event.key === " ") {
+      event.preventDefault();
+      const cursor = textareaRef.current?.selectionStart ?? value.length;
+      updateCompletion(value, cursor, true);
+      return;
+    }
+
+    if (completion && completion.items.length > 0) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setSelectedIndex((prev) => (prev + 1) % completion.items.length);
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setSelectedIndex(
+          (prev) => (prev - 1 + completion.items.length) % completion.items.length
+        );
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setCompletion(null);
+        return;
+      }
+      if (event.key === "Tab" || event.key === "Enter") {
+        event.preventDefault();
+        const chosen = completion.items[selectedIndex] ?? completion.items[0];
+        if (chosen) acceptCompletion(chosen);
+        return;
+      }
+    }
+
+    const ta = textareaRef.current;
+    const start = ta?.selectionStart ?? value.length;
+    const end = ta?.selectionEnd ?? value.length;
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const next = applySmartEnter(value, start, end);
+      onChange(next.value);
+      setCompletion(null);
+      restoreCursor(next.cursor);
       return;
     }
 
     if (event.key === "Tab") {
       event.preventDefault();
-      const ta = textareaRef.current;
-      const cursor = ta?.selectionStart ?? value.length;
-      const tabResult = applyLeanUnicodeOnTab(value, cursor);
-      if (tabResult.replaced) {
-        onChange(tabResult.value);
-        restoreCursor(tabResult.cursor);
+      if (event.shiftKey) {
+        const out = applyOutdent(value, start);
+        if (out) {
+          onChange(out.value);
+          restoreCursor(out.cursor);
+        }
+        return;
+      }
+      const tabRes = applyLeanUnicodeOnTab(value, start);
+      if (tabRes.replaced) {
+        onChange(tabRes.value);
+        restoreCursor(tabRes.cursor);
       } else {
         insertAtCursor("  ");
+      }
+      return;
+    }
+
+    if (event.key === "Backspace") {
+      const pairDel = applyPairBackspace(value, start, end);
+      if (pairDel) {
+        event.preventDefault();
+        onChange(pairDel.value);
+        restoreCursor(pairDel.cursor);
+      }
+      return;
+    }
+
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+      const pair = applyAutoPairKey(event.key, value, start, end);
+      if (pair) {
+        event.preventDefault();
+        onChange(pair.value);
+        restoreCursor(pair.cursor);
+        if (event.key === "[") updateCompletion(pair.value, pair.cursor, true);
       }
     }
   }
@@ -122,16 +278,12 @@ export function LeanCodeEditor({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-code">
       <div
         dir="ltr"
-        className="flex h-9 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-border bg-card px-3 whitespace-nowrap"
+        className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-2.5"
       >
-        <span className="shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">
-          Lean 4
-        </span>
-
         <div
           role="toolbar"
           aria-label="درج سریع نمادهای منطقی"
-          className="flex shrink-0 items-center gap-1"
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5"
         >
           {LEAN_SYMBOLS.map((sym) => (
             <button
@@ -146,13 +298,43 @@ export function LeanCodeEditor({
             </button>
           ))}
         </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            dir="rtl"
+            onClick={onReset}
+            title={PRACTICE_COPY.workspace.resetLabel}
+            aria-label={PRACTICE_COPY.workspace.resetLabel}
+            className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-input bg-background px-2 text-xs font-semibold text-foreground shadow-[1.5px_1.5px_0_0_var(--input-edge)] transition-[color,background-color,transform,box-shadow] duration-150 hover:bg-muted active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-2.5"
+          >
+            <RotateCcw aria-hidden="true" strokeWidth={1.85} className="size-3.5 shrink-0" />
+            <span className="hidden font-sans sm:inline">
+              {PRACTICE_COPY.workspace.resetLabel}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            dir="rtl"
+            onClick={onRun}
+            title={`${PRACTICE_COPY.workspace.runLabel} (Ctrl+Enter)`}
+            aria-label={PRACTICE_COPY.workspace.runLabel}
+            className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary-border bg-primary px-2 text-xs font-bold text-primary-foreground shadow-[1.5px_1.5px_0_0_var(--primary-border)] transition-[color,background-color,transform,box-shadow] duration-150 hover:bg-primary-hover active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3"
+          >
+            <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5 shrink-0" />
+            <span className="hidden font-sans sm:inline">
+              {PRACTICE_COPY.workspace.runLabel}
+            </span>
+          </button>
+        </div>
       </div>
 
       <div dir="ltr" className="relative flex min-h-0 flex-1 overflow-hidden text-left">
         <div
           ref={gutterRef}
           aria-hidden="true"
-          className="w-10 shrink-0 select-none overflow-hidden border-e border-border/70 bg-card/50 py-3.5 text-right font-mono text-[13px] leading-6 tabular-nums text-muted-foreground"
+          className="w-7 shrink-0 select-none overflow-hidden border-e border-border/70 bg-card/50 py-3.5 text-right font-mono text-[13px] leading-6 tabular-nums text-muted-foreground"
         >
           {rawLines.map((_, idx) => {
             const lineNum = idx + 1;
@@ -161,7 +343,7 @@ export function LeanCodeEditor({
               <div
                 key={lineNum}
                 className={cn(
-                  "pe-2.5",
+                  "ps-1 pe-1.5",
                   isErr && "bg-destructive-surface font-bold text-destructive"
                 )}
               >
@@ -171,7 +353,7 @@ export function LeanCodeEditor({
           })}
         </div>
 
-        <div className="relative min-w-0 flex-1 overflow-hidden">
+        <div ref={editorBoxRef} className="relative min-w-0 flex-1 overflow-hidden">
           <pre
             ref={preRef}
             aria-hidden="true"
@@ -203,6 +385,8 @@ export function LeanCodeEditor({
             onChange={handleChange}
             onScroll={syncScroll}
             onKeyDown={handleKeyDown}
+            onBlur={() => setCompletion(null)}
+            onClick={() => setCompletion(null)}
             spellCheck={false}
             autoCapitalize="off"
             autoComplete="off"
@@ -211,6 +395,17 @@ export function LeanCodeEditor({
             aria-label="ویرایشگر کد Lean 4"
             className="absolute inset-0 size-full resize-none overflow-auto bg-transparent p-3.5 font-mono text-[13px] leading-6 font-normal whitespace-pre text-transparent caret-foreground outline-none selection:bg-primary/25"
           />
+
+          {completion ? (
+            <EditorAutocomplete
+              items={completion.items}
+              selectedIndex={selectedIndex}
+              top={popupPos.top}
+              left={popupPos.left}
+              onHover={setSelectedIndex}
+              onSelect={acceptCompletion}
+            />
+          ) : null}
         </div>
       </div>
     </div>

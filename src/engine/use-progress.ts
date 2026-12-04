@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ORDERED_PLAYABLE_SLUGS } from "@/content";
 import {
   applyLessonCompletion,
   clearProgressFromStorage,
@@ -19,7 +18,8 @@ import {
   type ProgressData,
 } from "@/engine/progress-store";
 import {
-  persistLessonCompletionToSupabase,
+  fetchRemoteProgress,
+  persistLessonCompletionViaRpc,
   syncProgressOnLogin,
 } from "@/engine/progress-sync";
 import { createClient } from "@/lib/supabase/client";
@@ -69,7 +69,7 @@ function subscribe(callback: () => void): () => void {
   };
 }
 
-export function useProgress() {
+export function useProgress(orderedPlayableSlugs?: readonly string[]) {
   const { user, loading: authLoading } = useAuth();
   const progress = useSyncExternalStore(
     subscribe,
@@ -115,26 +115,52 @@ export function useProgress() {
       });
   }, [user, authLoading]);
 
+  const refreshRemoteProgress = useCallback(async (): Promise<void> => {
+    if (!user) return;
+    try {
+      const remote = await fetchRemoteProgress(createClient(), user.id);
+      syncedUserId = user.id;
+      setProgressSnapshot(remote);
+    } catch {
+      // Keep current cached snapshot if network fails.
+    }
+  }, [user]);
+
   const completeLesson = useCallback(
     (slug: string, xpReward: number = DEFAULT_LESSON_XP): CompleteLessonResult => {
       const current = getClientSnapshot();
-      const result = applyLessonCompletion(current, slug, xpReward);
-      setProgressSnapshot(result.next);
 
       if (user) {
-        void persistLessonCompletionToSupabase(
-          createClient(),
-          user.id,
+        const isFirstCompletion = !isLessonCompletedInProgress(current, slug);
+        const optimisticResult = applyLessonCompletion(
+          current,
           slug,
-          result.next
+          isFirstCompletion ? xpReward : 0
         );
-      } else {
-        writeProgressToStorage(result.next);
+        const alignedNext: ProgressData = {
+          ...optimisticResult.next,
+          xp: isFirstCompletion ? current.xp + xpReward : current.xp,
+        };
+        setProgressSnapshot(alignedNext);
+
+        const supabase = createClient();
+        void persistLessonCompletionViaRpc(supabase, slug)
+          .then(() => refreshRemoteProgress())
+          .catch(() => {});
+
+        return {
+          next: alignedNext,
+          xpEarned: isFirstCompletion ? xpReward : 0,
+          isFirstCompletion,
+        };
       }
 
+      const result = applyLessonCompletion(current, slug, xpReward);
+      setProgressSnapshot(result.next);
+      writeProgressToStorage(result.next);
       return result;
     },
-    [user]
+    [user, refreshRemoteProgress]
   );
 
   const isLessonCompleted = useCallback(
@@ -144,8 +170,8 @@ export function useProgress() {
 
   const isLessonUnlocked = useCallback(
     (slug: string): boolean =>
-      isLessonUnlockedInProgress(progress, slug, ORDERED_PLAYABLE_SLUGS),
-    [progress]
+      isLessonUnlockedInProgress(progress, slug, orderedPlayableSlugs ?? []),
+    [progress, orderedPlayableSlugs]
   );
 
   const resetProgress = useCallback((): void => {
@@ -155,25 +181,12 @@ export function useProgress() {
     }
   }, [user]);
 
-  const refreshRemoteProgress = useCallback(async (): Promise<void> => {
-    if (!user) return;
-    try {
-      const remote = await syncProgressOnLogin(
-        createClient(),
-        user.id,
-        DEFAULT_PROGRESS
-      );
-      syncedUserId = user.id;
-      setProgressSnapshot(remote);
-    } catch {
-      // Keep current cached snapshot if network fails.
-    }
-  }, [user]);
-
   const effectiveStreak = getEffectiveStreak(progress);
-  const completedCount = ORDERED_PLAYABLE_SLUGS.filter((slug) =>
-    isLessonCompletedInProgress(progress, slug)
-  ).length;
+  const completedCount = orderedPlayableSlugs
+    ? orderedPlayableSlugs.filter((slug) =>
+        isLessonCompletedInProgress(progress, slug)
+      ).length
+    : Object.keys(progress.completedLessons).length;
 
   return {
     progress,

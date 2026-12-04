@@ -35,6 +35,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-border: var(--primary-border);
   --color-accent: var(--accent);
+  --color-accent-border: var(--accent-border);
   --color-accent-foreground: var(--accent-foreground);
 
   /* Semantic Proof States */
@@ -96,6 +97,7 @@
   --primary-hover: #1745a3;
   --primary-border: #10327a;
   --accent: #dbe9ff;
+  --accent-border: #a9c8fa;
   --accent-foreground: #133c8f;
   --ring: #1e56c5;
 
@@ -130,58 +132,59 @@
 }
 
 .dark {
-  /* 60% Observatory Slate Surfaces */
-  --background: #0e131b;
-  --card: #151c27;
-  --card-foreground: #f1f5fa;
-  --popover: #151c27;
-  --popover-foreground: #f1f5fa;
-  --secondary: #1e2736;
-  --secondary-foreground: #f1f5fa;
-  --muted: #1e2736;
-  --muted-foreground: #98a6bc;
-  --surface-code: #0b1018;
+  /* 60% Observatory Slate Surfaces (Clear Tonal Separation & Crisp Hovers) */
+  --background: #0b1018;
+  --card: #131a26;
+  --card-foreground: #f2f6fc;
+  --popover: #172030;
+  --popover-foreground: #f2f6fc;
+  --secondary: #1b2536;
+  --secondary-foreground: #e6eefb;
+  --muted: #222e42;
+  --muted-foreground: #96a7c0;
+  --surface-code: #0d131e;
 
   /* 30% Crisp Light Ink & Slate Rules */
-  --foreground: #f1f5fa;
-  --border: #2a364a;
-  --input: #3b4b64;
-  --input-edge: #536888;
+  --foreground: #f2f6fc;
+  --border: #263348;
+  --input: #344560;
+  --input-edge: #4c6284;
 
-  /* 10% Deep Jewel Cobalt (Crisp White Ink on Solid) */
-  --primary: #2f6fe4;
+  /* 10% Luminous Sapphire-Cobalt (AA+ White Ink on Solid) */
+  --primary: #3b82f6;
   --primary-foreground: #ffffff;
-  --primary-hover: #3f7ef0;
-  --primary-border: #1d4fa8;
-  --accent: #172b4d;
-  --accent-foreground: #bfd9ff;
-  --ring: #4d8bf5;
+  --primary-hover: #4e8ff7;
+  --primary-border: #1e4ea8;
+  --accent: #183056;
+  --accent-border: #2e599e;
+  --accent-foreground: #cfe2ff;
+  --ring: #60a5fa;
 
-  /* Semantic Proof Verification States (Luminous Jade-Emerald in Dark) */
-  --success: #2ac479;
-  --success-hover: #38d287;
-  --success-edge: #1b8c56;
-  --success-surface: #0f2f21;
-  --success-border: #2a8c5f;
-  --success-foreground: #b8f5d6;
-  --success-on-solid: #051f12;
+  /* Semantic Proof Verification States (Calibrated for Dark Slate Surfaces) */
+  --success: #34d399;
+  --success-hover: #4adeaa;
+  --success-edge: #1c8561;
+  --success-surface: #0f2d23;
+  --success-border: #24785a;
+  --success-foreground: #c4f7e4;
+  --success-on-solid: #052218;
 
-  --destructive: #dc3e52;
-  --destructive-edge: #9e2334;
-  --destructive-surface: #31141b;
-  --destructive-border: #872d3d;
-  --destructive-foreground: #ffc7cf;
+  --destructive: #f05a6d;
+  --destructive-edge: #9e2638;
+  --destructive-surface: #30141c;
+  --destructive-border: #872b3d;
+  --destructive-foreground: #ffd2d8;
 
-  --hint: #e09a24;
-  --hint-surface: #2d210d;
-  --hint-border: #805919;
-  --hint-foreground: #fce1aa;
+  --hint: #f0b043;
+  --hint-surface: #2e220e;
+  --hint-border: #8a621c;
+  --hint-foreground: #fce3b4;
 
   /* Lean 4 Syntax Tokens */
-  --code-keyword: #6ba8ff;
-  --code-type: #3cd696;
-  --code-symbol: #f49c47;
-  --code-comment: #8e9fb8;
+  --code-keyword: #7bb4ff;
+  --code-type: #4ee0a8;
+  --code-symbol: #f6a456;
+  --code-comment: #889bb6;
 }
 
 @keyframes borhan-step-enter {
@@ -255,6 +258,19 @@
   background-size: 18px 18px;
 }
 
+@keyframes borhan-nav-progress {
+  0% {
+    transform: translateX(150%);
+  }
+  100% {
+    transform: translateX(-250%);
+  }
+}
+
+.animate-nav-progress {
+  animation: borhan-nav-progress 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -263,6 +279,7 @@
   html {
     @apply font-sans;
     color-scheme: light;
+    scrollbar-gutter: stable;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent) transparent;
   }
@@ -318,6 +335,13 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+
+  a,
+  button,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
   }
 
   @media (prefers-reduced-motion: reduce) {

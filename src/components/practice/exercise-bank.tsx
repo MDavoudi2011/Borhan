@@ -38,14 +38,14 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
     });
 
     return [...list].sort((a, b) => {
+      if (sort === "oldest") {
+        return a.createdAt.localeCompare(b.createdAt);
+      }
       if (sort === "easiest") {
         return DIFFICULTY_ORDER[a.difficulty] - DIFFICULTY_ORDER[b.difficulty];
       }
       if (sort === "hardest") {
         return DIFFICULTY_ORDER[b.difficulty] - DIFFICULTY_ORDER[a.difficulty];
-      }
-      if (sort === "highest_xp") {
-        return b.xpReward - a.xpReward;
       }
       return b.createdAt.localeCompare(a.createdAt);
     });
@@ -105,7 +105,7 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
         <div
           role="group"
           aria-label="فیلتر سطح دشواری"
-          className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-secondary/65 p-1"
+          className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-secondary/70 p-1"
         >
           {PRACTICE_COPY.bank.filters.map((item) => {
             const active = difficulty === item.id;
@@ -116,7 +116,7 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
                 aria-pressed={active}
                 onClick={() => setDifficulty(item.id)}
                 className={cn(
-                  "min-h-[44px] rounded-lg px-2 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
+                  "min-h-[44px] rounded-lg px-2 text-xs font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
                   active
                     ? "bg-card text-primary shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -129,38 +129,43 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-5 py-9 text-center">
-          <p className="text-sm font-bold text-foreground">
-            {PRACTICE_COPY.bank.emptyTitle}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {PRACTICE_COPY.bank.emptyDescription}
-          </p>
-          {hasFilters ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setQuery("");
-                setDifficulty("all");
-              }}
-            >
-              {PRACTICE_COPY.bank.clearFilters}
-            </Button>
-          ) : null}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {filtered.map((exercise) => (
-            <ExerciseCard
-              key={exercise.id}
-              exercise={exercise}
-              completed={completedIds.has(exercise.id)}
-            />
-          ))}
-        </div>
-      )}
+      <div className="min-h-[260px]">
+        {filtered.length === 0 ? (
+          <div className="animate-step-enter flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-5 py-9 text-center">
+            <p className="text-sm font-bold text-foreground">
+              {PRACTICE_COPY.bank.emptyTitle}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {PRACTICE_COPY.bank.emptyDescription}
+            </p>
+            {hasFilters ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setDifficulty("all");
+                }}
+              >
+                {PRACTICE_COPY.bank.clearFilters}
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <div
+            key={`${difficulty}-${sort}`}
+            className="animate-step-enter flex flex-col gap-3"
+          >
+            {filtered.map((exercise) => (
+              <ExerciseCard
+                key={exercise.id}
+                exercise={exercise}
+                completed={completedIds.has(exercise.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

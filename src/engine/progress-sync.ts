@@ -1,11 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   DEFAULT_PROGRESS,
-  mergeGuestAndRemoteProgress,
   type CompletedLessonRecord,
   type ProgressData,
 } from "@/engine/progress-store";
 import type { Database } from "@/lib/supabase/types";
+
+export interface LessonRpcOutcome {
+  readonly newlyCompleted: boolean;
+  readonly xpAwarded: number;
+}
 
 export async function fetchRemoteProgress(
   supabase: SupabaseClient<Database>,
@@ -45,74 +49,32 @@ export async function syncProgressOnLogin(
   userId: string,
   guestProgress: ProgressData
 ): Promise<ProgressData> {
-  const remote = await fetchRemoteProgress(supabase, userId);
-  const { merged, newCompletions, needsProfileSync } =
-    mergeGuestAndRemoteProgress(guestProgress, remote);
+  const guestSlugs = Object.keys(guestProgress.completedLessons);
 
-  const tasks: PromiseLike<unknown>[] = [];
-
-  if (newCompletions.length > 0) {
-    tasks.push(
-      supabase.from("lesson_completions").upsert(
-        newCompletions.map((item) => ({
-          user_id: userId,
-          lesson_slug: item.slug,
-          completed_at: item.completedAt,
-        })),
-        { onConflict: "user_id,lesson_slug", ignoreDuplicates: true }
-      )
-    );
+  if (guestSlugs.length > 0) {
+    await supabase.rpc("sync_guest_lessons", {
+      p_lesson_slugs: guestSlugs,
+    });
   }
 
-  if (needsProfileSync) {
-    tasks.push(
-      supabase.from("profiles").upsert(
-        {
-          id: userId,
-          xp: merged.xp,
-          streak: merged.streak,
-          last_active_date: merged.lastActiveDate,
-        },
-        { onConflict: "id" }
-      )
-    );
-  }
-
-  if (tasks.length > 0) {
-    await Promise.all(tasks);
-  }
-
-  return merged;
+  return fetchRemoteProgress(supabase, userId);
 }
 
-export async function persistLessonCompletionToSupabase(
+export async function persistLessonCompletionViaRpc(
   supabase: SupabaseClient<Database>,
-  userId: string,
-  slug: string,
-  nextProgress: ProgressData
-): Promise<void> {
-  const completedAt =
-    nextProgress.completedLessons[slug]?.completedAt ??
-    new Date().toISOString();
+  slug: string
+): Promise<LessonRpcOutcome> {
+  const { data, error } = await supabase.rpc("complete_lesson", {
+    p_lesson_slug: slug,
+  });
 
-  await Promise.all([
-    supabase.from("lesson_completions").upsert(
-      {
-        user_id: userId,
-        lesson_slug: slug,
-        completed_at: completedAt,
-      },
-      { onConflict: "user_id,lesson_slug" }
-    ),
-    supabase.from("profiles").upsert(
-      {
-        id: userId,
-        xp: nextProgress.xp,
-        streak: nextProgress.streak,
-        last_active_date: nextProgress.lastActiveDate,
-      },
-      { onConflict: "id" }
-    ),
-  ]);
+  if (error) {
+    return { newlyCompleted: false, xpAwarded: 0 };
+  }
+
+  const row = data?.[0];
+  return {
+    newlyCompleted: Boolean(row?.newly_completed),
+    xpAwarded: row?.xp_awarded ?? 0,
+  };
 }
-

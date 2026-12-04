@@ -9,14 +9,94 @@ export interface LeaderboardEntryRow {
   rank: number;
 }
 
-export interface PracticeCompletionRpcRow {
+export interface CompletionRpcRow {
   newly_completed: boolean;
   xp_awarded: number;
 }
 
+export type PracticeCompletionRpcRow = CompletionRpcRow;
+
 export interface Database {
   public: {
     Tables: {
+      units: {
+        Row: {
+          id: string;
+          slug: string;
+          order_index: number;
+          title: string;
+          summary: string;
+          coming_soon: boolean;
+          is_published: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          order_index: number;
+          title: string;
+          summary: string;
+          coming_soon?: boolean;
+          is_published?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          order_index?: number;
+          title?: string;
+          summary?: string;
+          coming_soon?: boolean;
+          is_published?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      lessons: {
+        Row: {
+          id: string;
+          unit_id: string;
+          slug: string;
+          order_index: number;
+          title: string;
+          short_title: string;
+          summary: string;
+          xp_reward: number;
+          steps: unknown;
+          coming_soon: boolean;
+          is_published: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          unit_id: string;
+          slug: string;
+          order_index: number;
+          title: string;
+          short_title: string;
+          summary: string;
+          xp_reward?: number;
+          steps?: unknown;
+          coming_soon?: boolean;
+          is_published?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          unit_id?: string;
+          slug?: string;
+          order_index?: number;
+          title?: string;
+          short_title?: string;
+          summary?: string;
+          xp_reward?: number;
+          steps?: unknown;
+          coming_soon?: boolean;
+          is_published?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -219,12 +299,26 @@ export interface Database {
         };
         Returns: PracticeCompletionRpcRow[];
       };
+      complete_lesson: {
+        Args: {
+          p_lesson_slug: string;
+        };
+        Returns: CompletionRpcRow[];
+      };
+      sync_guest_lessons: {
+        Args: {
+          p_lesson_slugs: string[];
+        };
+        Returns: number;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
 }
 
+export type UnitRow = Database["public"]["Tables"]["units"]["Row"];
+export type LessonRow = Database["public"]["Tables"]["lessons"]["Row"];
 export type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 export type LessonCompletionRow =
   Database["public"]["Tables"]["lesson_completions"]["Row"];

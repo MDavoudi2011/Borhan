@@ -21,6 +21,24 @@ export const metadata: Metadata = {
   title: "برهان | یادگیری تعاملی اثبات با Lean 4",
   description:
     "پلتفرم فارسی و تعاملی یادگیری اثبات قضایای ریاضی و منطق صوری با Lean 4.",
+  openGraph: {
+    title: "برهان | یادگیری تعاملی اثبات با Lean 4",
+    description:
+      "پلتفرم فارسی و تعاملی یادگیری اثبات قضایای ریاضی و منطق صوری با Lean 4.",
+    locale: "fa_IR",
+    type: "website",
+    siteName: "برهان",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "برهان | یادگیری تعاملی اثبات با Lean 4",
+    description:
+      "پلتفرم فارسی و تعاملی یادگیری اثبات قضایای ریاضی و منطق صوری با Lean 4.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

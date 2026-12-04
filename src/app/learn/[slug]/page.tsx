@@ -1,42 +1,68 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LessonPlayer } from "@/app/learn/[slug]/_components/lesson-player";
-import { getAllLessonSlugs, getLessonBySlug, getNextLesson } from "@/content";
+import {
+  getPlayableLessonSlugs,
+  getPublishedLessonWithNext,
+} from "@/lib/curriculum";
 
 type LessonPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams(): Array<{ slug: string }> {
-  return getAllLessonSlugs().map((slug) => ({ slug }));
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  const slugs = await getPlayableLessonSlugs();
+  return slugs.length > 0
+    ? slugs.map((slug) => ({ slug }))
+    : [{ slug: "intro-rfl-rw" }];
 }
 
 export async function generateMetadata({
   params,
 }: LessonPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const lesson = getLessonBySlug(slug);
+  const data = await getPublishedLessonWithNext(slug);
 
-  if (!lesson) {
+  if (!data) {
     return { title: "درس یافت نشد | برهان" };
   }
 
   return {
-    title: `${lesson.title} | برهان`,
-    description: lesson.summary,
+    title: `${data.lesson.title} | برهان`,
+    description: data.lesson.summary,
   };
 }
 
-export default async function LessonPage({ params }: LessonPageProps) {
+async function LessonPageContent({ params }: LessonPageProps) {
   const { slug } = await params;
-  const lesson = getLessonBySlug(slug);
+  const data = await getPublishedLessonWithNext(slug);
 
-  if (!lesson) {
+  if (!data) {
     notFound();
   }
 
-  const next = getNextLesson(lesson.slug);
-  const nextLesson = next ? { slug: next.slug, title: next.title } : null;
+  return <LessonPlayer lesson={data.lesson} nextLesson={data.nextLesson} />;
+}
 
-  return <LessonPlayer lesson={lesson} nextLesson={nextLesson} />;
+export default function LessonPage({ params }: LessonPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          aria-busy="true"
+          className="flex min-h-dvh flex-col bg-background"
+        >
+          <div className="h-[68px] border-b border-border bg-card" />
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
+            <div className="h-7 w-1/3 animate-pulse rounded-md bg-muted" />
+            <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
+            <div className="h-56 w-full animate-pulse rounded-xl border border-border bg-card" />
+          </div>
+        </div>
+      }
+    >
+      <LessonPageContent params={params} />
+    </Suspense>
+  );
 }

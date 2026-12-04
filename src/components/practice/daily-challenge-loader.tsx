@@ -10,6 +10,7 @@ import {
   parseDailyChallengeRow,
   type DailyChallengeItem,
 } from "@/engine/practice-schema";
+import { getTehranDateString } from "@/lib/date";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
@@ -27,9 +28,11 @@ export function DailyChallengeLoader() {
 
     async function loadDaily(): Promise<void> {
       try {
+        const todayTehran = getTehranDateString();
         const { data, error: queryError } = await supabase
           .from("daily_challenges")
           .select("*")
+          .lte("challenge_date", todayTehran)
           .order("challenge_date", { ascending: false })
           .limit(1)
           .maybeSingle();

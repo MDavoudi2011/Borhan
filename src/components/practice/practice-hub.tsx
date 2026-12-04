@@ -5,6 +5,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { DailyChallengeCard } from "@/components/practice/daily-challenge-card";
 import { ExerciseBank } from "@/components/practice/exercise-bank";
 import { Button } from "@/components/ui/button";
+import { PracticePageSkeleton } from "@/components/ui/page-skeletons";
 import { PRACTICE_COPY } from "@/data/practice";
 import {
   parseDailyChallengeRow,
@@ -13,26 +14,45 @@ import {
   type PracticeExerciseItem,
 } from "@/engine/practice-schema";
 import { readGuestPractice } from "@/engine/practice-storage";
+import { getAppCache, setAppCache } from "@/lib/app-cache";
+import { getTehranDateString } from "@/lib/date";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
-const SKELETON_CARDS = [1, 2, 3] as const;
+interface PracticeHubCacheData {
+  readonly dailyChallenge: DailyChallengeItem | null;
+  readonly exercises: readonly PracticeExerciseItem[];
+  readonly completedDailyIds: readonly string[];
+  readonly completedExerciseIds: readonly string[];
+}
 
 export function PracticeHub() {
   const { user, loading: authLoading } = useAuth();
   const isConfigured = getSupabaseEnv() !== null;
+  const cacheKey = `practice:${user?.id ?? "guest"}`;
+  const cached = !authLoading
+    ? getAppCache<PracticeHubCacheData>(cacheKey)
+    : null;
+
   const [dailyChallenge, setDailyChallenge] =
-    useState<DailyChallengeItem | null>(null);
-  const [exercises, setExercises] = useState<PracticeExerciseItem[]>([]);
+    useState<DailyChallengeItem | null>(() => cached?.dailyChallenge ?? null);
+  const [exercises, setExercises] = useState<readonly PracticeExerciseItem[]>(
+    () => cached?.exercises ?? []
+  );
   const [completedDailyIds, setCompletedDailyIds] = useState<Set<string>>(
-    () => new Set()
+    () => new Set(cached?.completedDailyIds ?? [])
   );
   const [completedExerciseIds, setCompletedExerciseIds] = useState<Set<string>>(
-    () => new Set()
+    () => new Set(cached?.completedExerciseIds ?? [])
   );
-  const [loading, setLoading] = useState<boolean>(isConfigured);
+  const [loadedKey, setLoadedKey] = useState<string | null>(() =>
+    cached ? cacheKey : null
+  );
   const [error, setError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+
+  const hasData = loadedKey === cacheKey || cached !== null;
+  const loading = isConfigured && !hasData && !error;
 
   useEffect(() => {
     if (!isConfigured || authLoading) return;
@@ -42,10 +62,12 @@ export function PracticeHub() {
 
     async function loadPracticeData(): Promise<void> {
       try {
+        const todayTehran = getTehranDateString();
         const [dailyRes, exercisesRes] = await Promise.all([
           supabase
             .from("daily_challenges")
             .select("*")
+            .lte("challenge_date", todayTehran)
             .order("challenge_date", { ascending: false })
             .limit(1)
             .maybeSingle(),
@@ -59,8 +81,9 @@ export function PracticeHub() {
         if (!active) return;
 
         if (dailyRes.error || exercisesRes.error) {
-          setError(true);
-          setLoading(false);
+          if (!getAppCache<PracticeHubCacheData>(cacheKey)) {
+            setError(true);
+          }
           return;
         }
 
@@ -72,8 +95,8 @@ export function PracticeHub() {
           return item ? [item] : [];
         });
 
-        setDailyChallenge(parsedDaily);
-        setExercises(parsedExercises);
+        let dailyIds: string[] = [];
+        let exerciseIds: string[] = [];
 
         if (user) {
           const [dailyCompRes, exCompRes] = await Promise.all([
@@ -88,24 +111,33 @@ export function PracticeHub() {
           ]);
 
           if (!active) return;
-          setCompletedDailyIds(
-            new Set((dailyCompRes.data ?? []).map((r) => r.challenge_id))
-          );
-          setCompletedExerciseIds(
-            new Set((exCompRes.data ?? []).map((r) => r.exercise_id))
-          );
+          dailyIds = (dailyCompRes.data ?? []).map((r) => r.challenge_id);
+          exerciseIds = (exCompRes.data ?? []).map((r) => r.exercise_id);
         } else {
           const guest = readGuestPractice();
-          setCompletedDailyIds(new Set(guest.dailyIds));
-          setCompletedExerciseIds(new Set(guest.exerciseIds));
+          dailyIds = [...guest.dailyIds];
+          exerciseIds = [...guest.exerciseIds];
         }
 
+        const payload: PracticeHubCacheData = {
+          dailyChallenge: parsedDaily,
+          exercises: parsedExercises,
+          completedDailyIds: dailyIds,
+          completedExerciseIds: exerciseIds,
+        };
+
+        setAppCache(cacheKey, payload);
+        setDailyChallenge(parsedDaily);
+        setExercises(parsedExercises);
+        setCompletedDailyIds(new Set(dailyIds));
+        setCompletedExerciseIds(new Set(exerciseIds));
         setError(false);
-        setLoading(false);
+        setLoadedKey(cacheKey);
       } catch {
         if (!active) return;
-        setError(true);
-        setLoading(false);
+        if (!getAppCache<PracticeHubCacheData>(cacheKey)) {
+          setError(true);
+        }
       }
     }
 
@@ -113,21 +145,25 @@ export function PracticeHub() {
     return () => {
       active = false;
     };
-  }, [isConfigured, authLoading, user, reloadTick]);
+  }, [isConfigured, authLoading, user, cacheKey, reloadTick]);
+
+  const effectiveDaily =
+    loadedKey === cacheKey ? dailyChallenge : (cached?.dailyChallenge ?? dailyChallenge);
+  const effectiveExercises =
+    loadedKey === cacheKey ? exercises : (cached?.exercises ?? exercises);
+  const effectiveDailySet =
+    loadedKey === cacheKey
+      ? completedDailyIds
+      : new Set(cached?.completedDailyIds ?? []);
+  const effectiveExerciseSet =
+    loadedKey === cacheKey
+      ? completedExerciseIds
+      : new Set(cached?.completedExerciseIds ?? []);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-8 sm:px-6">
       {loading ? (
-        <div aria-busy="true" className="flex flex-col gap-4">
-          <div className="h-44 animate-pulse rounded-2xl border border-border bg-card/70" />
-          <div className="h-11 animate-pulse rounded-xl border border-border bg-card/70" />
-          {SKELETON_CARDS.map((item) => (
-            <div
-              key={item}
-              className="h-24 animate-pulse rounded-2xl border border-border bg-card/70"
-            />
-          ))}
-        </div>
+        <PracticePageSkeleton />
       ) : error ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center">
           <p className="text-sm text-muted-foreground">
@@ -136,7 +172,6 @@ export function PracticeHub() {
           <Button
             variant="outline"
             onClick={() => {
-              setLoading(true);
               setError(false);
               setReloadTick((prev) => prev + 1);
             }}
@@ -145,19 +180,19 @@ export function PracticeHub() {
           </Button>
         </div>
       ) : (
-        <>
+        <div className="animate-step-enter flex flex-col gap-6">
           <DailyChallengeCard
-            challenge={dailyChallenge}
+            challenge={effectiveDaily}
             completed={Boolean(
-              dailyChallenge && completedDailyIds.has(dailyChallenge.id)
+              effectiveDaily && effectiveDailySet.has(effectiveDaily.id)
             )}
           />
 
           <ExerciseBank
-            exercises={exercises}
-            completedIds={completedExerciseIds}
+            exercises={effectiveExercises}
+            completedIds={effectiveExerciseSet}
           />
-        </>
+        </div>
       )}
     </main>
   );

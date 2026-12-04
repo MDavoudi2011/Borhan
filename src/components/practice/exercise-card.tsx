@@ -12,15 +12,17 @@ const DIFFICULTY_STYLES: Record<
 > = {
   easy: {
     bar: "bg-success",
-    badge: "bg-success-surface text-success-foreground",
+    badge:
+      "border border-success-border/75 bg-success-surface text-success-foreground",
   },
   medium: {
     bar: "bg-hint",
-    badge: "bg-hint-surface text-hint-foreground",
+    badge: "border border-hint-border/75 bg-hint-surface text-hint-foreground",
   },
   hard: {
     bar: "bg-destructive",
-    badge: "bg-destructive-surface text-destructive-foreground",
+    badge:
+      "border border-destructive-border/75 bg-destructive-surface text-destructive-foreground",
   },
 };
 
@@ -36,7 +38,7 @@ export function ExerciseCard({ exercise, completed }: ExerciseCardProps) {
     <Link
       href={`/practice/${exercise.slug}`}
       className={cn(
-        "group relative flex min-h-[76px] min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border bg-card ps-5 pe-4 py-3.5 transition-colors outline-none hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring",
+        "group relative flex min-h-[76px] min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border bg-card ps-5 pe-4 py-3.5 transition-[color,background-color,border-color,transform] duration-150 outline-none hover:border-primary/50 hover:bg-muted/35 active:scale-[0.995] focus-visible:ring-2 focus-visible:ring-ring",
         completed ? "border-success-border/80" : "border-border"
       )}
     >

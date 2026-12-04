@@ -1,7 +1,7 @@
 import type { PracticeDifficulty } from "@/lib/supabase/types";
 
 export type DifficultyFilter = "all" | PracticeDifficulty;
-export type ExerciseSort = "newest" | "easiest" | "hardest" | "highest_xp";
+export type ExerciseSort = "oldest" | "newest" | "easiest" | "hardest";
 
 export const DIFFICULTY_LABELS: Record<PracticeDifficulty, string> = {
   easy: "مقدماتی",
@@ -38,10 +38,10 @@ export const PRACTICE_COPY = {
       { id: "hard", label: "چالشی" },
     ] as readonly { readonly id: DifficultyFilter; readonly label: string }[],
     sorts: [
+      { value: "oldest", label: "قدیمی‌ترین" },
       { value: "newest", label: "جدیدترین" },
       { value: "easiest", label: "ساده‌ترین" },
       { value: "hardest", label: "سخت‌ترین" },
-      { value: "highest_xp", label: "بیشترین امتیاز" },
     ] as readonly { readonly value: ExerciseSort; readonly label: string }[],
     emptyTitle: "تمرینی با این فیلتر پیدا نشد",
     emptyDescription: "عبارت جست‌وجو یا سطح دشواری را تغییر دهید.",

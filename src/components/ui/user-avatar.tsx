@@ -50,6 +50,7 @@ export function UserAvatar({
 
   return (
     <span
+      data-slot="avatar"
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold select-none",
         dims.box,

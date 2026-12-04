@@ -12,6 +12,10 @@ export const metadata: Metadata = {
   title: "سامانهٔ طراحی | برهان",
   description:
     "راهنمای زندهٔ بصری، توکن‌های رنگ، تایپوگرافی فارسی و اجزای پایهٔ پلتفرم برهان.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function DesignSystemPage() {

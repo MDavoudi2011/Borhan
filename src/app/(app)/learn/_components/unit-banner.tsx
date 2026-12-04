@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Clock } from "lucide-react";
 import type { RoadmapUnitItem } from "@/app/(app)/learn/_components/roadmap-types";
+import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
 import { toPersianDigits } from "@/lib/format";
 
@@ -15,7 +16,7 @@ export function UnitBanner({
   completedInUnit,
   continueHref,
 }: UnitBannerProps) {
-  const totalInUnit = unit.lessons.length;
+  const totalInUnit = unit.lessons.filter((item) => !item.comingSoon).length;
   const percent =
     !unit.comingSoon && totalInUnit > 0
       ? Math.round((completedInUnit / totalInUnit) * 100)
@@ -33,10 +34,10 @@ export function UnitBanner({
         </div>
 
         <h2 className="text-lg leading-[1.4] font-bold text-foreground sm:text-xl">
-          {unit.title}
+          <BidiText text={unit.title} />
         </h2>
         <p className="text-xs leading-[1.8] text-muted-foreground sm:text-sm">
-          {unit.summary}
+          <BidiText text={unit.summary} />
         </p>
       </div>
     );
@@ -60,10 +61,10 @@ export function UnitBanner({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             <h2 className="text-lg leading-[1.4] font-bold sm:text-xl">
-              {unit.title}
+              <BidiText text={unit.title} />
             </h2>
             <p className="text-xs leading-[1.8] opacity-90 sm:text-sm">
-              {unit.summary}
+              <BidiText text={unit.summary} />
             </p>
           </div>
 

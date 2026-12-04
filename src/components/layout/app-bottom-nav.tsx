@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Target, Trophy, User } from "lucide-react";
@@ -12,47 +13,76 @@ const NAV_TABS = [
   { href: "/profile", label: "پروفایل", icon: User },
 ] as const;
 
+interface PendingNavigation {
+  readonly href: string;
+  readonly from: string;
+}
+
 export function AppBottomNav() {
   const pathname = usePathname();
+  const [pendingNav, setPendingNav] = useState<PendingNavigation | null>(null);
+
+  const isNavigating =
+    pendingNav !== null &&
+    pendingNav.from === pathname &&
+    pendingNav.href !== pathname;
+  const activeHref = isNavigating ? pendingNav.href : pathname;
 
   return (
-    <nav
-      aria-label="ناوبری اپلیکیشن"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
-    >
-      <div className="mx-auto grid w-full max-w-2xl grid-cols-4">
-        {NAV_TABS.map((tab) => {
-          const active = pathname === tab.href;
-          const Icon = tab.icon;
+    <>
+      {isNavigating ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] overflow-hidden bg-primary/15"
+        >
+          <div className="animate-nav-progress h-full w-2/5 rounded-full bg-primary" />
+        </div>
+      ) : null}
 
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-1.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                active
-                  ? "font-bold text-primary"
-                  : "font-medium text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {active ? (
-                <span
+      <nav
+        aria-label="ناوبری اپلیکیشن"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
+      >
+        <div className="mx-auto grid w-full max-w-2xl grid-cols-4">
+          {NAV_TABS.map((tab) => {
+            const active = activeHref === tab.href;
+            const Icon = tab.icon;
+
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                prefetch={true}
+                onClick={() => {
+                  if (tab.href !== pathname) {
+                    setPendingNav({ href: tab.href, from: pathname });
+                  }
+                }}
+                aria-current={pathname === tab.href ? "page" : undefined}
+                className={cn(
+                  "relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-1.5 text-xs transition-[color,transform] duration-150 outline-none active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  active
+                    ? "font-bold text-primary"
+                    : "font-medium text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {active ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 h-[2.5px] w-9 rounded-b-full bg-primary transition-all duration-150"
+                  />
+                ) : null}
+                <Icon
                   aria-hidden="true"
-                  className="absolute top-0 h-[2.5px] w-9 rounded-b-full bg-primary"
+                  strokeWidth={active ? 2.25 : 1.75}
+                  className="size-5 shrink-0"
                 />
-              ) : null}
-              <Icon
-                aria-hidden="true"
-                strokeWidth={active ? 2.25 : 1.75}
-                className="size-5 shrink-0"
-              />
-              <span>{tab.label}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+                <span>{tab.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
   );
 }

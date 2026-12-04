@@ -17,16 +17,17 @@ import {
   markGuestExerciseCompleted,
 } from "@/engine/practice-storage";
 import { useProgress } from "@/engine/use-progress";
+import { clearAppCachePrefix } from "@/lib/app-cache";
 import { createClient } from "@/lib/supabase/client";
 import type { PracticeDifficulty } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_STATEMENT_PCT = 40;
+const DEFAULT_STATEMENT_PCT = 50;
 const MIN_STATEMENT_PCT = 24;
-const MAX_STATEMENT_PCT = 60;
+const MAX_STATEMENT_PCT = 65;
 
-const DEFAULT_EDITOR_PCT = 60;
-const MIN_EDITOR_PCT = 28;
+const DEFAULT_EDITOR_PCT = 50;
+const MIN_EDITOR_PCT = 25;
 const MAX_EDITOR_PCT = 78;
 
 function clamp(value: number, min: number, max: number): number {
@@ -55,7 +56,7 @@ export function CodeWorkspace({
   const { user } = useAuth();
   const { refreshRemoteProgress } = useProgress();
   const [code, setCode] = useState(starterCode);
-  const [mobileTab, setMobileTab] = useState<"statement" | "editor">("editor");
+  const [mobileTab, setMobileTab] = useState<"statement" | "editor">("statement");
   const [statementPct, setStatementPct] = useState(DEFAULT_STATEMENT_PCT);
   const [editorPct, setEditorPct] = useState(DEFAULT_EDITOR_PCT);
 
@@ -80,6 +81,7 @@ export function CodeWorkspace({
     if (!user) {
       if (mode === "daily") markGuestDailyCompleted(entityId);
       else markGuestExerciseCompleted(entityId);
+      clearAppCachePrefix("practice:");
       setRewardState({ kind: "guest", potentialXp: xpReward });
       return;
     }
@@ -93,6 +95,8 @@ export function CodeWorkspace({
 
     void Promise.resolve(rpc)
       .then(async ({ data, error }) => {
+        clearAppCachePrefix("practice:");
+        clearAppCachePrefix("leaderboard:");
         if (error) {
           setRewardState({ kind: "review" });
           return;
@@ -118,17 +122,16 @@ export function CodeWorkspace({
     }
   }, [code, starterCode, persistCompletion]);
 
-  function handleReset(): void {
+  const handleReset = useCallback(() => {
     setCode(starterCode);
     setResult(initialPreview);
-  }
+  }, [starterCode, initialPreview]);
 
   const handleVerticalResize = useCallback((clientX: number) => {
     const container = splitContainerRef.current;
     if (!container) return;
     const rect = container.getBoundingClientRect();
     if (rect.width <= 0) return;
-    // RTL: statement column starts at the right edge and grows toward the left.
     const widthFromRight = rect.right - clientX;
     setStatementPct(
       clamp((widthFromRight / rect.width) * 100, MIN_STATEMENT_PCT, MAX_STATEMENT_PCT)
@@ -150,48 +153,57 @@ export function CodeWorkspace({
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <WorkspaceHeader onReset={handleReset} onRun={handleRun} />
+      <WorkspaceHeader
+        mode={mode}
+        title={title}
+        difficulty={difficulty}
+        xpReward={xpReward}
+      />
 
-      <div className="grid shrink-0 grid-cols-2 gap-1.5 border-b border-border bg-card p-1.5 lg:hidden">
-        {(["statement", "editor"] as const).map((tab) => {
-          const active = mobileTab === tab;
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setMobileTab(tab)}
-              className={cn(
-                "min-h-[44px] rounded-lg text-xs font-semibold transition-colors",
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {tab === "statement"
-                ? PRACTICE_COPY.workspace.tabStatement
-                : PRACTICE_COPY.workspace.tabEditor}
-            </button>
-          );
-        })}
+      <div className="shrink-0 border-b border-border bg-card px-3 py-2 lg:hidden">
+        <div
+          role="tablist"
+          aria-label="نمای محیط تمرین"
+          className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-secondary/70 p-1"
+        >
+          {(["statement", "editor"] as const).map((tab) => {
+            const active = mobileTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMobileTab(tab)}
+                className={cn(
+                  "min-h-[44px] rounded-lg text-sm font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? "bg-card text-primary shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {tab === "statement"
+                  ? PRACTICE_COPY.workspace.tabStatement
+                  : PRACTICE_COPY.workspace.tabEditor}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div
         ref={splitContainerRef}
-        className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:flex-row"
+        className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-row"
       >
         <aside
           style={{ ["--pane-statement" as string]: `${statementPct}%` }}
           className={cn(
-            "min-h-0 flex-1 overflow-y-auto bg-background lg:flex-none lg:w-[var(--pane-statement)] lg:block",
+            "min-h-0 flex-1 overflow-y-auto bg-background lg:block lg:w-[var(--pane-statement)] lg:flex-none",
             mobileTab === "statement" ? "block" : "hidden"
           )}
         >
           <ProblemStatementPanel
-            mode={mode}
-            title={title}
             statement={statement}
-            difficulty={difficulty}
-            xpReward={xpReward}
             accomplished={accomplished}
             rewardState={rewardState}
           />
@@ -228,6 +240,7 @@ export function CodeWorkspace({
               value={code}
               onChange={setCode}
               onRun={handleRun}
+              onReset={handleReset}
               errorLine={result?.error?.line}
             />
           </div>

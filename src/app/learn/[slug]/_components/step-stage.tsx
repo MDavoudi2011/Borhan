@@ -1,5 +1,5 @@
 import { StepInteraction } from "@/app/learn/[slug]/_components/step-interaction";
-import { FormattedText } from "@/components/ui/formatted-text";
+import { MathText } from "@/components/ui/math-text";
 import { ProofBlock } from "@/components/ui/proof-block";
 import { toProofLines, toProofStatePreview } from "@/engine/lean-tokenizer";
 import type { StepFeedback, VerificationStatus } from "@/engine/lesson-runner";
@@ -48,19 +48,19 @@ export function StepStage({
         <h1 className="text-xl leading-[1.4] font-bold text-foreground sm:text-2xl">
           {step.title}
         </h1>
-        <p className="text-[0.9375rem] leading-[1.85] text-muted-foreground sm:text-base">
-          <FormattedText text={step.prompt} />
-        </p>
+        <MathText
+          text={step.prompt}
+          className="text-[0.9375rem] text-muted-foreground sm:text-base"
+        />
 
         {step.type === "concept" ? (
           <div className="flex flex-col gap-2 pt-1">
             {step.body.map((paragraph, index) => (
-              <p
+              <MathText
                 key={index}
-                className="text-[0.9375rem] leading-[1.85] text-foreground sm:text-base"
-              >
-                <FormattedText text={paragraph} />
-              </p>
+                text={paragraph}
+                className="text-[0.9375rem] text-foreground sm:text-base"
+              />
             ))}
           </div>
         ) : null}

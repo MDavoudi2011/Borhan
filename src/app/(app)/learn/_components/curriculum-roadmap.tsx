@@ -15,11 +15,13 @@ import { toPersianDigits } from "@/lib/format";
 
 export interface CurriculumRoadmapProps {
   units: readonly RoadmapUnitItem[];
+  playableSlugs: readonly string[];
   totalPlayableCount: number;
 }
 
 export function CurriculumRoadmap({
   units,
+  playableSlugs,
   totalPlayableCount,
 }: CurriculumRoadmapProps) {
   const {
@@ -28,7 +30,7 @@ export function CurriculumRoadmap({
     completedCount,
     isLessonCompleted,
     isLessonUnlocked,
-  } = useProgress();
+  } = useProgress(playableSlugs);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
@@ -83,14 +85,21 @@ export function CurriculumRoadmap({
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
         {units.map((unit, index) => {
-          const completedInUnit = unit.comingSoon
-            ? 0
-            : unit.lessons.filter((item) => isLessonCompleted(item.slug))
-                .length;
-          const nextUnitLesson = unit.comingSoon
-            ? undefined
-            : unit.lessons.find((item) => !isLessonCompleted(item.slug)) ??
-              unit.lessons[0];
+          const playableInUnit = unit.comingSoon
+            ? []
+            : unit.lessons.filter((item) => !item.comingSoon);
+          const completedInUnit = playableInUnit.filter((item) =>
+            isLessonCompleted(item.slug)
+          ).length;
+          const nextUnitLesson =
+            playableInUnit.find(
+              (item) =>
+                !isLessonCompleted(item.slug) && isLessonUnlocked(item.slug)
+            ) ??
+            (playableInUnit.length > 0 &&
+            playableInUnit.every((item) => isLessonCompleted(item.slug))
+              ? playableInUnit[0]
+              : undefined);
 
           return (
             <section

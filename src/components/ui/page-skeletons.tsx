@@ -1,0 +1,58 @@
+export function LearnPageSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-1 flex-col">
+      <div className="h-[57px] border-b border-border bg-card/95" />
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+        <div className="h-[118px] animate-pulse rounded-2xl bg-muted/60" />
+        <div className="flex flex-col items-center gap-8 pt-2">
+          <div className="size-16 animate-pulse rounded-full bg-muted/60" />
+          <div className="size-16 translate-x-10 animate-pulse rounded-full bg-muted/60" />
+          <div className="size-16 -translate-x-10 animate-pulse rounded-full bg-muted/60" />
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export function PracticePageSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-6">
+      <div className="h-[172px] animate-pulse rounded-2xl bg-muted/60" />
+      <div className="flex flex-col gap-3">
+        <div className="h-11 animate-pulse rounded-xl bg-muted/60" />
+        <div className="h-[76px] animate-pulse rounded-2xl bg-muted/60" />
+        <div className="h-[76px] animate-pulse rounded-2xl bg-muted/60" />
+        <div className="h-[76px] animate-pulse rounded-2xl bg-muted/60" />
+      </div>
+    </div>
+  );
+}
+
+export function LeaderboardPageSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-5">
+      <div className="h-[136px] animate-pulse rounded-2xl bg-muted/60" />
+      <div className="flex flex-col gap-2">
+        <div className="h-[62px] animate-pulse rounded-xl bg-muted/60" />
+        <div className="h-[62px] animate-pulse rounded-xl bg-muted/60" />
+        <div className="h-[62px] animate-pulse rounded-xl bg-muted/60" />
+        <div className="h-[62px] animate-pulse rounded-xl bg-muted/60" />
+      </div>
+    </div>
+  );
+}
+
+export function ProfilePageSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-5">
+      <div className="h-[176px] animate-pulse rounded-2xl bg-muted/60" />
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="h-[96px] animate-pulse rounded-2xl bg-muted/60" />
+        <div className="h-[96px] animate-pulse rounded-2xl bg-muted/60" />
+        <div className="h-[96px] animate-pulse rounded-2xl bg-muted/60" />
+      </div>
+      <div className="h-[228px] animate-pulse rounded-2xl bg-muted/60" />
+    </div>
+  );
+}
+

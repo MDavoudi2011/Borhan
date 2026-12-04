@@ -26,12 +26,6 @@ export interface CompleteLessonResult {
   readonly isFirstCompletion: boolean;
 }
 
-export interface MergedProgressResult {
-  readonly merged: ProgressData;
-  readonly newCompletions: readonly { slug: string; completedAt: string }[];
-  readonly needsProfileSync: boolean;
-}
-
 export const DEFAULT_PROGRESS: ProgressData = {
   version: 1,
   completedLessons: {},
@@ -99,56 +93,6 @@ export function hasProgressData(progress: ProgressData): boolean {
     progress.xp > 0 ||
     progress.streak > 0
   );
-}
-
-export function mergeGuestAndRemoteProgress(
-  guest: ProgressData,
-  remote: ProgressData
-): MergedProgressResult {
-  const completedLessons: Record<string, CompletedLessonRecord> = {
-    ...remote.completedLessons,
-  };
-  const newCompletions: { slug: string; completedAt: string }[] = [];
-
-  for (const [slug, record] of Object.entries(guest.completedLessons)) {
-    if (!Object.prototype.hasOwnProperty.call(completedLessons, slug)) {
-      completedLessons[slug] = record;
-      newCompletions.push({ slug, completedAt: record.completedAt });
-    }
-  }
-
-  const addedXp = newCompletions.length * DEFAULT_LESSON_XP;
-  const xp = Math.max(remote.xp + addedXp, guest.xp, remote.xp);
-
-  let lastActiveDate = remote.lastActiveDate;
-  let streak = remote.streak;
-
-  if (guest.lastActiveDate && !remote.lastActiveDate) {
-    lastActiveDate = guest.lastActiveDate;
-    streak = guest.streak;
-  } else if (guest.lastActiveDate && remote.lastActiveDate) {
-    if (guest.lastActiveDate > remote.lastActiveDate) {
-      lastActiveDate = guest.lastActiveDate;
-      streak = Math.max(guest.streak, remote.streak);
-    } else if (guest.lastActiveDate === remote.lastActiveDate) {
-      streak = Math.max(guest.streak, remote.streak);
-    }
-  }
-
-  const merged: ProgressData = {
-    version: 1,
-    completedLessons,
-    xp,
-    streak,
-    lastActiveDate,
-  };
-
-  const needsProfileSync =
-    merged.xp !== remote.xp ||
-    merged.streak !== remote.streak ||
-    merged.lastActiveDate !== remote.lastActiveDate;
-
-  return { merged, newCompletions, needsProfileSync };
 }
 
 export function getEffectiveStreak(

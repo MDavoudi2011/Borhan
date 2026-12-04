@@ -13,7 +13,7 @@ export function HeroSection() {
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5 lg:col-span-6">
           <h1
             id="hero-heading"
-            className="text-[1.65rem] leading-[1.4] font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.35rem] lg:leading-[1.35]"
+            className="text-[2.125rem] leading-[1.3] font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.625rem] lg:leading-[1.3]"
           >
             <span className="block">{LANDING_HERO.headlineLine1}</span>
             <span className="block">
