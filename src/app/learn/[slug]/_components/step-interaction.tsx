@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Terminal } from "lucide-react";
 import { Callout } from "@/components/ui/callout";
 import { CollapsiblePanel } from "@/components/ui/collapsible-panel";
@@ -8,6 +8,7 @@ import { MathText } from "@/components/ui/math-text";
 import { TacticChip } from "@/components/ui/tactic-chip";
 import type { StepFeedback, VerificationStatus } from "@/engine/lesson-runner";
 import type { LessonStep, StepOption } from "@/engine/schema";
+import { shuffleOptionsDeterministically } from "@/engine/shuffle-options";
 import { cn } from "@/lib/utils";
 
 export interface StepInteractionProps {
@@ -34,6 +35,11 @@ export function StepInteraction({
 
   const isVerified = status === "correct";
   const showHint = Boolean(hintVisible && step.hint && !isVerified);
+
+  const displayedOptions = useMemo(() => {
+    if (step.type === "concept" || step.type === "code-write") return [];
+    return shuffleOptionsDeterministically(step.options, step.id);
+  }, [step]);
 
   useEffect(() => {
     const target = feedback ? feedbackRef.current : showHint ? hintRef.current : null;
@@ -117,7 +123,7 @@ export function StepInteraction({
                 : "flex flex-wrap items-center gap-2.5"
             }
           >
-            {step.options.map((option) => {
+            {displayedOptions.map((option) => {
               const isSelected = selectedOptionId === option.id;
               return (
                 <TacticChip

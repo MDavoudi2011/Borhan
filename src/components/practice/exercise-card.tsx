@@ -36,7 +36,7 @@ export interface ExerciseCardProps {
 }
 
 export function ExerciseCard({ exercise, completed }: ExerciseCardProps) {
-  const style = DIFFICULTY_STYLES[exercise.difficulty];
+  const style = DIFFICULTY_STYLES[exercise.difficulty] ?? DIFFICULTY_STYLES.easy;
 
   return (
     <Link

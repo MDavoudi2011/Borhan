@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { OnboardingLevelStep } from "@/components/onboarding/onboarding-level-step";
 import {
@@ -10,16 +9,13 @@ import {
   type ResolvedPlacementTarget,
 } from "@/components/onboarding/onboarding-placement-step";
 import { OnboardingProfileStep } from "@/components/onboarding/onboarding-profile-step";
-import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
-  ONBOARDING_COPY,
   ONBOARDING_LEVELS,
   PLACEMENT_QUESTIONS,
   type SkillLevelId,
 } from "@/data/onboarding";
 import { clearAppCachePrefix } from "@/lib/app-cache";
-import { toPersianDigits } from "@/lib/format";
 import { submitOnboardingProfile } from "@/lib/supabase/onboarding-actions";
 import { validateAvatarFile } from "@/lib/supabase/profile-actions";
 
@@ -181,7 +177,7 @@ export function OnboardingFlow({ playableLessons }: OnboardingFlowProps) {
   if (authLoading || !profileLoaded || !user || onboardingCompleted === true) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-4">
-        <div className="flex w-full max-w-lg flex-col gap-4">
+        <div className="flex w-full max-w-2xl flex-col gap-4">
           <div className="h-8 w-44 animate-pulse rounded-lg bg-muted/60" />
           <div className="h-64 animate-pulse rounded-2xl bg-muted/60" />
         </div>
@@ -192,40 +188,12 @@ export function OnboardingFlow({ playableLessons }: OnboardingFlowProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex w-full max-w-lg flex-col gap-2.5 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-[84px]">
-              {step > 1 ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={submitting}
-                  onClick={() => {
-                    setSubmitError("");
-                    setStep((prev) => (prev === 3 ? 2 : 1));
-                  }}
-                  className="-ms-2 gap-1 px-2 text-xs text-muted-foreground"
-                >
-                  <ArrowRight aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
-                  <span>{ONBOARDING_COPY.backLabel}</span>
-                </Button>
-              ) : null}
-            </div>
-
-            <span className="text-xs font-semibold text-muted-foreground">
-              {ONBOARDING_COPY.stepPrefix} {toPersianDigits(step)}{" "}
-              {ONBOARDING_COPY.stepOf} {toPersianDigits(totalSteps)}
-            </span>
-
-            <div className="min-w-[84px]" aria-hidden="true" />
-          </div>
-
+        <div className="mx-auto w-full max-w-2xl px-4 py-3.5 sm:px-6">
           <Progress value={progressValue} aria-label="پیشرفت راه‌اندازی حساب" />
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-7 sm:px-6 sm:py-10">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-7 sm:px-6 sm:py-10">
         {step === 1 ? (
           <OnboardingProfileStep
             displayName={effectiveName}
@@ -244,6 +212,10 @@ export function OnboardingFlow({ playableLessons }: OnboardingFlowProps) {
               setSelectedLevel(lvl);
               setSubmitError("");
             }}
+            onBack={() => {
+              setSubmitError("");
+              setStep(1);
+            }}
             onContinue={handleLevelContinue}
           />
         ) : (
@@ -254,6 +226,10 @@ export function OnboardingFlow({ playableLessons }: OnboardingFlowProps) {
             fallbackTarget={fallbackTarget}
             submitting={submitting}
             errorMessage={submitError}
+            onBack={() => {
+              setSubmitError("");
+              setStep(2);
+            }}
             onFinish={(passed) => {
               const level = passed
                 ? selectedLevel

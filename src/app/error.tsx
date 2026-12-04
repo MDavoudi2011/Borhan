@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AlertCircle, RotateCcw } from "lucide-react";
+import { BorhanLogo } from "@/components/ui/borhan-logo";
 import { Button } from "@/components/ui/button";
 
 export interface GlobalErrorPageProps {
@@ -12,6 +13,8 @@ export interface GlobalErrorPageProps {
 export default function ErrorPage({ reset }: GlobalErrorPageProps) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-6 px-4 py-12 text-center">
+      <BorhanLogo className="size-10 text-primary" />
+
       <div className="flex size-14 items-center justify-center rounded-2xl border border-destructive-border bg-destructive-surface text-destructive">
         <AlertCircle aria-hidden="true" strokeWidth={1.9} className="size-7" />
       </div>

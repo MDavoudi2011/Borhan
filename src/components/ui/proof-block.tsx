@@ -41,17 +41,26 @@ const TOKEN_KIND_CLASSES: Record<ProofTokenKind, string> = {
   comment: "text-code-comment",
 };
 
-function InlineCode({ className, ...props }: React.ComponentProps<"code">) {
+function InlineCode({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"code">) {
+  const isShortToken =
+    typeof children === "string" && children.trim().length <= 14;
   return (
     <code
       dir="ltr"
       data-slot="inline-code"
       className={cn(
-        "inline-block max-w-full rounded-sm border border-border bg-surface-code px-1.5 py-0.5 align-baseline font-mono text-[0.875em] leading-snug text-foreground [unicode-bidi:isolate]",
+        "mx-0.5 inline max-w-full rounded-md bg-muted/70 px-1.5 py-0.5 align-baseline font-mono text-[0.83em] leading-snug text-foreground [unicode-bidi:isolate]",
+        isShortToken ? "whitespace-nowrap" : "break-words",
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </code>
   );
 }
 

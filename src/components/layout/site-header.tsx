@@ -8,7 +8,7 @@ import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import { UserProfileMenu } from "@/components/layout/user-profile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BidiText } from "@/components/ui/bidi-text";
-import { BrandMark } from "@/components/ui/brand-mark";
+import { BorhanLogo } from "@/components/ui/borhan-logo";
 import { Button } from "@/components/ui/button";
 import { LANDING_NAV } from "@/data/landing";
 
@@ -26,7 +26,7 @@ export function SiteHeader() {
             href="/"
             className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-xl font-bold tracking-tight text-foreground transition-colors hover:text-primary"
           >
-            <BrandMark size="sm" />
+            <BorhanLogo className="size-7 text-primary" />
             <span>{LANDING_NAV.brand}</span>
           </Link>
 

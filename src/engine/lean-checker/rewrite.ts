@@ -50,10 +50,9 @@ function matchPattern(
         matchPattern(pattern.right, target.right, patternVars, bindings)
       );
     case "forall":
-      return (
-        target.kind === "forall" &&
-        alphaEqual(pattern, target)
-      );
+      return target.kind === "forall" && alphaEqual(pattern, target);
+    case "exists":
+      return target.kind === "exists" && alphaEqual(pattern, target);
   }
 }
 
@@ -86,11 +85,17 @@ export function rewriteFirst(
     case "app": {
       const fn = rewriteFirst(expr.fn, rule);
       if (fn.changed) {
-        return { changed: true, result: { kind: "app", fn: fn.result, arg: expr.arg } };
+        return {
+          changed: true,
+          result: { kind: "app", fn: fn.result, arg: expr.arg },
+        };
       }
       const arg = rewriteFirst(expr.arg, rule);
       if (arg.changed) {
-        return { changed: true, result: { kind: "app", fn: expr.fn, arg: arg.result } };
+        return {
+          changed: true,
+          result: { kind: "app", fn: expr.fn, arg: arg.result },
+        };
       }
       return { changed: false, result: expr };
     }
@@ -99,19 +104,30 @@ export function rewriteFirst(
       if (left.changed) {
         return {
           changed: true,
-          result: { kind: "binop", op: expr.op, left: left.result, right: expr.right },
+          result: {
+            kind: "binop",
+            op: expr.op,
+            left: left.result,
+            right: expr.right,
+          },
         };
       }
       const right = rewriteFirst(expr.right, rule);
       if (right.changed) {
         return {
           changed: true,
-          result: { kind: "binop", op: expr.op, left: expr.left, right: right.result },
+          result: {
+            kind: "binop",
+            op: expr.op,
+            left: expr.left,
+            right: right.result,
+          },
         };
       }
       return { changed: false, result: expr };
     }
-    case "forall": {
+    case "forall":
+    case "exists": {
       const bt = rewriteFirst(expr.binderType, rule);
       if (bt.changed) {
         return { changed: true, result: { ...expr, binderType: bt.result } };
@@ -125,7 +141,7 @@ export function rewriteFirst(
   }
 }
 
-/** Simplifies elementary Nat arithmetic identities for the `simp` tactic. */
+/** Simplifies elementary Nat arithmetic & supplied rules for the `simp` tactic. */
 export function simplifyExpr(expr: Expr, rules: readonly RewriteRule[]): Expr {
   let current = normalizeDef(expr);
   for (let pass = 0; pass < 16; pass++) {

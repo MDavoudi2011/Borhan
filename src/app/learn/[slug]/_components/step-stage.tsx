@@ -58,16 +58,16 @@ export function StepStage({
         </h1>
         <MathText
           text={step.prompt}
-          className="text-[0.9375rem] text-muted-foreground sm:text-base"
+          className="text-[15px] text-muted-foreground sm:text-base"
         />
 
         {step.type === "concept" ? (
-          <div className="flex flex-col gap-2 pt-1">
+          <div className="flex flex-col gap-2.5 pt-1">
             {step.body.map((paragraph, index) => (
               <MathText
                 key={index}
                 text={paragraph}
-                className="text-[0.9375rem] text-foreground sm:text-base"
+                className="text-[15px] text-foreground sm:text-base"
               />
             ))}
           </div>

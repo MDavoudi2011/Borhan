@@ -15,6 +15,10 @@ const CURRICULUM_FILES = [
     process.cwd(),
     "supabase/migrations/20261204120000_curriculum_v2_units_1_2.sql"
   ),
+  path.resolve(
+    process.cwd(),
+    "supabase/migrations/20261204190000_curriculum_units_3_4_5.sql"
+  ),
 ];
 
 const EXERCISES_FILE = path.resolve(
@@ -25,6 +29,7 @@ const EXERCISES_FILE = path.resolve(
 const StepsArraySchema = z.array(LessonStepSchema);
 const ARABIC_CHARS = /[\u064A\u0643]/;
 const SURROGATE_EMOJI = /[\uD83C-\uDBFF][\uDC00-\uDFFF]/;
+const FORBIDDEN_TERM_WORD = /ترم/;
 
 interface ExtractedLesson {
   readonly unitSlug: string;
@@ -93,17 +98,19 @@ function verifyCurriculum(errors: string[]): void {
     if (SURROGATE_EMOJI.test(sql)) {
       errors.push(`Emoji detected in ${path.basename(file)}`);
     }
+    if (FORBIDDEN_TERM_WORD.test(sql)) {
+      errors.push(`Forbidden word "ترم" found in ${path.basename(file)}`);
+    }
     allLessons.push(...extractLessonsFromSql(sql));
   }
 
   const playable = allLessons.filter((l) => !l.comingSoon);
-  const upcoming = allLessons.filter((l) => l.comingSoon);
+  const retiredPlaceholders = allLessons.filter((l) => l.comingSoon);
 
-  if (playable.length !== 14) {
-    errors.push(`Expected 14 playable lessons (3+6+5), found ${playable.length}.`);
-  }
-  if (upcoming.length !== 2) {
-    errors.push(`Expected 2 upcoming lessons, found ${upcoming.length}.`);
+  if (playable.length !== 25) {
+    errors.push(
+      `Expected 25 playable lessons across Units 0-5 (3+6+5+4+4+3), found ${playable.length}.`
+    );
   }
 
   const seenSlugs = new Set<string>();
@@ -111,14 +118,16 @@ function verifyCurriculum(errors: string[]): void {
   let totalSteps = 0;
   let totalCodeWrite = 0;
 
-  for (const lesson of allLessons) {
+  for (const lesson of playable) {
     if (seenSlugs.has(lesson.slug)) {
       errors.push(`Duplicate lesson slug: ${lesson.slug}`);
     }
     seenSlugs.add(lesson.slug);
 
     if (lesson.title.includes("`")) {
-      errors.push(`Raw backtick in lesson title "${lesson.slug}": ${lesson.title}`);
+      errors.push(
+        `Raw backtick in lesson title "${lesson.slug}": ${lesson.title}`
+      );
     }
 
     let rawSteps: unknown;
@@ -128,14 +137,6 @@ function verifyCurriculum(errors: string[]): void {
       errors.push(
         `Invalid JSON in lesson "${lesson.slug}": ${err instanceof Error ? err.message : String(err)}`
       );
-      continue;
-    }
-
-    if (lesson.comingSoon) {
-      if (!Array.isArray(rawSteps) || rawSteps.length !== 0) {
-        errors.push(`Upcoming lesson "${lesson.slug}" should have empty steps.`);
-      }
-      console.log(`PASS [lesson:soon] ${lesson.unitSlug}/${lesson.slug}`);
       continue;
     }
 
@@ -178,7 +179,9 @@ function verifyCurriculum(errors: string[]): void {
 
         const starterRes = checkLeanProof(step.starterCode, step.starterCode);
         if (starterRes.accomplished) {
-          errors.push(`starterCode accomplished unexpectedly in "${lesson.slug}/${step.id}".`);
+          errors.push(
+            `starterCode accomplished unexpectedly in "${lesson.slug}/${step.id}".`
+          );
         }
 
         const solRes = checkLeanProof(step.solutionCode, step.starterCode);
@@ -186,7 +189,9 @@ function verifyCurriculum(errors: string[]): void {
           const detail = solRes.error
             ? `line ${solRes.error.line}: ${solRes.error.detailEn ?? solRes.error.messageFa}`
             : `open goals: ${solRes.goals.map((g) => g.target).join("; ")}`;
-          errors.push(`solutionCode failed in "${lesson.slug}/${step.id}": ${detail}`);
+          errors.push(
+            `solutionCode failed in "${lesson.slug}/${step.id}": ${detail}`
+          );
         }
       }
     }
@@ -197,8 +202,81 @@ function verifyCurriculum(errors: string[]): void {
   }
 
   console.log(
-    `Curriculum summary: ${playable.length} live + ${upcoming.length} upcoming lessons, ${totalSteps} steps, ${totalCodeWrite} verified code-write proofs.\n`
+    `Curriculum summary: ${playable.length} live lessons (${retiredPlaceholders.length} legacy placeholders retired), ${totalSteps} steps, ${totalCodeWrite} verified code-write proofs.\n`
   );
+}
+
+function verifyAlphaRenaming(errors: string[]): void {
+  const alphaTests: readonly {
+    readonly name: string;
+    readonly starter: string;
+    readonly proof: string;
+  }[] = [
+    {
+      name: "induction-alpha (d, hd)",
+      starter: "theorem zadd (n : Nat) : 0 + n = n := by\n  sorry",
+      proof:
+        "theorem zadd (n : Nat) : 0 + n = n := by\n  induction n with\n  | zero => rfl\n  | succ d hd =>\n    rw [Nat.add_succ, hd]",
+    },
+    {
+      name: "induction-mul-alpha (m, hm)",
+      starter: "theorem zmul (n : Nat) : 0 * n = 0 := by\n  sorry",
+      proof:
+        "theorem zmul (n : Nat) : 0 * n = 0 := by\n  induction n with\n  | zero => rfl\n  | succ m hm =>\n    rw [Nat.mul_succ, Nat.add_zero]\n    exact hm",
+    },
+    {
+      name: "rcases-or-alpha (leftCase | rightCase)",
+      starter: "theorem oswap (P Q : Prop) (h : P ∨ Q) : Q ∨ P := by\n  sorry",
+      proof:
+        "theorem oswap (P Q : Prop) (h : P ∨ Q) : Q ∨ P := by\n  rcases h with leftCase | rightCase\n  · right; exact leftCase\n  · left; exact rightCase",
+    },
+    {
+      name: "rcases-iff-alpha (fwd, bwd)",
+      starter: "theorem iswap (P Q : Prop) (h : P ↔ Q) : Q ↔ P := by\n  sorry",
+      proof:
+        "theorem iswap (P Q : Prop) (h : P ↔ Q) : Q ↔ P := by\n  rcases h with ⟨fwd, bwd⟩\n  constructor\n  · exact bwd\n  · exact fwd",
+    },
+    {
+      name: "rcases-exists-use-alpha (w, hw)",
+      starter:
+        "theorem exshift (h : ∃ n : Nat, n + 0 = 5) : ∃ m : Nat, m = 5 := by\n  sorry",
+      proof:
+        "theorem exshift (h : ∃ n : Nat, n + 0 = 5) : ∃ m : Nat, m = 5 := by\n  rcases h with ⟨w, hw⟩\n  use w\n  rw [Nat.add_zero] at hw\n  exact hw",
+    },
+    {
+      name: "have-by-alpha (midStep)",
+      starter:
+        "theorem hchain (P Q R : Prop) (hp : P) (hpq : P → Q) (hqr : Q → R) : R := by\n  sorry",
+      proof:
+        "theorem hchain (P Q R : Prop) (hp : P) (hpq : P → Q) (hqr : Q → R) : R := by\n  have midStep : Q := by\n    apply hpq\n    exact hp\n  exact hqr midStep",
+    },
+    {
+      name: "have-inline-alpha (localFact)",
+      starter:
+        "theorem hinline (P Q R : Prop) (hp : P) (hpq : P → Q) (hqr : Q → R) : R := by\n  sorry",
+      proof:
+        "theorem hinline (P Q R : Prop) (hp : P) (hpq : P → Q) (hqr : Q → R) : R := by\n  have localFact : Q := hpq hp\n  exact hqr localFact",
+    },
+    {
+      name: "negation-contradiction",
+      starter:
+        "theorem negexp (P Q : Prop) (hp : P) (hnp : ¬P) : Q := by\n  sorry",
+      proof:
+        "theorem negexp (P Q : Prop) (hp : P) (hnp : ¬P) : Q := by\n  contradiction",
+    },
+  ];
+
+  for (const tc of alphaTests) {
+    const res = checkLeanProof(tc.proof, tc.starter);
+    if (!res.ok || !res.accomplished) {
+      errors.push(
+        `Alpha-renaming test "${tc.name}" failed: ${res.error?.messageFa ?? "open goals"}`
+      );
+    } else {
+      console.log(`PASS [alpha] ${tc.name}`);
+    }
+  }
+  console.log("");
 }
 
 function verifyExercises(errors: string[]): void {
@@ -209,10 +287,15 @@ function verifyExercises(errors: string[]): void {
   if (SURROGATE_EMOJI.test(sql)) {
     errors.push("Emoji detected in practice exercises SQL.");
   }
+  if (FORBIDDEN_TERM_WORD.test(sql)) {
+    errors.push('Forbidden word "ترم" found in practice exercises SQL.');
+  }
 
   const exercises = extractExercisesFromSql(sql);
   if (exercises.length !== 40) {
-    errors.push(`Expected exactly 40 practice exercises, found ${exercises.length}.`);
+    errors.push(
+      `Expected exactly 40 practice exercises, found ${exercises.length}.`
+    );
   }
 
   const counts: Record<string, number> = {
@@ -228,7 +311,9 @@ function verifyExercises(errors: string[]): void {
     if (seenSlugs.has(ex.slug)) errors.push(`Duplicate exercise slug: ${ex.slug}`);
     seenSlugs.add(ex.slug);
 
-    if (seenTitles.has(ex.title)) errors.push(`Duplicate exercise title: ${ex.title}`);
+    if (seenTitles.has(ex.title)) {
+      errors.push(`Duplicate exercise title: ${ex.title}`);
+    }
     seenTitles.add(ex.title);
 
     const diffCheck = PracticeDifficultySchema.safeParse(ex.difficulty);
@@ -269,7 +354,9 @@ function verifyExercises(errors: string[]): void {
       continue;
     }
 
-    console.log(`PASS [exercise:${ex.difficulty}] ${ex.slug} (+${ex.xpReward} XP) — ${ex.title}`);
+    console.log(
+      `PASS [exercise:${ex.difficulty}] ${ex.slug} (+${ex.xpReward} XP) — ${ex.title}`
+    );
   }
 
   for (const tier of ["easy", "medium", "hard", "expert"] as const) {
@@ -286,6 +373,7 @@ function verifyExercises(errors: string[]): void {
 function main(): void {
   const errors: string[] = [];
   verifyCurriculum(errors);
+  verifyAlphaRenaming(errors);
   verifyExercises(errors);
 
   if (errors.length > 0) {
@@ -296,7 +384,9 @@ function main(): void {
     process.exit(1);
   }
 
-  console.log("\nALL 14 LIVE LESSONS & ALL 40 PRACTICE EXERCISES PASSED 100%!");
+  console.log(
+    "\nALL 25 LIVE LESSONS (UNITS 0-5), 8 ALPHA-RENAMING CHECKS & ALL 40 PRACTICE EXERCISES PASSED 100%!"
+  );
 }
 
 main();

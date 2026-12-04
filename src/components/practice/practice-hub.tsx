@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { DailyChallengeCard } from "@/components/practice/daily-challenge-card";
 import { ExerciseBank } from "@/components/practice/exercise-bank";
-import { Button } from "@/components/ui/button";
 import { PracticePageSkeleton } from "@/components/ui/page-skeletons";
+import { RetryErrorCard } from "@/components/ui/retry-error-card";
 import { PRACTICE_COPY } from "@/data/practice";
 import {
   parseDailyChallengeRow,
@@ -80,16 +80,22 @@ export function PracticeHub() {
 
         if (!active) return;
 
-        if (dailyRes.error || exercisesRes.error) {
+        if (exercisesRes.error) {
+          console.error("[practice-hub] Failed to fetch exercises:", exercisesRes.error);
           if (!getAppCache<PracticeHubCacheData>(cacheKey)) {
             setError(true);
           }
           return;
         }
 
-        const parsedDaily = dailyRes.data
-          ? parseDailyChallengeRow(dailyRes.data)
-          : null;
+        if (dailyRes.error) {
+          console.error("[practice-hub] Failed to fetch daily challenge:", dailyRes.error);
+        }
+
+        const parsedDaily =
+          !dailyRes.error && dailyRes.data
+            ? parseDailyChallengeRow(dailyRes.data)
+            : null;
         const parsedExercises = (exercisesRes.data ?? []).flatMap((row) => {
           const item = parsePracticeExerciseRow(row);
           return item ? [item] : [];
@@ -165,19 +171,15 @@ export function PracticeHub() {
       {loading ? (
         <PracticePageSkeleton />
       ) : error ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center">
-          <p className="text-sm text-muted-foreground">
-            {PRACTICE_COPY.workspace.errorLoad}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => {
+        <div className="my-auto py-8">
+          <RetryErrorCard
+            title="بارگذاری تمرین‌ها ناموفق بود"
+            description={PRACTICE_COPY.workspace.errorLoad}
+            onRetry={() => {
               setError(false);
               setReloadTick((prev) => prev + 1);
             }}
-          >
-            تلاش مجدد
-          </Button>
+          />
         </div>
       ) : (
         <div className="animate-step-enter flex flex-col gap-6">

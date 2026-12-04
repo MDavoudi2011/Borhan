@@ -24,35 +24,27 @@ export interface PlacementQuestion {
 export const ONBOARDING_COPY = {
   pageTitle: "شروع و شخصی‌سازی مسیر | برهان",
   pageDescription: "پروفایل خود را کامل کنید و سطح شروع یادگیری اثبات صوری را انتخاب کنید.",
-  stepPrefix: "مرحله",
-  stepOf: "از",
   backLabel: "بازگشت",
   profile: {
     welcomeHeading: "به برهان خوش آمدید",
     welcomeSubtitle:
-      "در چند گام کوتاه پروفایل خود را تنظیم کنید تا مسیر یادگیری دقیقاً متناسب با سطح شما چیده شود.",
-    avatarLabel: "تصویر پروفایل",
-    optionalBadge: "اختیاری",
-    uploadAvatar: "انتخاب تصویر",
-    changeAvatar: "تغییر تصویر",
-    avatarHint: "فرمت‌های JPG، PNG یا WebP تا حداکثر ۲ مگابایت",
+      "پروفایل خود را تنظیم کنید تا مسیر یادگیری متناسب با سطح شما چیده شود.",
+    uploadAvatar: "انتخاب تصویر پروفایل",
+    changeAvatar: "تغییر تصویر پروفایل",
     nameLabel: "نام نمایشی",
     namePlaceholder: "مثلاً: سارا محمدی",
-    nameHint: "این نام در پروفایل و جدول رتبه‌بندی نمایش داده می‌شود (حداقل ۲ کاراکتر).",
+    nameValidationError: "نام نمایشی باید حداقل ۲ کاراکتر باشد.",
     continueCta: "ادامه",
   },
   level: {
     heading: "آشنایی شما با Lean 4 و اثبات صوری در چه حدی است؟",
     subtitle:
       "بر اساس انتخابتان، یک پرسش کوتاه می‌پرسیم تا مستقیم از سطح مناسب خودتان شروع کنید.",
-    levelPrefix: "سطح",
     startFromZeroCta: "شروع یادگیری از صفر",
     continueToQuizCta: "ادامه به پرسش کوتاه",
     savingLabel: "در حال آماده‌سازی مسیر...",
   },
   placement: {
-    badge: "تعیین‌سطح کوتاه",
-    chooseOptionLabel: "گزینهٔ درست را انتخاب کنید",
     checkCta: "بررسی پاسخ",
     passedTitle: "تعیین‌سطح با موفقیت تأیید شد",
     passedNotice:

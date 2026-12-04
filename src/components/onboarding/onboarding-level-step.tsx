@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ export interface OnboardingLevelStepProps {
   submitting: boolean;
   errorMessage: string;
   onSelectLevel: (level: SkillLevelId) => void;
+  onBack: () => void;
   onContinue: () => void;
 }
 
@@ -24,6 +25,7 @@ export function OnboardingLevelStep({
   submitting,
   errorMessage,
   onSelectLevel,
+  onBack,
   onContinue,
 }: OnboardingLevelStepProps) {
   const isZeroBeginner = selectedLevel === 1;
@@ -55,7 +57,7 @@ export function OnboardingLevelStep({
               disabled={submitting}
               onClick={() => onSelectLevel(item.id)}
               className={cn(
-                "flex min-h-[68px] w-full items-start gap-3.5 rounded-2xl border p-4 text-start transition-[color,background-color,border-color,transform] duration-150 outline-none active:scale-[0.995] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                "flex min-h-[64px] w-full items-start gap-3.5 rounded-2xl border px-4 py-3.5 text-start transition-[color,background-color,border-color,transform] duration-150 outline-none active:scale-[0.995] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
                 active
                   ? "border-primary bg-accent/55 ring-1 ring-primary/35"
                   : "border-border bg-card hover:border-primary/45 hover:bg-muted/35"
@@ -63,7 +65,7 @@ export function OnboardingLevelStep({
             >
               <span
                 className={cn(
-                  "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition-colors",
+                  "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
                   active
                     ? "bg-primary text-primary-foreground"
                     : "border border-border bg-secondary text-muted-foreground"
@@ -76,17 +78,11 @@ export function OnboardingLevelStep({
                 )}
               </span>
 
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="text-[11px] font-semibold text-primary">
-                    {ONBOARDING_COPY.level.levelPrefix}{" "}
-                    {toPersianDigits(item.id)}
-                  </span>
-                  <span className="text-sm font-bold text-foreground">
-                    <BidiText text={item.title} />
-                  </span>
-                </div>
-                <p className="text-xs leading-[1.8] text-muted-foreground">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-sm font-bold text-foreground">
+                  <BidiText text={item.title} />
+                </span>
+                <p className="text-xs leading-[1.75] text-muted-foreground">
                   <BidiText text={item.description} />
                 </p>
               </div>
@@ -104,29 +100,41 @@ export function OnboardingLevelStep({
         </div>
       ) : null}
 
-      <Button
-        type="button"
-        disabled={submitting}
-        onClick={onContinue}
-        className="w-full gap-2"
-      >
-        {submitting ? (
-          <>
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-            <span>{ONBOARDING_COPY.level.savingLabel}</span>
-          </>
-        ) : (
-          <>
-            <span>
-              {isZeroBeginner
-                ? ONBOARDING_COPY.level.startFromZeroCta
-                : ONBOARDING_COPY.level.continueToQuizCta}
-            </span>
-            <ArrowLeft aria-hidden="true" strokeWidth={2} className="size-4" />
-          </>
-        )}
-      </Button>
+      <div className="flex items-center gap-2.5">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={submitting}
+          onClick={onBack}
+          className="shrink-0 gap-1.5 px-4"
+        >
+          <ArrowRight aria-hidden="true" strokeWidth={2} className="size-4" />
+          <span>{ONBOARDING_COPY.backLabel}</span>
+        </Button>
+
+        <Button
+          type="button"
+          disabled={submitting}
+          onClick={onContinue}
+          className="min-w-0 flex-1 gap-2"
+        >
+          {submitting ? (
+            <>
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              <span>{ONBOARDING_COPY.level.savingLabel}</span>
+            </>
+          ) : (
+            <>
+              <span>
+                {isZeroBeginner
+                  ? ONBOARDING_COPY.level.startFromZeroCta
+                  : ONBOARDING_COPY.level.continueToQuizCta}
+              </span>
+              <ArrowLeft aria-hidden="true" strokeWidth={2} className="size-4" />
+            </>
+          )}
+        </Button>
+      </div>
     </div>
   );
 }
-

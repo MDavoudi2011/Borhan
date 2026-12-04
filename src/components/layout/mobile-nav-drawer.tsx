@@ -8,7 +8,7 @@ import { LogOut, User, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BidiText } from "@/components/ui/bidi-text";
-import { BrandMark } from "@/components/ui/brand-mark";
+import { BorhanLogo } from "@/components/ui/borhan-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { LANDING_NAV } from "@/data/landing";
@@ -73,7 +73,7 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
             onClick={onClose}
             className="inline-flex min-h-[44px] items-center gap-2.5 text-xl font-bold tracking-tight text-foreground"
           >
-            <BrandMark size="sm" />
+            <BorhanLogo className="size-7 text-primary" />
             <span>{LANDING_NAV.brand}</span>
           </Link>
 

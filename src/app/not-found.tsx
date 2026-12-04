@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ArrowRight, Compass } from "lucide-react";
-import { BrandMark } from "@/components/ui/brand-mark";
+import { BorhanLogo } from "@/components/ui/borhan-logo";
 import { Button } from "@/components/ui/button";
 import { toPersianDigits } from "@/lib/format";
 
 export default function NotFoundPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-6 px-4 py-12 text-center">
-      <BrandMark size="md" />
+      <BorhanLogo className="size-10 text-primary" />
 
       <div className="flex flex-col items-center gap-2">
         <span className="text-4xl font-extrabold tracking-tight text-primary sm:text-5xl">

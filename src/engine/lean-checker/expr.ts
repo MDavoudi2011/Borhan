@@ -20,7 +20,8 @@ export function freeVars(expr: Expr): Set<string> {
         visit(node.left, bound);
         visit(node.right, bound);
         return;
-      case "forall": {
+      case "forall":
+      case "exists": {
         visit(node.binderType, bound);
         const nextBound = new Set(bound);
         nextBound.add(node.binder);
@@ -65,7 +66,8 @@ export function substituteMany(
         left: substituteMany(expr.left, replacements),
         right: substituteMany(expr.right, replacements),
       };
-    case "forall": {
+    case "forall":
+    case "exists": {
       const nextType = substituteMany(expr.binderType, replacements);
       const filtered = new Map(replacements);
       filtered.delete(expr.binder);
@@ -90,7 +92,7 @@ export function substituteMany(
           name: renamed,
         });
         return {
-          kind: "forall",
+          kind: expr.kind,
           binder: renamed,
           binderType: nextType,
           body: substituteMany(renamedBody, filtered),
@@ -98,7 +100,7 @@ export function substituteMany(
       }
 
       return {
-        kind: "forall",
+        kind: expr.kind,
         binder: expr.binder,
         binderType: nextType,
         body: substituteMany(expr.body, filtered),
@@ -128,7 +130,8 @@ export function substitute(expr: Expr, targetVar: string, replacement: Expr): Ex
         left: substitute(expr.left, targetVar, replacement),
         right: substitute(expr.right, targetVar, replacement),
       };
-    case "forall": {
+    case "forall":
+    case "exists": {
       const nextType = substitute(expr.binderType, targetVar, replacement);
       if (expr.binder === targetVar) {
         return { ...expr, binderType: nextType };
@@ -142,14 +145,14 @@ export function substitute(expr: Expr, targetVar: string, replacement: Expr): Ex
           name: renamed,
         });
         return {
-          kind: "forall",
+          kind: expr.kind,
           binder: renamed,
           binderType: nextType,
           body: substitute(renamedBody, targetVar, replacement),
         };
       }
       return {
-        kind: "forall",
+        kind: expr.kind,
         binder: expr.binder,
         binderType: nextType,
         body: substitute(expr.body, targetVar, replacement),
@@ -158,12 +161,19 @@ export function substitute(expr: Expr, targetVar: string, replacement: Expr): Ex
   }
 }
 
-function asForallView(expr: Expr): { binder: string; binderType: Expr; body: Expr } | null {
+const FALSE_EXPR: Expr = { kind: "var", name: "False" };
+
+function asForallView(
+  expr: Expr
+): { binder: string; binderType: Expr; body: Expr } | null {
   if (expr.kind === "forall") {
     return { binder: expr.binder, binderType: expr.binderType, body: expr.body };
   }
   if (expr.kind === "binop" && expr.op === "→") {
     return { binder: "_", binderType: expr.left, body: expr.right };
+  }
+  if (expr.kind === "not") {
+    return { binder: "_", binderType: expr.body, body: FALSE_EXPR };
   }
   return null;
 }
@@ -199,7 +209,7 @@ export function alphaEqual(
       return a.name === b.name;
     }
     case "not":
-      return b.kind === "not" && alphaEqual(a.body, b.body, envA, envB, depth);
+      return false;
     case "app":
       return (
         b.kind === "app" &&
@@ -215,6 +225,17 @@ export function alphaEqual(
       );
     case "forall":
       return false;
+    case "exists": {
+      if (b.kind !== "exists") return false;
+      if (!alphaEqual(a.binderType, b.binderType, envA, envB, depth)) {
+        return false;
+      }
+      const nextA = new Map(envA);
+      const nextB = new Map(envB);
+      nextA.set(a.binder, depth);
+      nextB.set(b.binder, depth);
+      return alphaEqual(a.body, b.body, nextA, nextB, depth + 1);
+    }
   }
 }
 
@@ -227,6 +248,7 @@ export function normalizeDef(expr: Expr): Expr {
     case "not":
       return { kind: "not", body: normalizeDef(expr.body) };
     case "forall":
+    case "exists":
       return {
         ...expr,
         binderType: normalizeDef(expr.binderType),
@@ -248,7 +270,18 @@ export function normalizeDef(expr: Expr): Expr {
           return { kind: "nat", value: left.value + right.value };
         }
         if (right.kind === "nat" && right.value === 0) return left;
-        if (right.kind === "app" && right.fn.kind === "var" && right.fn.name === "Nat.succ") {
+        if (right.kind === "nat" && right.value === 1) {
+          return {
+            kind: "app",
+            fn: { kind: "var", name: "Nat.succ" },
+            arg: left,
+          };
+        }
+        if (
+          right.kind === "app" &&
+          right.fn.kind === "var" &&
+          right.fn.name === "Nat.succ"
+        ) {
           return normalizeDef({
             kind: "app",
             fn: { kind: "var", name: "Nat.succ" },
@@ -260,7 +293,9 @@ export function normalizeDef(expr: Expr): Expr {
         if (left.kind === "nat" && right.kind === "nat") {
           return { kind: "nat", value: left.value * right.value };
         }
-        if (right.kind === "nat" && right.value === 0) return { kind: "nat", value: 0 };
+        if (right.kind === "nat" && right.value === 0) {
+          return { kind: "nat", value: 0 };
+        }
       }
       return { kind: "binop", op: expr.op, left, right };
     }
@@ -272,12 +307,13 @@ export function defEqual(a: Expr, b: Expr): boolean {
 }
 
 const OP_PREC: Record<BinOp, number> = {
-  "→": 1,
-  "∨": 2,
-  "∧": 3,
-  "=": 4,
-  "+": 5,
-  "*": 6,
+  "↔": 1,
+  "→": 2,
+  "∨": 3,
+  "∧": 4,
+  "=": 5,
+  "+": 6,
+  "*": 7,
 };
 
 export function formatExpr(expr: Expr, parentPrec = 0): string {
@@ -287,32 +323,36 @@ export function formatExpr(expr: Expr, parentPrec = 0): string {
     case "nat":
       return String(expr.value);
     case "not": {
-      const inner = formatExpr(expr.body, 7);
+      const inner = formatExpr(expr.body, 8);
       const text = `¬${inner}`;
-      return parentPrec > 7 ? `(${text})` : text;
+      return parentPrec > 8 ? `(${text})` : text;
     }
     case "app": {
-      const fnText = formatExpr(expr.fn, 8);
+      const fnText = formatExpr(expr.fn, 9);
       const argNeedsParen =
         expr.arg.kind === "binop" ||
         expr.arg.kind === "app" ||
-        expr.arg.kind === "forall";
-      const argText = formatExpr(expr.arg, argNeedsParen ? 9 : 8);
+        expr.arg.kind === "forall" ||
+        expr.arg.kind === "exists";
+      const argText = formatExpr(expr.arg, argNeedsParen ? 10 : 9);
       const text = `${fnText} ${argNeedsParen ? `(${argText})` : argText}`;
-      return parentPrec > 8 ? `(${text})` : text;
+      return parentPrec > 9 ? `(${text})` : text;
     }
     case "binop": {
       const prec = OP_PREC[expr.op];
-      const isRightAssoc = expr.op === "→" || expr.op === "∧" || expr.op === "∨";
+      const isRightAssoc =
+        expr.op === "→" || expr.op === "↔" || expr.op === "∧" || expr.op === "∨";
       const leftText = formatExpr(expr.left, isRightAssoc ? prec + 1 : prec);
       const rightText = formatExpr(expr.right, isRightAssoc ? prec : prec + 1);
       const text = `${leftText} ${expr.op} ${rightText}`;
       return prec < parentPrec ? `(${text})` : text;
     }
-    case "forall": {
+    case "forall":
+    case "exists": {
+      const sym = expr.kind === "forall" ? "∀" : "∃";
       const typeText = formatExpr(expr.binderType, 0);
       const bodyText = formatExpr(expr.body, 0);
-      const text = `∀ ${expr.binder} : ${typeText}, ${bodyText}`;
+      const text = `${sym} ${expr.binder} : ${typeText}, ${bodyText}`;
       return parentPrec > 0 ? `(${text})` : text;
     }
   }

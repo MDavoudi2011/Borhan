@@ -1,9 +1,5 @@
 import { z } from "zod";
-import type {
-  DailyChallengeRow,
-  PracticeDifficulty,
-  PracticeExerciseRow,
-} from "@/lib/supabase/types";
+import type { PracticeDifficulty } from "@/lib/supabase/types";
 
 export const PracticeDifficultySchema = z.enum([
   "easy",
@@ -49,36 +45,86 @@ export interface PracticeExerciseItem {
   readonly createdAt: string;
 }
 
-export function parseDailyChallengeRow(
-  row: DailyChallengeRow
-): DailyChallengeItem | null {
-  if (!row.starter_code?.trim()) return null;
+const DailyChallengeRowSchema = z.object({
+  id: z.string().min(1),
+  challenge_date: z.string().min(1),
+  title: z.string().min(1),
+  summary: z.string().nullable().optional(),
+  statement: z.string().nullable().optional(),
+  difficulty: PracticeDifficultySchema,
+  xp_reward: z.number().int().nonnegative(),
+  starter_code: z
+    .string()
+    .refine((value) => value.trim().length > 0, "starter_code cannot be empty"),
+});
+
+const PracticeExerciseRowSchema = z.object({
+  id: z.string().min(1),
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  summary: z.string().nullable().optional(),
+  statement: z.string().nullable().optional(),
+  difficulty: PracticeDifficultySchema,
+  tactics: z.array(z.string()).nullable().optional(),
+  xp_reward: z.number().int().nonnegative(),
+  starter_code: z
+    .string()
+    .refine((value) => value.trim().length > 0, "starter_code cannot be empty"),
+  created_at: z.string().nullable().optional(),
+});
+
+export function parseDailyChallengeRow(row: unknown): DailyChallengeItem | null {
+  const parsed = DailyChallengeRowSchema.safeParse(row);
+  if (!parsed.success) {
+    console.error("[practice-schema] Skipping invalid daily_challenge row", {
+      issues: parsed.error.issues.map((i) => ({
+        path: i.path.join("."),
+        message: i.message,
+      })),
+    });
+    return null;
+  }
+
+  const data = parsed.data;
+  const summary = data.summary?.trim() ?? "";
   return {
-    id: row.id,
-    challengeDate: row.challenge_date,
-    title: row.title,
-    summary: row.summary,
-    statement: row.statement || row.summary,
-    difficulty: row.difficulty,
-    xpReward: row.xp_reward,
-    starterCode: row.starter_code,
+    id: data.id,
+    challengeDate: data.challenge_date,
+    title: data.title,
+    summary,
+    statement: data.statement?.trim() || summary,
+    difficulty: data.difficulty,
+    xpReward: data.xp_reward,
+    starterCode: data.starter_code,
   };
 }
 
 export function parsePracticeExerciseRow(
-  row: PracticeExerciseRow
+  row: unknown
 ): PracticeExerciseItem | null {
-  if (!row.starter_code?.trim()) return null;
+  const parsed = PracticeExerciseRowSchema.safeParse(row);
+  if (!parsed.success) {
+    console.error("[practice-schema] Skipping invalid practice_exercise row", {
+      issues: parsed.error.issues.map((i) => ({
+        path: i.path.join("."),
+        message: i.message,
+      })),
+    });
+    return null;
+  }
+
+  const data = parsed.data;
+  const summary = data.summary?.trim() ?? "";
   return {
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    summary: row.summary,
-    statement: row.statement || row.summary,
-    difficulty: row.difficulty,
-    tactics: row.tactics ?? [],
-    xpReward: row.xp_reward,
-    starterCode: row.starter_code,
-    createdAt: row.created_at,
+    id: data.id,
+    slug: data.slug,
+    title: data.title,
+    summary,
+    statement: data.statement?.trim() || summary,
+    difficulty: data.difficulty,
+    tactics: data.tactics ?? [],
+    xpReward: data.xp_reward,
+    starterCode: data.starter_code,
+    createdAt: data.created_at ?? "",
   };
 }

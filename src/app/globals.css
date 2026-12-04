@@ -8,7 +8,7 @@
   /* Typography */
   --font-sans: var(--font-vazirmatn), "Vazirmatn", system-ui, sans-serif;
   --font-heading: var(--font-vazirmatn), "Vazirmatn", system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: var(--font-jetbrains-mono), var(--font-vazirmatn), ui-monospace, monospace;
 
   /* 60% Surfaces */
   --color-background: var(--background);

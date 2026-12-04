@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { VerificationStatus } from "@/engine/lesson-runner";
 import type { LessonStep } from "@/engine/schema";
+import { shuffleOptionsDeterministically } from "@/engine/shuffle-options";
 
 export interface UseLessonKeyboardOptions {
   isCompleted: boolean;
@@ -67,14 +68,18 @@ export function useLessonKeyboard({
         currentStep.type !== "code-write" &&
         status !== "correct"
       ) {
+        const displayedOptions = shuffleOptionsDeterministically(
+          currentStep.options,
+          currentStep.id
+        );
         const optionIndex = Number(event.key) - 1;
         if (
           Number.isInteger(optionIndex) &&
           optionIndex >= 0 &&
-          optionIndex < currentStep.options.length
+          optionIndex < displayedOptions.length
         ) {
           event.preventDefault();
-          onSelectOption(currentStep.options[optionIndex].id);
+          onSelectOption(displayedOptions[optionIndex].id);
         }
       }
     }

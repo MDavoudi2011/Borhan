@@ -28,8 +28,12 @@ const TACTIC_ITEMS: readonly AutocompleteItem[] = [
   { id: "tac-constructor", label: "constructor", insertText: "constructor", kind: "tactic", detail: "ساختن ترکیب منطقی" },
   { id: "tac-rcases", label: "rcases", insertText: "rcases ", kind: "tactic", detail: "شکستن فرض ترکیبی" },
   { id: "tac-cases", label: "cases", insertText: "cases ", kind: "tactic", detail: "تحلیل حالت‌ها" },
+  { id: "tac-induction", label: "induction", insertText: "induction ", kind: "tactic", detail: "استقرای ریاضی روی Nat" },
   { id: "tac-left", label: "left", insertText: "left", kind: "tactic", detail: "انتخاب شاخهٔ چپ ∨" },
   { id: "tac-right", label: "right", insertText: "right", kind: "tactic", detail: "انتخاب شاخهٔ راست ∨" },
+  { id: "tac-use", label: "use", insertText: "use ", kind: "tactic", detail: "ارائهٔ شاهد برای ∃" },
+  { id: "tac-exfalso", label: "exfalso", insertText: "exfalso", kind: "tactic", detail: "تبدیل هدف به False" },
+  { id: "tac-contradiction", label: "contradiction", insertText: "contradiction", kind: "tactic", detail: "بستن هدف با تناقض" },
   { id: "tac-simp", label: "simp", insertText: "simp", kind: "tactic", detail: "ساده‌سازی خودکار" },
   { id: "tac-have", label: "have", insertText: "have ", kind: "tactic", detail: "تعریف لم میانی" },
   { id: "tac-show", label: "show", insertText: "show ", kind: "tactic", detail: "بازنویسی صورت هدف" },
@@ -48,6 +52,10 @@ const LEMMA_ITEMS: readonly AutocompleteItem[] = [
   { id: "lem-one-mul", label: "Nat.one_mul", insertText: "Nat.one_mul", kind: "lemma", detail: "1 * n = n" },
   { id: "lem-succ-add", label: "Nat.succ_add", insertText: "Nat.succ_add", kind: "lemma", detail: "succ a + b = succ (a + b)" },
   { id: "lem-add-succ", label: "Nat.add_succ", insertText: "Nat.add_succ", kind: "lemma", detail: "a + succ b = succ (a + b)" },
+  { id: "lem-mul-succ", label: "Nat.mul_succ", insertText: "Nat.mul_succ", kind: "lemma", detail: "a * succ b = a * b + a" },
+  { id: "lem-succ-mul", label: "Nat.succ_mul", insertText: "Nat.succ_mul", kind: "lemma", detail: "succ a * b = a * b + b" },
+  { id: "lem-mul-comm", label: "Nat.mul_comm", insertText: "Nat.mul_comm", kind: "lemma", detail: "a * b = b * a" },
+  { id: "lem-mul-assoc", label: "Nat.mul_assoc", insertText: "Nat.mul_assoc", kind: "lemma", detail: "(a * b) * c = a * (b * c)" },
   { id: "lem-and-intro", label: "And.intro", insertText: "And.intro", kind: "lemma", detail: "ساختن P ∧ Q" },
   { id: "lem-or-inl", label: "Or.inl", insertText: "Or.inl", kind: "lemma", detail: "ورود چپ P ∨ Q" },
   { id: "lem-or-inr", label: "Or.inr", insertText: "Or.inr", kind: "lemma", detail: "ورود راست P ∨ Q" },
@@ -109,6 +117,13 @@ function extractLocalIdentifiers(code: string): AutocompleteItem[] {
       const clean = n.trim();
       if (/^[A-Za-z_][A-Za-z0-9_']*$/.test(clean)) addIdent(clean, "فرض محلی");
     }
+  }
+  for (const match of body.matchAll(/\bhave\s+([A-Za-z_][A-Za-z0-9_']*)\s*:/g)) {
+    addIdent(match[1], "لم میانی");
+  }
+  for (const match of body.matchAll(/\|\s*succ\s+([A-Za-z_][A-Za-z0-9_']*)(?:\s+([A-Za-z_][A-Za-z0-9_']*))?\s*=>/g)) {
+    addIdent(match[1], "Nat");
+    if (match[2]) addIdent(match[2], "فرض استقرا");
   }
 
   return items;

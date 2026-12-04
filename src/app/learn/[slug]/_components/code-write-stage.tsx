@@ -80,7 +80,7 @@ export function CodeWriteStage({
           onRun={onCheck}
           onReset={onResetCode}
           errorLine={checkResult?.error?.line}
-          hideRunButton
+          compactRunButton
         />
       </div>
 

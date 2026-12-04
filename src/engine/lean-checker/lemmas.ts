@@ -19,8 +19,18 @@ const MUL_ZERO = defLemma(["a"], "a * 0 = 0");
 const ZERO_MUL = defLemma(["a"], "0 * a = 0");
 const MUL_ONE = defLemma(["a"], "a * 1 = a");
 const ONE_MUL = defLemma(["a"], "1 * a = a");
+const MUL_COMM = defLemma(["a", "b"], "a * b = b * a");
+const MUL_ASSOC = defLemma(["a", "b", "c"], "(a * b) * c = a * (b * c)");
+
 const SUCC_ADD = defLemma(["a", "b"], "Nat.succ a + b = Nat.succ (a + b)");
+const SUCC_ADD_ONE = defLemma(["a", "b"], "(a + 1) + b = (a + b) + 1");
 const ADD_SUCC = defLemma(["a", "b"], "a + Nat.succ b = Nat.succ (a + b)");
+const ADD_SUCC_ONE = defLemma(["a", "b"], "a + (b + 1) = (a + b) + 1");
+
+const MUL_SUCC = defLemma(["a", "b"], "a * Nat.succ b = a * b + a");
+const MUL_SUCC_ONE = defLemma(["a", "b"], "a * (b + 1) = a * b + a");
+const SUCC_MUL = defLemma(["a", "b"], "Nat.succ a * b = a * b + b");
+const SUCC_MUL_ONE = defLemma(["a", "b"], "(a + 1) * b = a * b + b");
 
 export const BUILTIN_LEMMAS: Readonly<Record<string, RewriteRule>> = {
   "Nat.add_zero": ADD_ZERO,
@@ -39,10 +49,29 @@ export const BUILTIN_LEMMAS: Readonly<Record<string, RewriteRule>> = {
   mul_one: MUL_ONE,
   "Nat.one_mul": ONE_MUL,
   one_mul: ONE_MUL,
+  "Nat.mul_comm": MUL_COMM,
+  mul_comm: MUL_COMM,
+  "Nat.mul_assoc": MUL_ASSOC,
+  mul_assoc: MUL_ASSOC,
   "Nat.succ_add": SUCC_ADD,
   succ_add: SUCC_ADD,
   "Nat.add_succ": ADD_SUCC,
   add_succ: ADD_SUCC,
+  "Nat.mul_succ": MUL_SUCC,
+  mul_succ: MUL_SUCC,
+  "Nat.succ_mul": SUCC_MUL,
+  succ_mul: SUCC_MUL,
+};
+
+const BUILTIN_LEMMA_VARIANTS: Readonly<Record<string, readonly RewriteRule[]>> = {
+  "Nat.succ_add": [SUCC_ADD, SUCC_ADD_ONE],
+  succ_add: [SUCC_ADD, SUCC_ADD_ONE],
+  "Nat.add_succ": [ADD_SUCC, ADD_SUCC_ONE],
+  add_succ: [ADD_SUCC, ADD_SUCC_ONE],
+  "Nat.mul_succ": [MUL_SUCC, MUL_SUCC_ONE],
+  mul_succ: [MUL_SUCC, MUL_SUCC_ONE],
+  "Nat.succ_mul": [SUCC_MUL, SUCC_MUL_ONE],
+  succ_mul: [SUCC_MUL, SUCC_MUL_ONE],
 };
 
 export const SIMP_RULES: readonly RewriteRule[] = [
@@ -87,13 +116,13 @@ function flipRule(rule: RewriteRule): RewriteRule {
   return { vars: rule.vars, lhs: rule.rhs, rhs: rule.lhs };
 }
 
-export function resolveRewriteRule(
+export function resolveRewriteRules(
   ruleExpr: Expr,
   hypotheses: readonly Hypothesis[],
   reverse: boolean
-): RewriteRule | null {
+): RewriteRule[] {
   const { head, args } = flattenApp(ruleExpr);
-  if (head.kind !== "var") return null;
+  if (head.kind !== "var") return [];
 
   let name = head.name;
   let extraFlip = false;
@@ -102,7 +131,7 @@ export function resolveRewriteRule(
     extraFlip = true;
   }
 
-  let baseRule: RewriteRule | null = null;
+  let baseRules: RewriteRule[] = [];
 
   const hyp = hypotheses.find((h) => h.name === name);
   if (hyp) {
@@ -112,17 +141,29 @@ export function resolveRewriteRule(
       boundVars.push(type.binder);
       type = type.body;
     }
-    if (type.kind === "binop" && type.op === "=") {
-      baseRule = instantiateRule(
-        { vars: boundVars, lhs: type.left, rhs: type.right },
-        args
-      );
+    if (type.kind === "binop" && (type.op === "=" || type.op === "↔")) {
+      baseRules = [
+        instantiateRule(
+          { vars: boundVars, lhs: type.left, rhs: type.right },
+          args
+        ),
+      ];
     }
+  } else if (Object.prototype.hasOwnProperty.call(BUILTIN_LEMMA_VARIANTS, name)) {
+    baseRules = BUILTIN_LEMMA_VARIANTS[name].map((r) => instantiateRule(r, args));
   } else if (Object.prototype.hasOwnProperty.call(BUILTIN_LEMMAS, name)) {
-    baseRule = instantiateRule(BUILTIN_LEMMAS[name], args);
+    baseRules = [instantiateRule(BUILTIN_LEMMAS[name], args)];
   }
 
-  if (!baseRule) return null;
+  if (baseRules.length === 0) return [];
   const shouldFlip = reverse !== extraFlip;
-  return shouldFlip ? flipRule(baseRule) : baseRule;
+  return shouldFlip ? baseRules.map(flipRule) : baseRules;
+}
+
+export function resolveRewriteRule(
+  ruleExpr: Expr,
+  hypotheses: readonly Hypothesis[],
+  reverse: boolean
+): RewriteRule | null {
+  return resolveRewriteRules(ruleExpr, hypotheses, reverse)[0] ?? null;
 }

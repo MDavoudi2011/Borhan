@@ -1,4 +1,4 @@
-export type BinOp = "=" | "+" | "*" | "→" | "∧" | "∨";
+export type BinOp = "=" | "+" | "*" | "→" | "↔" | "∧" | "∨";
 
 export type Expr =
   | { readonly kind: "var"; readonly name: string }
@@ -13,6 +13,12 @@ export type Expr =
   | { readonly kind: "not"; readonly body: Expr }
   | {
       readonly kind: "forall";
+      readonly binder: string;
+      readonly binderType: Expr;
+      readonly body: Expr;
+    }
+  | {
+      readonly kind: "exists";
       readonly binder: string;
       readonly binderType: Expr;
       readonly body: Expr;
@@ -36,14 +42,42 @@ export interface TheoremHeader {
   readonly statementType: Expr;
 }
 
-export interface TacticLine {
+export interface InductionZeroBranch {
   readonly line: number;
-  readonly text: string;
+  readonly body: readonly TacticNode[];
 }
+
+export interface InductionSuccBranch {
+  readonly line: number;
+  readonly varName: string;
+  readonly ihName: string;
+  readonly body: readonly TacticNode[];
+}
+
+export type TacticNode =
+  | {
+      readonly kind: "simple";
+      readonly line: number;
+      readonly text: string;
+    }
+  | {
+      readonly kind: "induction";
+      readonly line: number;
+      readonly targetVar: string;
+      readonly zeroBranch: InductionZeroBranch | null;
+      readonly succBranch: InductionSuccBranch | null;
+    }
+  | {
+      readonly kind: "have-by";
+      readonly line: number;
+      readonly name: string;
+      readonly typeText: string;
+      readonly body: readonly TacticNode[];
+    };
 
 export interface ParsedProof {
   readonly header: TheoremHeader;
-  readonly tactics: readonly TacticLine[];
+  readonly tactics: readonly TacticNode[];
 }
 
 export interface FormattedGoal {

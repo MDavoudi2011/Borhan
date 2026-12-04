@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CodeWorkspace } from "@/components/practice/code-workspace";
 import { WorkspaceSkeleton } from "@/components/practice/workspace-skeleton";
 import { Button } from "@/components/ui/button";
+import { RetryErrorCard } from "@/components/ui/retry-error-card";
 import { PRACTICE_COPY } from "@/data/practice";
 import {
   parsePracticeExerciseRow,
@@ -22,6 +23,7 @@ export function ExerciseLoader({ slug }: ExerciseLoaderProps) {
   const [exercise, setExercise] = useState<PracticeExerciseItem | null>(null);
   const [loading, setLoading] = useState<boolean>(isConfigured);
   const [error, setError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -58,25 +60,39 @@ export function ExerciseLoader({ slug }: ExerciseLoaderProps) {
     return () => {
       active = false;
     };
-  }, [isConfigured, slug]);
+  }, [isConfigured, slug, reloadTick]);
 
   if (loading) {
     return <WorkspaceSkeleton />;
   }
 
-  if (error || !exercise) {
+  if (error) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center px-4">
+        <RetryErrorCard
+          title="بارگذاری تمرین ناموفق بود"
+          description={PRACTICE_COPY.workspace.errorLoad}
+          backHref="/practice"
+          backLabel={PRACTICE_COPY.workspace.backToPractice}
+          onRetry={() => {
+            setError(false);
+            setLoading(true);
+            setReloadTick((prev) => prev + 1);
+          }}
+        />
+      </main>
+    );
+  }
+
+  if (!exercise) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="text-lg font-bold text-foreground">
-          {error
-            ? PRACTICE_COPY.workspace.errorLoad
-            : PRACTICE_COPY.workspace.notFoundTitle}
+          {PRACTICE_COPY.workspace.notFoundTitle}
         </h1>
-        {!error ? (
-          <p className="text-sm text-muted-foreground">
-            {PRACTICE_COPY.workspace.notFoundDescription}
-          </p>
-        ) : null}
+        <p className="text-sm text-muted-foreground">
+          {PRACTICE_COPY.workspace.notFoundDescription}
+        </p>
         <Button render={<Link href="/practice" />} nativeButton={false}>
           {PRACTICE_COPY.workspace.backToPractice}
         </Button>

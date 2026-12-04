@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { LessonActionBar } from "@/app/learn/[slug]/_components/lesson-action-bar";
 import { LessonTopBar } from "@/app/learn/[slug]/_components/lesson-top-bar";
 import { StepStage } from "@/app/learn/[slug]/_components/step-stage";
@@ -48,6 +48,16 @@ export function ProofPlayer({
     onToggleHint,
     onReset,
   } = useLessonRunner(lesson);
+
+  const hasMountedRef = useRef(false);
+
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [state.stepIndex, state.isCompleted]);
 
   const handleAdvance = useCallback(() => {
     if (isLastStep && canAdvance) {

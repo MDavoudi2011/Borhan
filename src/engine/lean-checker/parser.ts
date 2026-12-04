@@ -1,4 +1,12 @@
-import type { Expr, Hypothesis, ParsedProof, TacticLine, TheoremHeader } from "@/engine/lean-checker/ast";
+import type {
+  Expr,
+  Hypothesis,
+  InductionSuccBranch,
+  InductionZeroBranch,
+  ParsedProof,
+  TacticNode,
+  TheoremHeader,
+} from "@/engine/lean-checker/ast";
 import { freeVars } from "@/engine/lean-checker/expr";
 import { normalizeLeanUnicode } from "@/engine/lean-unicode";
 
@@ -17,9 +25,29 @@ export class ParseError extends Error {
   }
 }
 
+const THREE_CHAR_SYMS = ["<->"] as const;
 const MULTI_CHAR_SYMS = [":=", "->", "<-", "/\\", "\\/"] as const;
 const SINGLE_CHAR_SYMS = new Set([
-  "→", "←", "∀", "∧", "∨", "¬", "~", "=", "+", "*", ":", ",", "(", ")", "[", "]", "⟨", "⟩",
+  "→",
+  "←",
+  "↔",
+  "∀",
+  "∃",
+  "∧",
+  "∨",
+  "¬",
+  "~",
+  "=",
+  "+",
+  "*",
+  ":",
+  ",",
+  "(",
+  ")",
+  "[",
+  "]",
+  "⟨",
+  "⟩",
 ]);
 
 function tokenize(input: string): Token[] {
@@ -33,6 +61,12 @@ function tokenize(input: string): Token[] {
     }
     if (ch === "-" && input[i + 1] === "-") {
       while (i < input.length && input[i] !== "\n") i++;
+      continue;
+    }
+    const three = input.slice(i, i + 3);
+    if ((THREE_CHAR_SYMS as readonly string[]).includes(three)) {
+      tokens.push({ kind: "sym", value: three });
+      i += 3;
       continue;
     }
     const two = input.slice(i, i + 2);
@@ -58,6 +92,7 @@ function tokenize(input: string): Token[] {
       while (j < input.length && /[A-Za-z0-9_'.]/.test(input[j])) j++;
       const word = input.slice(i, j);
       if (word === "forall") tokens.push({ kind: "sym", value: "∀" });
+      else if (word === "exists") tokens.push({ kind: "sym", value: "∃" });
       else tokens.push({ kind: "ident", value: word });
       i = j;
       continue;
@@ -98,36 +133,58 @@ class ExprParser {
   }
 
   parseExpr(): Expr {
-    return this.parseForall();
+    return this.parseQuantifier();
   }
 
-  private parseForall(): Expr {
-    if (!this.matchSym("∀")) return this.parseImp();
+  private parseQuantifier(): Expr {
+    const isForall = this.matchSym("∀");
+    const isExists = !isForall && this.matchSym("∃");
+    if (!isForall && !isExists) return this.parseIff();
+
+    const kind = isForall ? "forall" : "exists";
     const groups: { names: string[]; type: Expr }[] = [];
-    while (this.peek().kind !== "eof" && !(this.peek().kind === "sym" && this.peek().value === ",")) {
+    while (
+      this.peek().kind !== "eof" &&
+      !(this.peek().kind === "sym" && this.peek().value === ",")
+    ) {
       if (this.matchSym("(")) {
         const names: string[] = [];
         while (this.peek().kind === "ident") names.push(this.consume().value);
         this.expectSym(":");
-        const type = this.parseImp();
+        const type = this.parseIff();
         this.expectSym(")");
         groups.push({ names, type });
       } else {
         const names: string[] = [];
         while (this.peek().kind === "ident") names.push(this.consume().value);
         if (names.length === 0) break;
-        const type: Expr = this.matchSym(":") ? this.parseImp() : { kind: "var", name: "Nat" };
+        const type: Expr = this.matchSym(":")
+          ? this.parseIff()
+          : { kind: "var", name: "Nat" };
         groups.push({ names, type });
       }
     }
     this.expectSym(",");
-    let body = this.parseForall();
+    let body = this.parseQuantifier();
     for (let g = groups.length - 1; g >= 0; g--) {
       for (let n = groups[g].names.length - 1; n >= 0; n--) {
-        body = { kind: "forall", binder: groups[g].names[n], binderType: groups[g].type, body };
+        body = {
+          kind,
+          binder: groups[g].names[n],
+          binderType: groups[g].type,
+          body,
+        };
       }
     }
     return body;
+  }
+
+  private parseIff(): Expr {
+    const left = this.parseImp();
+    if (this.matchSym("↔", "<->")) {
+      return { kind: "binop", op: "↔", left, right: this.parseIff() };
+    }
+    return left;
   }
 
   private parseImp(): Expr {
@@ -187,7 +244,11 @@ class ExprParser {
 
   private canStartAtom(): boolean {
     const t = this.peek();
-    return t.kind === "ident" || t.kind === "nat" || (t.kind === "sym" && t.value === "(");
+    return (
+      t.kind === "ident" ||
+      t.kind === "nat" ||
+      (t.kind === "sym" && (t.value === "(" || t.value === "⟨"))
+    );
   }
 
   private parseApp(): Expr {
@@ -275,7 +336,10 @@ function parseHeaderText(headerText: string): TheoremHeader {
   };
 
   const kw = consume();
-  if (kw.kind !== "ident" || !["theorem", "lemma", "example"].includes(kw.value)) {
+  if (
+    kw.kind !== "ident" ||
+    !["theorem", "lemma", "example"].includes(kw.value)
+  ) {
     throw new ParseError("کد باید با theorem یا example آغاز شود.", 1);
   }
   const kind = kw.value as TheoremHeader["kind"];
@@ -293,7 +357,9 @@ function parseHeaderText(headerText: string): TheoremHeader {
     consume();
     const names: string[] = [];
     while (peek().kind === "ident") names.push(consume().value);
-    if (names.length === 0) throw new ParseError("نام متغیر در پرانتز خالی است.", 1);
+    if (names.length === 0) {
+      throw new ParseError("نام متغیر در پرانتز خالی است.", 1);
+    }
     if (!(peek().kind === "sym" && peek().value === ":")) {
       throw new ParseError("علامت «:» در تعریف پارامتر یافت نشد.", 1);
     }
@@ -329,7 +395,243 @@ function parseHeaderText(headerText: string): TheoremHeader {
   const target = targetParser.parseExpr();
   targetParser.expectEof();
 
-  return { kind, name, params, target, statementType: buildStatementType(params, target) };
+  return {
+    kind,
+    name,
+    params,
+    target,
+    statementType: buildStatementType(params, target),
+  };
+}
+
+interface RawTacticLine {
+  readonly line: number;
+  readonly indent: number;
+  readonly text: string;
+}
+
+function splitTopLevelSemicolons(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "(" || ch === "[" || ch === "⟨") depth++;
+    else if (ch === ")" || ch === "]" || ch === "⟩") depth = Math.max(0, depth - 1);
+    if (ch === ";" && depth === 0) {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function parseSimpleLine(line: number, text: string): TacticNode[] {
+  return splitTopLevelSemicolons(text).map((part) => ({
+    kind: "simple" as const,
+    line,
+    text: part,
+  }));
+}
+
+function parseInlineInductionBranches(
+  inlineText: string,
+  line: number
+): {
+  zeroBranch: InductionZeroBranch | null;
+  succBranch: InductionSuccBranch | null;
+} {
+  let zeroBranch: InductionZeroBranch | null = null;
+  let succBranch: InductionSuccBranch | null = null;
+
+  const chunks = inlineText
+    .split(/\|/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  for (const chunk of chunks) {
+    const zeroMatch = /^zero\s*=>\s*([\s\S]*)$/.exec(chunk);
+    if (zeroMatch) {
+      zeroBranch = {
+        line,
+        body: zeroMatch[1].trim() ? parseSimpleLine(line, zeroMatch[1].trim()) : [],
+      };
+      continue;
+    }
+    const succMatch =
+      /^succ\s+([A-Za-z_][A-Za-z0-9_']*)(?:\s+([A-Za-z_][A-Za-z0-9_']*))?\s*=>\s*([\s\S]*)$/.exec(
+        chunk
+      );
+    if (succMatch) {
+      succBranch = {
+        line,
+        varName: succMatch[1],
+        ihName: succMatch[2] ?? "ih",
+        body: succMatch[3].trim() ? parseSimpleLine(line, succMatch[3].trim()) : [],
+      };
+      continue;
+    }
+    throw new ParseError(
+      "شاخه‌های induction باید به‌شکل «| zero => ...» و «| succ k ih => ...» باشند.",
+      line
+    );
+  }
+
+  return { zeroBranch, succBranch };
+}
+
+function parseTacticNodes(lines: readonly RawTacticLine[]): TacticNode[] {
+  const nodes: TacticNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const cur = lines[i];
+
+    // 1. `induction n with ...`
+    const indWithMatch =
+      /^induction\s+([A-Za-z_][A-Za-z0-9_']*)\s+with(?:\s+([\s\S]+))?$/.exec(
+        cur.text
+      );
+    if (indWithMatch) {
+      const targetVar = indWithMatch[1];
+      const inlineRest = indWithMatch[2]?.trim() ?? "";
+
+      if (inlineRest) {
+        const { zeroBranch, succBranch } = parseInlineInductionBranches(
+          inlineRest,
+          cur.line
+        );
+        nodes.push({
+          kind: "induction",
+          line: cur.line,
+          targetVar,
+          zeroBranch,
+          succBranch,
+        });
+        i++;
+        continue;
+      }
+
+      let zeroBranch: InductionZeroBranch | null = null;
+      let succBranch: InductionSuccBranch | null = null;
+      i++;
+
+      while (i < lines.length) {
+        const branchLine = lines[i];
+        if (!branchLine.text.startsWith("|")) break;
+
+        const branchIndent = branchLine.indent;
+        const headerText = branchLine.text.slice(1).trim();
+        const zeroMatch = /^zero\s*=>\s*([\s\S]*)$/.exec(headerText);
+        const succMatch =
+          /^succ\s+([A-Za-z_][A-Za-z0-9_']*)(?:\s+([A-Za-z_][A-Za-z0-9_']*))?\s*=>\s*([\s\S]*)$/.exec(
+            headerText
+          );
+
+        if (!zeroMatch && !succMatch) {
+          throw new ParseError(
+            "شاخهٔ induction باید به‌شکل «| zero =>» یا «| succ k ih =>» باشد.",
+            branchLine.line
+          );
+        }
+
+        const inlineBody = (zeroMatch ? zeroMatch[1] : succMatch![3]).trim();
+        i++;
+
+        const subLines: RawTacticLine[] = [];
+        while (i < lines.length) {
+          const next = lines[i];
+          if (next.text.startsWith("|") && next.indent <= branchIndent) break;
+          if (next.indent <= branchIndent) break;
+          subLines.push(next);
+          i++;
+        }
+
+        const body: TacticNode[] = [
+          ...(inlineBody ? parseSimpleLine(branchLine.line, inlineBody) : []),
+          ...parseTacticNodes(subLines),
+        ];
+
+        if (zeroMatch) {
+          zeroBranch = { line: branchLine.line, body };
+        } else if (succMatch) {
+          succBranch = {
+            line: branchLine.line,
+            varName: succMatch[1],
+            ihName: succMatch[2] ?? "ih",
+            body,
+          };
+        }
+      }
+
+      nodes.push({
+        kind: "induction",
+        line: cur.line,
+        targetVar,
+        zeroBranch,
+        succBranch,
+      });
+      continue;
+    }
+
+    // 2. Bare `induction n` (without `with`)
+    const bareIndMatch = /^induction\s+([A-Za-z_][A-Za-z0-9_']*)$/.exec(
+      cur.text
+    );
+    if (bareIndMatch) {
+      nodes.push({
+        kind: "induction",
+        line: cur.line,
+        targetVar: bareIndMatch[1],
+        zeroBranch: null,
+        succBranch: null,
+      });
+      i++;
+      continue;
+    }
+
+    // 3. `have h : T := by ...`
+    const haveByMatch =
+      /^have\s+([A-Za-z_][A-Za-z0-9_']*)\s*:\s*([\s\S]+?)\s*:=\s*by(?:\s+([\s\S]+))?$/.exec(
+        cur.text
+      );
+    if (haveByMatch) {
+      const name = haveByMatch[1];
+      const typeText = haveByMatch[2].trim();
+      const inlineBody = haveByMatch[3]?.trim() ?? "";
+      const haveIndent = cur.indent;
+      i++;
+
+      const subLines: RawTacticLine[] = [];
+      while (i < lines.length && lines[i].indent > haveIndent) {
+        subLines.push(lines[i]);
+        i++;
+      }
+
+      const body: TacticNode[] = [
+        ...(inlineBody ? parseSimpleLine(cur.line, inlineBody) : []),
+        ...parseTacticNodes(subLines),
+      ];
+
+      nodes.push({
+        kind: "have-by",
+        line: cur.line,
+        name,
+        typeText,
+        body,
+      });
+      continue;
+    }
+
+    // 4. Ordinary single-line or semicolon-chained tactics
+    nodes.push(...parseSimpleLine(cur.line, cur.text));
+    i++;
+  }
+
+  return nodes;
 }
 
 export function parseLeanProof(code: string): ParsedProof {
@@ -340,7 +642,10 @@ export function parseLeanProof(code: string): ParsedProof {
   const byMatch = /:=[ \t]*\bby\b/.exec(full);
 
   if (!byMatch || byMatch.index === undefined) {
-    throw new ParseError("ساختار «:= by» برای شروع بلوک تاکتیک‌ها یافت نشد.", 1);
+    throw new ParseError(
+      "ساختار «:= by» برای شروع بلوک تاکتیک‌ها یافت نشد.",
+      1
+    );
   }
 
   const headerPart = full.slice(0, byMatch.index).trim();
@@ -352,15 +657,22 @@ export function parseLeanProof(code: string): ParsedProof {
   const remainder = full.slice(afterByIndex);
   const remainderLines = remainder.split("\n");
 
-  const tactics: TacticLine[] = [];
+  const rawTacticLines: RawTacticLine[] = [];
   remainderLines.forEach((rawLine, idx) => {
-    const cleaned = rawLine.replace(/^\s*·\s*/, "").trim();
-    if (!cleaned) return;
-    const parts = cleaned.split(";").map((p) => p.trim()).filter(Boolean);
-    for (const part of parts) {
-      tactics.push({ line: byLineNumber + idx, text: part });
-    }
+    const expanded = rawLine.replace(/\t/g, "  ");
+    const indentMatch = /^(\s*(?:·\s*)?)(.*)$/.exec(expanded);
+    if (!indentMatch) return;
+    const text = indentMatch[2].trim();
+    if (!text) return;
+    rawTacticLines.push({
+      line: byLineNumber + idx,
+      indent: indentMatch[1].length,
+      text,
+    });
   });
 
-  return { header, tactics };
+  return {
+    header,
+    tactics: parseTacticNodes(rawTacticLines),
+  };
 }

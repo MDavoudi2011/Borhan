@@ -2,47 +2,60 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LessonPlayer } from "@/app/learn/[slug]/_components/lesson-player";
-import {
-  getPlayableLessonSlugs,
-  getPublishedLessonWithNext,
-} from "@/lib/curriculum";
+import { RetryErrorCard } from "@/components/ui/retry-error-card";
+import { getPublishedLessonResult } from "@/lib/curriculum";
 
 type LessonPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
-  const slugs = await getPlayableLessonSlugs();
-  return slugs.length > 0
-    ? slugs.map((slug) => ({ slug }))
-    : [{ slug: "intro-rfl-rw" }];
-}
-
 export async function generateMetadata({
   params,
 }: LessonPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const data = await getPublishedLessonWithNext(slug);
+  const result = await getPublishedLessonResult(slug);
 
-  if (!data) {
+  if (result.status === "error") {
+    return { title: "خطا در بارگذاری درس | برهان" };
+  }
+
+  if (result.status === "not-found") {
     return { title: "درس یافت نشد | برهان" };
   }
 
   return {
-    title: `${data.lesson.title} | برهان`,
-    description: data.lesson.summary,
+    title: `${result.data.lesson.title} | برهان`,
+    description: result.data.lesson.summary,
   };
 }
 
 async function LessonPageContent({ params }: LessonPageProps) {
   const { slug } = await params;
-  const data = await getPublishedLessonWithNext(slug);
+  const result = await getPublishedLessonResult(slug);
 
-  if (!data) {
+  if (result.status === "error") {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-4xl items-center justify-center px-4 py-10 sm:px-6">
+        <RetryErrorCard
+          title="بارگذاری درس ناموفق بود"
+          description="اتصال به سرور با اختلال مواجه شد. دوباره تلاش کنید یا به مسیر یادگیری برگردید."
+          backHref="/learn"
+          backLabel="مسیر یادگیری"
+        />
+      </main>
+    );
+  }
+
+  if (result.status === "not-found") {
     notFound();
   }
 
-  return <LessonPlayer lesson={data.lesson} nextLesson={data.nextLesson} />;
+  return (
+    <LessonPlayer
+      lesson={result.data.lesson}
+      nextLesson={result.data.nextLesson}
+    />
+  );
 }
 
 export default function LessonPage({ params }: LessonPageProps) {
@@ -53,7 +66,7 @@ export default function LessonPage({ params }: LessonPageProps) {
           aria-busy="true"
           className="flex min-h-dvh flex-col bg-background"
         >
-          <div className="h-[68px] border-b border-border bg-card" />
+          <div className="h-[60px] border-b border-border bg-card" />
           <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
             <div className="h-7 w-1/3 animate-pulse rounded-md bg-muted" />
             <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />

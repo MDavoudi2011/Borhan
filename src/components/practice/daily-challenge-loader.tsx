@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CodeWorkspace } from "@/components/practice/code-workspace";
 import { WorkspaceSkeleton } from "@/components/practice/workspace-skeleton";
 import { Button } from "@/components/ui/button";
+import { RetryErrorCard } from "@/components/ui/retry-error-card";
 import { PRACTICE_COPY } from "@/data/practice";
 import {
   parseDailyChallengeRow,
@@ -19,6 +20,7 @@ export function DailyChallengeLoader() {
   const [challenge, setChallenge] = useState<DailyChallengeItem | null>(null);
   const [loading, setLoading] = useState<boolean>(isConfigured);
   const [error, setError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -57,25 +59,39 @@ export function DailyChallengeLoader() {
     return () => {
       active = false;
     };
-  }, [isConfigured]);
+  }, [isConfigured, reloadTick]);
 
   if (loading) {
     return <WorkspaceSkeleton />;
   }
 
-  if (error || !challenge) {
+  if (error) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center px-4">
+        <RetryErrorCard
+          title="بارگذاری چالش روز ناموفق بود"
+          description={PRACTICE_COPY.workspace.errorLoad}
+          backHref="/practice"
+          backLabel={PRACTICE_COPY.workspace.backToPractice}
+          onRetry={() => {
+            setError(false);
+            setLoading(true);
+            setReloadTick((prev) => prev + 1);
+          }}
+        />
+      </main>
+    );
+  }
+
+  if (!challenge) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="text-lg font-bold text-foreground">
-          {error
-            ? PRACTICE_COPY.workspace.errorLoad
-            : PRACTICE_COPY.workspace.dailyNotFoundTitle}
+          {PRACTICE_COPY.workspace.dailyNotFoundTitle}
         </h1>
-        {!error ? (
-          <p className="text-sm text-muted-foreground">
-            {PRACTICE_COPY.workspace.dailyNotFoundDescription}
-          </p>
-        ) : null}
+        <p className="text-sm text-muted-foreground">
+          {PRACTICE_COPY.workspace.dailyNotFoundDescription}
+        </p>
         <Button render={<Link href="/practice" />} nativeButton={false}>
           {PRACTICE_COPY.workspace.backToPractice}
         </Button>
