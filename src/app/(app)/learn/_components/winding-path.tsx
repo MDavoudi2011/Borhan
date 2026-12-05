@@ -165,7 +165,7 @@ export function WindingPath({
             }
             state={selectedEntry.state}
             caretOffsetPx={selectedEntry.offsetX}
-            topPx={selectedEntry.cy + 56}
+            topPx={selectedEntry.cy + 52}
             onClose={onClosePopover}
           />
         ) : null}

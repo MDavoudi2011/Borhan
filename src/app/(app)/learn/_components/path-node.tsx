@@ -39,7 +39,7 @@ export function PathNode({
       {hasBeacon && !isSelected ? (
         <div
           aria-hidden="true"
-          className="animate-float-gentle pointer-events-none absolute -top-[40px] left-1/2 z-20 -translate-x-1/2"
+          className="animate-float-gentle pointer-events-none absolute -top-[42px] left-1/2 z-20 -translate-x-1/2"
         >
           <div className="relative whitespace-nowrap rounded-full border border-unit-surface-border bg-card px-3 py-1 text-[11px] font-bold text-unit-surface-ink shadow-sm">
             {pointerLabel}
@@ -53,21 +53,15 @@ export function PathNode({
 
       <div
         className={cn(
-          "relative flex items-center justify-center",
-          isExam ? "size-[92px]" : "size-[86px]"
+          "relative flex items-center justify-center pb-[7px]",
+          isExam ? "h-[88px] w-[94px]" : "h-[84px] w-[88px]"
         )}
       >
         {hasBeacon ? (
-          <>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-full border-[3px] border-unit-solid/30"
-            />
-            <span
-              aria-hidden="true"
-              className="animate-node-collar pointer-events-none absolute inset-0 rounded-full border-2 border-unit-solid/45"
-            />
-          </>
+          <span
+            aria-hidden="true"
+            className="animate-node-collar pointer-events-none absolute inset-0 rounded-[50%] border-[3.5px] border-unit-solid/45 bg-background"
+          />
         ) : null}
 
         <button
@@ -77,28 +71,56 @@ export function PathNode({
           aria-label={`درس ${toPersianDigits(lesson.order)}: ${lesson.title}`}
           data-node-trigger="true"
           className={cn(
-            "relative z-10 flex items-center justify-center rounded-full transition-[transform,box-shadow,background-color,filter] duration-100 ease-out outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-            isExam ? "size-[72px] sm:size-[76px]" : "size-16 sm:size-[70px]",
-            (state === "current" || state === "jump-ahead") &&
-              "node-3d-solid border border-unit-edge bg-unit-solid text-unit-on-solid hover:bg-unit-hover",
-            state === "completed" &&
-              "node-glossy node-3d-solid border border-unit-edge bg-unit-solid text-unit-on-solid hover:bg-unit-hover",
+            "relative z-10 flex items-center justify-center rounded-[50%] transition-[transform,box-shadow,background-color,filter] duration-100 ease-out outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            isExam ? "h-[64px] w-[76px]" : "h-[60px] w-[70px]",
+            (state === "current" ||
+              state === "jump-ahead" ||
+              state === "completed") &&
+              "node-3d-solid bg-unit-solid text-unit-on-solid",
             state === "available" &&
               "node-3d-available border-2 border-unit-solid bg-card text-unit-solid hover:bg-unit-surface hover:text-unit-surface-ink",
             state === "locked" &&
-              "node-3d-locked border border-border bg-secondary text-muted-foreground/80 hover:bg-muted",
+              "node-3d-locked bg-secondary text-muted-foreground/75 hover:bg-muted",
             state === "coming-soon" &&
               "border-2 border-dashed border-input bg-card text-muted-foreground hover:border-primary/45 active:translate-y-px",
             isSelected && !hasBeacon && "ring-4 ring-ring/25"
           )}
         >
+          {state === "completed" ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-[50%]"
+            >
+              <svg
+                viewBox="0 0 70 60"
+                preserveAspectRatio="none"
+                className="size-full"
+              >
+                <polygon
+                  points="-8,52 38,-6 52,-6 6,52"
+                  fill="white"
+                  fillOpacity="0.22"
+                />
+                <polygon
+                  points="18,66 56,16 64,16 26,66"
+                  fill="white"
+                  fillOpacity="0.16"
+                />
+              </svg>
+            </span>
+          ) : null}
+
           {state === "coming-soon" ? (
-            <Clock aria-hidden="true" strokeWidth={1.75} className="size-5" />
+            <Clock
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="relative z-10 size-5"
+            />
           ) : state === "jump-ahead" ? (
             <FastForward
               aria-hidden="true"
-              strokeWidth={2.1}
-              className="size-6 sm:size-[26px]"
+              strokeWidth={2.2}
+              className="relative z-10 size-6 sm:size-[26px]"
             />
           ) : (
             <LessonTopicIcon
@@ -107,8 +129,9 @@ export function PathNode({
               isCapstone={isUnitCapstone}
               isExam={isExam}
               aria-hidden="true"
-              strokeWidth={state === "current" || isExam ? 2.1 : 1.85}
+              strokeWidth={state === "current" || isExam ? 2.1 : 1.9}
               className={cn(
+                "relative z-10",
                 isExam ? "size-[26px] sm:size-7" : "size-6 sm:size-[26px]",
                 state === "locked" && "opacity-75"
               )}
@@ -118,7 +141,7 @@ export function PathNode({
           {state === "completed" ? (
             <span
               aria-hidden="true"
-              className="absolute -top-1 -end-1 flex size-6 items-center justify-center rounded-full border-2 border-background bg-card text-unit-solid shadow-xs"
+              className="absolute -top-0.5 -end-0.5 z-20 flex size-6 items-center justify-center rounded-full border-2 border-background bg-card text-unit-solid shadow-xs"
             >
               <Check strokeWidth={2.75} className="size-3.5" />
             </span>
@@ -127,7 +150,7 @@ export function PathNode({
           {state === "locked" ? (
             <span
               aria-hidden="true"
-              className="absolute -end-0.5 -bottom-0.5 flex size-5 items-center justify-center rounded-full border-2 border-background bg-secondary text-muted-foreground"
+              className="absolute -end-0.5 -bottom-0.5 z-20 flex size-5 items-center justify-center rounded-full border-2 border-background bg-secondary text-muted-foreground"
             >
               <Lock strokeWidth={2} className="size-3" />
             </span>
