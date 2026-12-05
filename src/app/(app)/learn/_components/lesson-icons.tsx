@@ -16,6 +16,7 @@ import {
   FileCode2,
   GitBranch,
   GitFork,
+  GraduationCap,
   Infinity as InfinityIcon,
   Layers,
   Link2,
@@ -33,20 +34,12 @@ import {
   Wand2,
 } from "lucide-react";
 
-const UNIT_ICON_MAP: Record<number, LucideIcon> = {
-  0: Compass,
-  1: Equal,
-  2: GitBranch,
-  3: Repeat,
-  4: Scale,
-  5: Award,
-};
-
 const LESSON_ICON_MAP: Record<string, LucideIcon> = {
   // Unit 0: Foundations
   "what-is-formal-proof": Compass,
   "types-and-values": Shapes,
   "propositions-as-types": Scale,
+  "unit-0-exam": GraduationCap,
 
   // Unit 1: Equality & Rewriting
   "anatomy-of-proof": FileCode2,
@@ -55,6 +48,7 @@ const LESSON_ICON_MAP: Record<string, LucideIcon> = {
   "rewriting-rw": RefreshCw,
   "reverse-chain-rw": ArrowLeftRight,
   "nat-lemmas": Calculator,
+  "unit-1-exam": GraduationCap,
 
   // Unit 2: Propositional Logic & Deduction
   "implication-intro": CornerDownLeft,
@@ -62,23 +56,27 @@ const LESSON_ICON_MAP: Record<string, LucideIcon> = {
   "forall-quantifier": InfinityIcon,
   "conjunction-and": Layers,
   "disjunction-or-capstone": GitFork,
+  "unit-2-exam": GraduationCap,
 
   // Unit 3: Natural Numbers & Induction
   "nat-structure-succ": Blocks,
   "nat-induction-intro": Repeat,
   "nat-induction-add": Sigma,
   "nat-induction-mul": Asterisk,
+  "unit-3-exam": GraduationCap,
 
   // Unit 4: Negation, Disjunction, Biconditional & Exists
   "negation-and-contradiction": ShieldAlert,
   "disjunction-cases": Split,
   "biconditional-iff": ArrowRightLeft,
   "exists-quantifier": Search,
+  "unit-4-exam": GraduationCap,
 
   // Unit 5: Structured Proofs & Capstone
   "intermediate-have": Milestone,
   "rewrite-at-and-simp": Wand2,
-  "course-capstone": Trophy,
+  "course-capstone": Award,
+  "unit-5-exam": Trophy,
 };
 
 const FALLBACK_LESSON_ICONS: readonly LucideIcon[] = [
@@ -90,32 +88,28 @@ const FALLBACK_LESSON_ICONS: readonly LucideIcon[] = [
   Compass,
 ];
 
-export interface UnitTopicIconProps extends LucideProps {
-  unitOrder: number;
-}
-
-export function UnitTopicIcon({ unitOrder, ...props }: UnitTopicIconProps) {
-  const Icon = UNIT_ICON_MAP[unitOrder] ?? BookOpen;
-  return React.createElement(Icon, props);
-}
-
 export interface LessonTopicIconProps extends LucideProps {
   slug: string;
   order: number;
   isCapstone: boolean;
+  isExam?: boolean;
 }
 
 export function LessonTopicIcon({
   slug,
   order,
   isCapstone,
+  isExam = false,
   ...props
 }: LessonTopicIconProps) {
   const Icon =
     LESSON_ICON_MAP[slug] ??
-    (isCapstone
-      ? Award
-      : FALLBACK_LESSON_ICONS[Math.abs(order) % FALLBACK_LESSON_ICONS.length]);
+    (isExam
+      ? GraduationCap
+      : isCapstone
+        ? Award
+        : FALLBACK_LESSON_ICONS[
+            Math.abs(order) % FALLBACK_LESSON_ICONS.length
+          ]);
   return React.createElement(Icon, props);
 }
-

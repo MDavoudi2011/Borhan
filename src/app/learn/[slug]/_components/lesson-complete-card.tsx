@@ -19,6 +19,7 @@ export interface LessonCompleteCardProps {
   isFirstCompletion: boolean;
   streak: number;
   nextLesson: NextLessonLink | null;
+  jumpTargetSlug?: string | null;
   onRestart: () => void;
 }
 
@@ -29,8 +30,10 @@ export function LessonCompleteCard({
   isFirstCompletion,
   streak,
   nextLesson,
+  jumpTargetSlug = null,
   onRestart,
 }: LessonCompleteCardProps) {
+  const isJumpUnlock = Boolean(jumpTargetSlug);
   const accuracyPercent =
     summary.interactiveSteps > 0
       ? Math.round(
@@ -54,15 +57,25 @@ export function LessonCompleteCard({
 
           <div className="flex flex-col items-center gap-1.5">
             <h1 className="text-xl leading-[1.4] font-bold text-foreground sm:text-2xl">
-              درس با موفقیت کامل شد
+              {isJumpUnlock
+                ? "میان‌بر با موفقیت باز شد"
+                : "درس با موفقیت کامل شد"}
             </h1>
             <p className="text-sm font-medium text-success-foreground">
-              <BidiText text={lessonTitle} />
+              {isJumpUnlock ? (
+                "آزمون تایید شد و فصل جدید برای شما باز شد."
+              ) : (
+                <BidiText text={lessonTitle} />
+              )}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs font-semibold text-success-foreground">
-            {xpEarned > 0 ? (
+            {isJumpUnlock ? (
+              <span className="rounded-full border border-success-border bg-card px-3 py-0.5 text-xs font-semibold text-success-foreground">
+                بازگشایی فصل جدید
+              </span>
+            ) : xpEarned > 0 ? (
               <span className="inline-flex items-center gap-1">
                 <XpAmount
                   amount={xpEarned}
@@ -75,7 +88,7 @@ export function LessonCompleteCard({
               <span>مرور کامل شد</span>
             )}
 
-            {streak > 0 ? (
+            {streak > 0 && !isJumpUnlock ? (
               <span className="inline-flex items-center gap-1.5 text-hint-foreground">
                 <Flame aria-hidden="true" strokeWidth={1.75} className="size-3.5 text-hint" />
                 <span>{toPersianDigits(streak)} روز پیوسته</span>
@@ -121,7 +134,16 @@ export function LessonCompleteCard({
 
         <CardFooter className="flex flex-col gap-3 bg-card sm:flex-row sm:items-center sm:justify-between">
           <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-            {nextLesson ? (
+            {jumpTargetSlug ? (
+              <Button
+                variant="success"
+                render={<Link href={`/learn/${jumpTargetSlug}`} />}
+                nativeButton={false}
+                className="flex-1 px-5 sm:flex-none"
+              >
+                ورود به فصل جدید
+              </Button>
+            ) : nextLesson ? (
               <Button
                 variant="success"
                 render={<Link href={`/learn/${nextLesson.slug}`} />}
@@ -141,18 +163,20 @@ export function LessonCompleteCard({
               </Button>
             )}
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onRestart}
-              className="flex-1 px-4 sm:flex-none"
-            >
-              <RotateCcw strokeWidth={1.75} data-icon="inline-start" />
-              <span>مرور درس</span>
-            </Button>
+            {!isJumpUnlock ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onRestart}
+                className="flex-1 px-4 sm:flex-none"
+              >
+                <RotateCcw strokeWidth={1.75} data-icon="inline-start" />
+                <span>مرور درس</span>
+              </Button>
+            ) : null}
           </div>
 
-          {nextLesson ? (
+          {nextLesson || jumpTargetSlug ? (
             <Button
               variant="ghost"
               render={<Link href="/learn" />}

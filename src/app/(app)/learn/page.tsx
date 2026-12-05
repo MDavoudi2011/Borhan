@@ -37,6 +37,7 @@ export default async function LearnRoadmapPage() {
       title: lesson.title,
       shortTitle: lesson.shortTitle,
       summary: lesson.summary,
+      isExam: lesson.isExam,
       comingSoon: lesson.comingSoon || undefined,
     })),
   }));

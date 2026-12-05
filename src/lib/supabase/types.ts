@@ -63,6 +63,7 @@ export interface Database {
           summary: string;
           xp_reward: number;
           steps: unknown;
+          lesson_kind: "lesson" | "exam";
           coming_soon: boolean;
           is_published: boolean;
           created_at: string;
@@ -77,6 +78,7 @@ export interface Database {
           summary: string;
           xp_reward?: number;
           steps?: unknown;
+          lesson_kind?: "lesson" | "exam";
           coming_soon?: boolean;
           is_published?: boolean;
           created_at?: string;
@@ -91,6 +93,7 @@ export interface Database {
           summary?: string;
           xp_reward?: number;
           steps?: unknown;
+          lesson_kind?: "lesson" | "exam";
           coming_soon?: boolean;
           is_published?: boolean;
           created_at?: string;
@@ -328,6 +331,12 @@ export interface Database {
           p_placement_lesson_slug?: string | null;
         };
         Returns: undefined;
+      };
+      unlock_via_unit_exam: {
+        Args: {
+          p_target_lesson_slug: string;
+        };
+        Returns: string;
       };
     };
     Enums: Record<string, never>;

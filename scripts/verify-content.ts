@@ -19,6 +19,10 @@ const CURRICULUM_FILES = [
     process.cwd(),
     "supabase/migrations/20261204190000_curriculum_units_3_4_5.sql"
   ),
+  path.resolve(
+    process.cwd(),
+    "supabase/migrations/20261205080000_unit_exams_and_jump_rpc.sql"
+  ),
 ];
 
 const EXERCISE_FILES = [
@@ -58,7 +62,7 @@ interface ExtractedExercise {
 
 function extractLessonsFromSql(sql: string): ExtractedLesson[] {
   const regex =
-    /\(\s*\(select id from public\.units where slug = '([^']+)'\),\s*'([^']+)',\s*\d+,\s*'([^']+)',\s*'[^']+',\s*'[^']+',\s*\d+,\s*\$json\$([\s\S]*?)\$json\$::jsonb,\s*(true|false),\s*true\s*\)/g;
+    /\(\s*\(select id from public\.units where slug = '([^']+)'\),\s*'([^']+)',\s*\d+,\s*'([^']+)',\s*'[^']+',\s*'[^']+',\s*\d+,\s*\$json\$([\s\S]*?)\$json\$::jsonb,\s*(true|false),\s*true(?:\s*,\s*'(?:lesson|exam)')?\s*\)/g;
 
   const out: ExtractedLesson[] = [];
   for (const match of sql.matchAll(regex)) {
@@ -113,9 +117,9 @@ function verifyCurriculum(errors: string[]): void {
   const playable = allLessons.filter((l) => !l.comingSoon);
   const retiredPlaceholders = allLessons.filter((l) => l.comingSoon);
 
-  if (playable.length !== 25) {
+  if (playable.length !== 31) {
     errors.push(
-      `Expected 25 playable lessons across Units 0-5 (3+6+5+4+4+3), found ${playable.length}.`
+      `Expected 31 playable lessons across Units 0-5 (25 lessons + 6 unit exams), found ${playable.length}.`
     );
   }
 
@@ -395,7 +399,7 @@ function main(): void {
   }
 
   console.log(
-    "\nALL 25 LIVE LESSONS (UNITS 0-5), 8 ALPHA-RENAMING CHECKS & ALL 60 PRACTICE EXERCISES PASSED 100%!"
+    "\nALL 31 LIVE LESSONS (UNITS 0-5 + EXAMS), 8 ALPHA-RENAMING CHECKS & ALL 60 PRACTICE EXERCISES PASSED 100%!"
   );
 }
 

@@ -18,6 +18,7 @@ export interface CurriculumLessonSummary {
   readonly shortTitle: string;
   readonly summary: string;
   readonly xpReward: number;
+  readonly isExam: boolean;
   readonly comingSoon: boolean;
 }
 
@@ -66,6 +67,7 @@ const LessonSummaryRowSchema = z.object({
   short_title: z.string().nullable().optional(),
   summary: z.string(),
   xp_reward: z.number().int().nonnegative(),
+  lesson_kind: z.enum(["lesson", "exam"]).optional(),
   coming_soon: z.boolean(),
 });
 
@@ -130,7 +132,7 @@ async function fetchPublishedCurriculumCached(): Promise<CurriculumOverview> {
     supabase
       .from("lessons")
       .select(
-        "id, unit_id, slug, order_index, title, short_title, summary, xp_reward, coming_soon"
+        "id, unit_id, slug, order_index, title, short_title, summary, xp_reward, lesson_kind, coming_soon"
       )
       .eq("is_published", true)
       .order("order_index", { ascending: true }),
@@ -163,6 +165,7 @@ async function fetchPublishedCurriculumCached(): Promise<CurriculumOverview> {
       shortTitle: row.short_title?.trim() || row.title,
       summary: row.summary,
       xpReward: row.xp_reward,
+      isExam: row.lesson_kind === "exam",
       comingSoon: row.coming_soon,
     });
     lessonsByUnit.set(row.unit_id, list);
@@ -243,7 +246,7 @@ async function fetchPublishedLessonCached(
   const lessonRes = await supabase
     .from("lessons")
     .select(
-      "id, unit_id, slug, order_index, title, short_title, summary, xp_reward, steps, coming_soon"
+      "id, unit_id, slug, order_index, title, short_title, summary, xp_reward, lesson_kind, steps, coming_soon"
     )
     .eq("slug", slug)
     .eq("is_published", true)
@@ -301,6 +304,7 @@ async function fetchPublishedLessonCached(
     summary: row.summary,
     order: row.order_index,
     xpReward: row.xp_reward,
+    isExam: row.lesson_kind === "exam",
     steps: validSteps,
   };
 

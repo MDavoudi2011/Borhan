@@ -112,6 +112,7 @@ export const LessonSchema = z.object({
   summary: z.string().min(1),
   order: z.number().int().positive(),
   xpReward: z.number().int().positive().default(25),
+  isExam: z.boolean().optional(),
   steps: z.array(LessonStepSchema).min(1),
 });
 

@@ -9,11 +9,14 @@ import {
   DEFAULT_PROGRESS,
   getActiveLessonSlug,
   getEffectiveStreak,
+  GUEST_PLACEMENT_STORAGE_KEY,
   hasProgressData,
   isLessonCompletedInProgress,
   isLessonUnlockedInProgress,
   PROGRESS_STORAGE_KEY,
+  readGuestPlacementFromStorage,
   readProgressFromStorage,
+  writeGuestPlacementToStorage,
   writeProgressToStorage,
   type CompleteLessonResult,
   type ProgressData,
@@ -28,11 +31,13 @@ import { createClient } from "@/lib/supabase/client";
 interface ProgressStoreState {
   readonly data: ProgressData;
   readonly syncedUserId: string | null;
+  readonly guestPlacementSlug: string | null;
 }
 
 const SERVER_STORE_SNAPSHOT: ProgressStoreState = {
   data: DEFAULT_PROGRESS,
   syncedUserId: null,
+  guestPlacementSlug: null,
 };
 
 const listeners = new Set<() => void>();
@@ -55,6 +60,7 @@ function getClientSnapshot(): ProgressStoreState {
     storeSnapshot = {
       data: readProgressFromStorage(),
       syncedUserId: null,
+      guestPlacementSlug: readGuestPlacementFromStorage(),
     };
   }
   return storeSnapshot;
@@ -68,11 +74,20 @@ function subscribe(callback: () => void): () => void {
   listeners.add(callback);
 
   function handleStorage(event: StorageEvent): void {
-    if (getClientSnapshot().syncedUserId !== null) return;
+    const current = getClientSnapshot();
+    if (event.key === GUEST_PLACEMENT_STORAGE_KEY) {
+      setProgressStore({
+        ...current,
+        guestPlacementSlug: readGuestPlacementFromStorage(),
+      });
+      return;
+    }
+    if (current.syncedUserId !== null) return;
     if (event.key === null || event.key === PROGRESS_STORAGE_KEY) {
       setProgressStore({
         data: readProgressFromStorage(),
         syncedUserId: null,
+        guestPlacementSlug: readGuestPlacementFromStorage(),
       });
     }
   }
@@ -103,6 +118,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     verified: authVerified,
     profileLoaded,
     placementLessonSlug,
+    setPlacementLessonSlugLocal,
   } = useAuth();
 
   const clientMounted = useSyncExternalStore(
@@ -126,6 +142,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
         setProgressStore({
           data: readProgressFromStorage(),
           syncedUserId: null,
+          guestPlacementSlug: readGuestPlacementFromStorage(),
         });
       }
       return;
@@ -147,7 +164,11 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
       .then((merged) => {
         if (inFlightSyncUserId !== userId) return;
         inFlightSyncUserId = null;
-        setProgressStore({ data: merged, syncedUserId: userId });
+        setProgressStore({
+          data: merged,
+          syncedUserId: userId,
+          guestPlacementSlug: readGuestPlacementFromStorage(),
+        });
         if (hasProgressData(guestProgress)) {
           clearProgressFromStorage();
         }
@@ -156,7 +177,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
         if (inFlightSyncUserId === userId) {
           inFlightSyncUserId = null;
           setProgressStore({
-            data: getClientSnapshot().data,
+            ...getClientSnapshot(),
             syncedUserId: userId,
           });
         }
@@ -167,7 +188,11 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     if (!user) return;
     try {
       const remote = await fetchRemoteProgress(createClient(), user.id);
-      setProgressStore({ data: remote, syncedUserId: user.id });
+      setProgressStore({
+        ...getClientSnapshot(),
+        data: remote,
+        syncedUserId: user.id,
+      });
     } catch {
       // Keep current cached snapshot if network fails.
     }
@@ -175,7 +200,8 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
 
   const completeLesson = useCallback(
     (slug: string, xpReward: number = DEFAULT_LESSON_XP): CompleteLessonResult => {
-      const current = getClientSnapshot().data;
+      const currentSnapshot = getClientSnapshot();
+      const current = currentSnapshot.data;
 
       if (user) {
         const isFirstCompletion = !isLessonCompletedInProgress(current, slug);
@@ -188,7 +214,11 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
           ...optimisticResult.next,
           xp: isFirstCompletion ? current.xp + xpReward : current.xp,
         };
-        setProgressStore({ data: alignedNext, syncedUserId: user.id });
+        setProgressStore({
+          ...currentSnapshot,
+          data: alignedNext,
+          syncedUserId: user.id,
+        });
 
         const supabase = createClient();
         void persistLessonCompletionViaRpc(supabase, slug)
@@ -203,14 +233,62 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
       }
 
       const result = applyLessonCompletion(current, slug, xpReward);
-      setProgressStore({ data: result.next, syncedUserId: null });
+      setProgressStore({
+        ...currentSnapshot,
+        data: result.next,
+        syncedUserId: null,
+      });
       writeProgressToStorage(result.next);
       return result;
     },
     [user, refreshRemoteProgress]
   );
 
+  const unlockViaUnitExam = useCallback(
+    async (targetSlug: string): Promise<boolean> => {
+      const normalized = targetSlug.trim();
+      if (!normalized) return false;
+
+      if (user) {
+        const supabase = createClient();
+        const { data, error } = await supabase.rpc("unlock_via_unit_exam", {
+          p_target_lesson_slug: normalized,
+        });
+        if (error) {
+          console.error("[useProgress] unlock_via_unit_exam failed:", error);
+          return false;
+        }
+        setPlacementLessonSlugLocal(data || normalized);
+        return true;
+      }
+
+      const currentSnapshot = getClientSnapshot();
+      const prevIdx =
+        currentSnapshot.guestPlacementSlug && orderedPlayableSlugs
+          ? orderedPlayableSlugs.indexOf(currentSnapshot.guestPlacementSlug)
+          : -1;
+      const nextIdx = orderedPlayableSlugs
+        ? orderedPlayableSlugs.indexOf(normalized)
+        : -1;
+      const chosen =
+        prevIdx !== -1 && (nextIdx === -1 || prevIdx >= nextIdx)
+          ? currentSnapshot.guestPlacementSlug
+          : normalized;
+
+      writeGuestPlacementToStorage(chosen);
+      setProgressStore({
+        ...currentSnapshot,
+        guestPlacementSlug: chosen,
+      });
+      return true;
+    },
+    [user, orderedPlayableSlugs, setPlacementLessonSlugLocal]
+  );
+
   const progress = store.data;
+  const effectivePlacementSlug = user
+    ? placementLessonSlug
+    : store.guestPlacementSlug;
 
   const isLessonCompleted = useCallback(
     (slug: string): boolean => isLessonCompletedInProgress(progress, slug),
@@ -223,19 +301,22 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
         progress,
         slug,
         orderedPlayableSlugs ?? [],
-        placementLessonSlug
+        effectivePlacementSlug
       ),
-    [progress, orderedPlayableSlugs, placementLessonSlug]
+    [progress, orderedPlayableSlugs, effectivePlacementSlug]
   );
 
   const resetProgress = useCallback((): void => {
+    const currentSnapshot = getClientSnapshot();
+    if (!user) {
+      writeProgressToStorage(DEFAULT_PROGRESS);
+      writeGuestPlacementToStorage(null);
+    }
     setProgressStore({
       data: DEFAULT_PROGRESS,
       syncedUserId: user ? user.id : null,
+      guestPlacementSlug: user ? currentSnapshot.guestPlacementSlug : null,
     });
-    if (!user) {
-      writeProgressToStorage(DEFAULT_PROGRESS);
-    }
   }, [user]);
 
   const effectiveStreak = getEffectiveStreak(progress);
@@ -247,7 +328,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
   const activeLessonSlug = getActiveLessonSlug(
     progress,
     orderedPlayableSlugs ?? [],
-    placementLessonSlug
+    effectivePlacementSlug
   );
   const isHydrated =
     clientMounted &&
@@ -260,9 +341,10 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     effectiveStreak,
     completedCount,
     activeLessonSlug,
-    placementLessonSlug,
+    placementLessonSlug: effectivePlacementSlug,
     isHydrated,
     completeLesson,
+    unlockViaUnitExam,
     isLessonCompleted,
     isLessonUnlocked,
     resetProgress,

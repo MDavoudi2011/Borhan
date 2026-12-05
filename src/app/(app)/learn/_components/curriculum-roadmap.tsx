@@ -136,11 +136,19 @@ export function CurriculumRoadmap({
     };
   }, [selectedNodeId]);
 
-  function resolveLessonState(lesson: RoadmapLessonItem): LessonNodeState {
+  function resolveLessonState(
+    lesson: RoadmapLessonItem,
+    unitIndex: number,
+    lessonIndex: number,
+    prevUnitExamSlug: string | null
+  ): LessonNodeState {
     if (lesson.comingSoon) return "coming-soon";
     if (isLessonCompleted(lesson.slug)) return "completed";
     if (activeLessonSlug && lesson.slug === activeLessonSlug) return "current";
     if (isLessonUnlocked(lesson.slug)) return "available";
+    if (unitIndex > 0 && lessonIndex === 0 && prevUnitExamSlug) {
+      return "jump-ahead";
+    }
     return "locked";
   }
 
@@ -209,6 +217,14 @@ export function CurriculumRoadmap({
             furthestUnlockedInUnit ??
             (allCompletedInUnit ? playableInUnit[0] : undefined);
 
+          const prevUnit = index > 0 ? units[index - 1] : null;
+          const prevUnitExamSlug =
+            prevUnit && !prevUnit.comingSoon
+              ? (prevUnit.lessons.find((l) => !l.comingSoon && l.isExam)?.slug ??
+                  prevUnit.lessons.filter((l) => !l.comingSoon).at(-1)?.slug ??
+                  null)
+              : null;
+
           return (
             <section
               key={unit.id}
@@ -233,11 +249,15 @@ export function CurriculumRoadmap({
 
               <WindingPath
                 unitIndex={index}
+                unitOrder={unit.order}
                 lessons={unit.lessons}
                 comingSoon={unit.comingSoon}
                 selectedLessonId={selectedNodeId}
                 hasCompletedAny={completedCount > 0}
-                getLessonState={resolveLessonState}
+                prevUnitExamSlug={prevUnitExamSlug}
+                getLessonState={(lesson, lessonIndex) =>
+                  resolveLessonState(lesson, index, lessonIndex, prevUnitExamSlug)
+                }
                 onSelectLesson={handleSelectNode}
                 onClosePopover={() => setSelectedNodeId(null)}
                 activeNodeRef={activeInUnit ? setActiveNodeRef : undefined}

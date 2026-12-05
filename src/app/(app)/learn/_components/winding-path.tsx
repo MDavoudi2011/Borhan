@@ -8,18 +8,23 @@ import type {
 
 const CANVAS_WIDTH = 336;
 const CENTER_X = CANVAS_WIDTH / 2;
-const TOP_PAD = 88;
-const ROW_STEP = 148;
-const BOTTOM_PAD = 76;
+const TOP_PAD = 96;
+const ROW_STEP = 172;
+const BOTTOM_PAD = 84;
 const S_CURVE_OFFSETS = [0, -54, -28, 30, 56, 16] as const;
 
 export interface WindingPathProps {
   unitIndex: number;
+  unitOrder: number;
   lessons: readonly RoadmapLessonItem[];
   comingSoon: boolean;
   selectedLessonId: string | null;
   hasCompletedAny: boolean;
-  getLessonState: (lesson: RoadmapLessonItem) => LessonNodeState;
+  prevUnitExamSlug: string | null;
+  getLessonState: (
+    lesson: RoadmapLessonItem,
+    lessonIndex: number
+  ) => LessonNodeState;
   onSelectLesson: (lessonId: string) => void;
   onClosePopover: () => void;
   activeNodeRef?: React.RefCallback<HTMLDivElement>;
@@ -48,10 +53,12 @@ function resolveSegmentTone(
 
 export function WindingPath({
   unitIndex,
+  unitOrder,
   lessons,
   comingSoon,
   selectedLessonId,
   hasCompletedAny,
+  prevUnitExamSlug,
   getLessonState,
   onSelectLesson,
   onClosePopover,
@@ -64,8 +71,8 @@ export function WindingPath({
       S_CURVE_OFFSETS[index % S_CURVE_OFFSETS.length] * mirror;
     const cx = CENTER_X + offsetX;
     const cy = TOP_PAD + index * ROW_STEP;
-    const state = getLessonState(lesson);
-    return { lesson, offsetX, cx, cy, state };
+    const state = getLessonState(lesson, index);
+    return { lesson, offsetX, cx, cy, state, index };
   });
 
   const canvasHeight =
@@ -131,7 +138,7 @@ export function WindingPath({
           })}
         </svg>
 
-        {positions.map(({ lesson, cx, cy, state }, index) => (
+        {positions.map(({ lesson, cx, cy, state, index }) => (
           <div
             key={lesson.id}
             ref={state === "current" ? activeNodeRef : undefined}
@@ -152,9 +159,13 @@ export function WindingPath({
         {selectedEntry ? (
           <NodeDetailPopover
             lesson={selectedEntry.lesson}
+            unitOrder={unitOrder}
+            jumpExamSlug={
+              selectedEntry.state === "jump-ahead" ? prevUnitExamSlug : null
+            }
             state={selectedEntry.state}
             caretOffsetPx={selectedEntry.offsetX}
-            topPx={selectedEntry.cy + 54}
+            topPx={selectedEntry.cy + 56}
             onClose={onClosePopover}
           />
         ) : null}

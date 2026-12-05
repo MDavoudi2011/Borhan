@@ -45,6 +45,7 @@ export interface AuthContextValue {
   readonly signOut: () => Promise<void>;
   readonly setDisplayNameLocal: (name: string | null) => void;
   readonly setAvatarUrlLocal: (url: string | null, markRemoved?: boolean) => void;
+  readonly setPlacementLessonSlugLocal: (slug: string | null) => void;
   readonly markOnboardingCompletedLocal: (data: OnboardingLocalUpdate) => void;
   readonly refreshUser: () => Promise<void>;
 }
@@ -62,6 +63,7 @@ const AuthContext = createContext<AuthContextValue>({
   signOut: async () => {},
   setDisplayNameLocal: () => {},
   setAvatarUrlLocal: () => {},
+  setPlacementLessonSlugLocal: () => {},
   markOnboardingCompletedLocal: () => {},
   refreshUser: async () => {},
 });
@@ -363,6 +365,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user, displayName, onboardingCompleted, skillLevel, placementLessonSlug]
   );
 
+  const setPlacementLessonSlugLocal = useCallback(
+    (slug: string | null) => {
+      setPlacementLessonSlug(slug);
+      if (user) {
+        const cached = readProfileCache(user.id);
+        writeProfileCache({
+          userId: user.id,
+          displayName: cached?.displayName ?? displayName,
+          avatarUrl: cached?.avatarUrl ?? avatarUrl,
+          onboardingCompleted: cached?.onboardingCompleted ?? onboardingCompleted,
+          skillLevel: cached?.skillLevel ?? skillLevel,
+          placementLessonSlug: slug,
+        });
+      }
+    },
+    [user, displayName, avatarUrl, onboardingCompleted, skillLevel]
+  );
+
   const markOnboardingCompletedLocal = useCallback(
     (data: OnboardingLocalUpdate) => {
       setDisplayName(data.displayName);
@@ -403,6 +423,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut,
       setDisplayNameLocal,
       setAvatarUrlLocal,
+      setPlacementLessonSlugLocal,
       markOnboardingCompletedLocal,
       refreshUser: hydrateVerifiedUser,
     }),
@@ -419,6 +440,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut,
       setDisplayNameLocal,
       setAvatarUrlLocal,
+      setPlacementLessonSlugLocal,
       markOnboardingCompletedLocal,
       hydrateVerifiedUser,
     ]

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const PROGRESS_STORAGE_KEY = "borhan_progress_v1";
+export const GUEST_PLACEMENT_STORAGE_KEY = "borhan_guest_placement_v1";
 export const DEFAULT_LESSON_XP = 25;
 export const LESSON_REVIEW_XP = 5;
 
@@ -84,6 +85,31 @@ export function clearProgressFromStorage(): void {
     window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
   } catch {
     // Ignore storage errors safely.
+  }
+}
+
+export function readGuestPlacementFromStorage(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage
+      .getItem(GUEST_PLACEMENT_STORAGE_KEY)
+      ?.trim();
+    return raw ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeGuestPlacementToStorage(slug: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (slug) {
+      window.localStorage.setItem(GUEST_PLACEMENT_STORAGE_KEY, slug);
+    } else {
+      window.localStorage.removeItem(GUEST_PLACEMENT_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota or private-mode errors safely.
   }
 }
 

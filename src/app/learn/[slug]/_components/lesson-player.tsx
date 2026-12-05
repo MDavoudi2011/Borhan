@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   LessonCompleteCard,
   type NextLessonLink,
@@ -19,36 +20,61 @@ interface CompletionReward {
   readonly isFirstCompletion: boolean;
 }
 
+const VALID_SLUG_RE = /^[a-z0-9-]+$/;
+
 export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
-  const { completeLesson, effectiveStreak } = useProgress();
+  const searchParams = useSearchParams();
+  const rawJumpTo = searchParams.get("jumpTo")?.trim() ?? "";
+  const jumpToSlug = VALID_SLUG_RE.test(rawJumpTo) ? rawJumpTo : null;
+
+  const isJumpMode =
+    Boolean(jumpToSlug) && lesson.steps.some((step) => step.type !== "concept");
+
+  const effectiveLesson = useMemo<Lesson>(() => {
+    if (!isJumpMode) return lesson;
+    return {
+      ...lesson,
+      title: `آزمون میان‌بر • ${lesson.title}`,
+      steps: lesson.steps.filter((step) => step.type !== "concept"),
+    };
+  }, [lesson, isJumpMode]);
+
+  const { completeLesson, unlockViaUnitExam, effectiveStreak } = useProgress();
   const [reward, setReward] = useState<CompletionReward>({
     xpEarned: lesson.xpReward,
     isFirstCompletion: true,
   });
 
   const handleComplete = useCallback(() => {
+    if (isJumpMode && jumpToSlug) {
+      setReward({ xpEarned: 0, isFirstCompletion: false });
+      void unlockViaUnitExam(jumpToSlug);
+      return;
+    }
+
     const result = completeLesson(lesson.slug, lesson.xpReward);
     setReward({
       xpEarned: result.xpEarned,
       isFirstCompletion: result.isFirstCompletion,
     });
-  }, [completeLesson, lesson.slug, lesson.xpReward]);
+  }, [isJumpMode, jumpToSlug, unlockViaUnitExam, completeLesson, lesson.slug, lesson.xpReward]);
 
   return (
     <ProofPlayer
-      lesson={lesson}
+      lesson={effectiveLesson}
       closeHref="/learn"
       closeAriaLabel="خروج و بازگشت به مسیر یادگیری"
-      finishLabel="پایان درس"
+      finishLabel={isJumpMode ? "تایید و بازگشایی فصل" : "پایان درس"}
       onComplete={handleComplete}
       renderCompleted={({ summary, onRestart }) => (
         <LessonCompleteCard
-          lessonTitle={lesson.title}
+          lessonTitle={effectiveLesson.title}
           summary={summary}
           xpEarned={reward.xpEarned}
           isFirstCompletion={reward.isFirstCompletion}
           streak={effectiveStreak}
           nextLesson={nextLesson}
+          jumpTargetSlug={isJumpMode ? jumpToSlug : null}
           onRestart={onRestart}
         />
       )}

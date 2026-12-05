@@ -2,6 +2,7 @@ export type LessonNodeState =
   | "completed"
   | "current"
   | "available"
+  | "jump-ahead"
   | "locked"
   | "coming-soon";
 
@@ -12,6 +13,7 @@ export interface RoadmapLessonItem {
   readonly title: string;
   readonly shortTitle: string;
   readonly summary: string;
+  readonly isExam?: boolean;
   readonly comingSoon?: boolean;
 }
 
