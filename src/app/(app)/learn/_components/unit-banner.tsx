@@ -37,10 +37,10 @@ export function UnitBanner({
       <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-border bg-card/75 px-4 py-4 sm:px-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-xs font-extrabold text-muted-foreground">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-extrabold text-muted-foreground">
               {toPersianDigits(unit.order)}
             </span>
-            <h2 className="min-w-0 text-base leading-snug font-bold text-foreground sm:text-lg">
+            <h2 className="min-w-0 text-lg leading-snug font-bold text-foreground sm:text-xl">
               <BidiText text={unit.title} />
             </h2>
           </div>
@@ -51,7 +51,7 @@ export function UnitBanner({
           </span>
         </div>
 
-        <p className="text-xs leading-[1.75] text-muted-foreground sm:text-sm">
+        <p className="text-xs leading-[1.75] [text-wrap:balance] text-muted-foreground sm:text-sm">
           <BidiText text={unit.summary} />
         </p>
       </div>
@@ -80,12 +80,12 @@ export function UnitBanner({
         isLocked && "border-border/85 bg-card/92 text-foreground"
       )}
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold",
+                "flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold",
                 isOpen
                   ? "bg-unit-on-solid/18 text-unit-on-solid"
                   : "bg-secondary text-muted-foreground"
@@ -96,7 +96,7 @@ export function UnitBanner({
 
             <h2
               className={cn(
-                "min-w-0 text-base leading-snug font-bold sm:text-lg",
+                "min-w-0 text-lg leading-snug font-bold sm:text-xl",
                 isLocked && "text-foreground/85"
               )}
             >
@@ -132,10 +132,10 @@ export function UnitBanner({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <p
             className={cn(
-              "text-xs leading-[1.75] sm:text-sm",
+              "text-xs leading-[1.75] [text-wrap:balance] sm:text-sm",
               isOpen ? "text-unit-on-solid/90" : "text-muted-foreground"
             )}
           >
@@ -162,7 +162,7 @@ export function UnitBanner({
           aria-valuemax={100}
           aria-valuenow={percent}
           className={cn(
-            "h-1.5 w-full overflow-hidden rounded-full",
+            "mt-1 h-1.5 w-full overflow-hidden rounded-full",
             isOpen ? "bg-unit-on-solid/25" : "bg-secondary"
           )}
         >
