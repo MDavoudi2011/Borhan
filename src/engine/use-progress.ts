@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import {
   applyLessonCompletion,
@@ -25,9 +25,18 @@ import {
 } from "@/engine/progress-sync";
 import { createClient } from "@/lib/supabase/client";
 
+interface ProgressStoreState {
+  readonly data: ProgressData;
+  readonly syncedUserId: string | null;
+}
+
+const SERVER_STORE_SNAPSHOT: ProgressStoreState = {
+  data: DEFAULT_PROGRESS,
+  syncedUserId: null,
+};
+
 const listeners = new Set<() => void>();
-let cachedSnapshot: ProgressData | null = null;
-let syncedUserId: string | null = null;
+let storeSnapshot: ProgressStoreState | null = null;
 let inFlightSyncUserId: string | null = null;
 
 function emitChange(): void {
@@ -36,30 +45,35 @@ function emitChange(): void {
   }
 }
 
-function setProgressSnapshot(next: ProgressData): void {
-  cachedSnapshot = next;
+function setProgressStore(next: ProgressStoreState): void {
+  storeSnapshot = next;
   emitChange();
 }
 
-function getClientSnapshot(): ProgressData {
-  if (cachedSnapshot === null) {
-    cachedSnapshot = readProgressFromStorage();
+function getClientSnapshot(): ProgressStoreState {
+  if (storeSnapshot === null) {
+    storeSnapshot = {
+      data: readProgressFromStorage(),
+      syncedUserId: null,
+    };
   }
-  return cachedSnapshot;
+  return storeSnapshot;
 }
 
-function getServerSnapshot(): ProgressData {
-  return DEFAULT_PROGRESS;
+function getServerSnapshot(): ProgressStoreState {
+  return SERVER_STORE_SNAPSHOT;
 }
 
 function subscribe(callback: () => void): () => void {
   listeners.add(callback);
 
   function handleStorage(event: StorageEvent): void {
-    if (syncedUserId !== null) return;
+    if (getClientSnapshot().syncedUserId !== null) return;
     if (event.key === null || event.key === PROGRESS_STORAGE_KEY) {
-      cachedSnapshot = readProgressFromStorage();
-      callback();
+      setProgressStore({
+        data: readProgressFromStorage(),
+        syncedUserId: null,
+      });
     }
   }
 
@@ -70,35 +84,57 @@ function subscribe(callback: () => void): () => void {
   };
 }
 
+function subscribeNoop(): () => void {
+  return () => {};
+}
+
+function getClientMounted(): boolean {
+  return true;
+}
+
+function getServerMounted(): boolean {
+  return false;
+}
+
 export function useProgress(orderedPlayableSlugs?: readonly string[]) {
   const {
     user,
     loading: authLoading,
+    verified: authVerified,
     profileLoaded,
     placementLessonSlug,
   } = useAuth();
-  const progress = useSyncExternalStore(
+
+  const clientMounted = useSyncExternalStore(
+    subscribeNoop,
+    getClientMounted,
+    getServerMounted
+  );
+
+  const store = useSyncExternalStore(
     subscribe,
     getClientSnapshot,
     getServerSnapshot
-  );
-  const [syncedForUserId, setSyncedForUserId] = useState<string | null>(
-    () => syncedUserId
   );
 
   useEffect(() => {
     if (authLoading) return;
 
     if (!user) {
-      if (syncedUserId !== null) {
-        syncedUserId = null;
+      if (storeSnapshot && storeSnapshot.syncedUserId !== null) {
         inFlightSyncUserId = null;
-        setProgressSnapshot(readProgressFromStorage());
+        setProgressStore({
+          data: readProgressFromStorage(),
+          syncedUserId: null,
+        });
       }
       return;
     }
 
-    if (syncedUserId === user.id || inFlightSyncUserId === user.id) {
+    if (
+      storeSnapshot?.syncedUserId === user.id ||
+      inFlightSyncUserId === user.id
+    ) {
       return;
     }
 
@@ -110,10 +146,8 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     void syncProgressOnLogin(supabase, userId, guestProgress)
       .then((merged) => {
         if (inFlightSyncUserId !== userId) return;
-        syncedUserId = userId;
         inFlightSyncUserId = null;
-        setSyncedForUserId(userId);
-        setProgressSnapshot(merged);
+        setProgressStore({ data: merged, syncedUserId: userId });
         if (hasProgressData(guestProgress)) {
           clearProgressFromStorage();
         }
@@ -121,7 +155,10 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
       .catch(() => {
         if (inFlightSyncUserId === userId) {
           inFlightSyncUserId = null;
-          setSyncedForUserId(userId);
+          setProgressStore({
+            data: getClientSnapshot().data,
+            syncedUserId: userId,
+          });
         }
       });
   }, [user, authLoading]);
@@ -130,9 +167,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     if (!user) return;
     try {
       const remote = await fetchRemoteProgress(createClient(), user.id);
-      syncedUserId = user.id;
-      setSyncedForUserId(user.id);
-      setProgressSnapshot(remote);
+      setProgressStore({ data: remote, syncedUserId: user.id });
     } catch {
       // Keep current cached snapshot if network fails.
     }
@@ -140,7 +175,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
 
   const completeLesson = useCallback(
     (slug: string, xpReward: number = DEFAULT_LESSON_XP): CompleteLessonResult => {
-      const current = getClientSnapshot();
+      const current = getClientSnapshot().data;
 
       if (user) {
         const isFirstCompletion = !isLessonCompletedInProgress(current, slug);
@@ -153,7 +188,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
           ...optimisticResult.next,
           xp: isFirstCompletion ? current.xp + xpReward : current.xp,
         };
-        setProgressSnapshot(alignedNext);
+        setProgressStore({ data: alignedNext, syncedUserId: user.id });
 
         const supabase = createClient();
         void persistLessonCompletionViaRpc(supabase, slug)
@@ -168,12 +203,14 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
       }
 
       const result = applyLessonCompletion(current, slug, xpReward);
-      setProgressSnapshot(result.next);
+      setProgressStore({ data: result.next, syncedUserId: null });
       writeProgressToStorage(result.next);
       return result;
     },
     [user, refreshRemoteProgress]
   );
+
+  const progress = store.data;
 
   const isLessonCompleted = useCallback(
     (slug: string): boolean => isLessonCompletedInProgress(progress, slug),
@@ -192,7 +229,10 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
   );
 
   const resetProgress = useCallback((): void => {
-    setProgressSnapshot(DEFAULT_PROGRESS);
+    setProgressStore({
+      data: DEFAULT_PROGRESS,
+      syncedUserId: user ? user.id : null,
+    });
     if (!user) {
       writeProgressToStorage(DEFAULT_PROGRESS);
     }
@@ -209,7 +249,11 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     orderedPlayableSlugs ?? [],
     placementLessonSlug
   );
-  const isHydrated = !authLoading && (!user || (profileLoaded && syncedForUserId === user.id));
+  const isHydrated =
+    clientMounted &&
+    !authLoading &&
+    authVerified &&
+    (!user || (profileLoaded && store.syncedUserId === user.id));
 
   return {
     progress,

@@ -6,7 +6,22 @@ import { Button } from "@/components/ui/button";
 import { LANDING_HERO } from "@/data/landing";
 
 export function HeroCtaActions() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div
+          aria-hidden="true"
+          className="h-11 w-36 animate-pulse rounded-xl bg-muted/70"
+        />
+        <div
+          aria-hidden="true"
+          className="h-11 w-32 animate-pulse rounded-xl bg-muted/70"
+        />
+      </div>
+    );
+  }
 
   if (user) {
     return (

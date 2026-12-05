@@ -30,3 +30,4 @@ export function BorhanLogo({ className, ...props }: BorhanLogoProps) {
     </svg>
   );
 }
+

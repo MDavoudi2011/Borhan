@@ -1,13 +1,13 @@
 export function LearnPageSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-1 flex-col">
+    <div aria-busy="true" className="bg-roadmap-canvas flex flex-1 flex-col">
       <div className="h-[57px] border-b border-border bg-card/95" />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
-        <div className="h-[118px] animate-pulse rounded-2xl bg-muted/60" />
-        <div className="flex flex-col items-center gap-8 pt-2">
-          <div className="size-16 animate-pulse rounded-full bg-muted/60" />
-          <div className="size-16 translate-x-10 animate-pulse rounded-full bg-muted/60" />
-          <div className="size-16 -translate-x-10 animate-pulse rounded-full bg-muted/60" />
+        <div className="h-[138px] animate-pulse rounded-2xl bg-muted/60" />
+        <div className="flex flex-col items-center gap-16 pt-4">
+          <div className="size-16 animate-pulse rounded-full bg-muted/60 sm:size-[72px]" />
+          <div className="size-16 -translate-x-12 animate-pulse rounded-full bg-muted/60 sm:size-[72px]" />
+          <div className="size-16 -translate-x-6 animate-pulse rounded-full bg-muted/60 sm:size-[72px]" />
         </div>
       </main>
     </div>

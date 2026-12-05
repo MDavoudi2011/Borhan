@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, CheckCircle2, Clock, Target } from "lucide-react";
+import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
 import { XpAmount } from "@/components/ui/xp-amount";
 import { PRACTICE_COPY } from "@/data/practice";
@@ -73,7 +74,7 @@ export function DailyChallengeCard({
         "relative overflow-hidden rounded-2xl border p-5 sm:p-6",
         completed
           ? "border-success-border bg-success-surface text-foreground"
-          : "bg-math-dots border-primary-border bg-primary text-primary-foreground shadow-[3px_3px_0_0_var(--primary-border)]"
+          : "bg-math-dots border-primary-border bg-primary text-primary-foreground shadow-[0_4px_0_0_var(--primary-border)]"
       )}
     >
       <div className="flex flex-col gap-4">
@@ -137,7 +138,7 @@ export function DailyChallengeCard({
 
         <div className="flex items-center justify-between gap-3">
           <h2 className="min-w-0 text-xl leading-[1.35] font-bold sm:text-2xl">
-            {challenge.title}
+            <BidiText text={challenge.title} />
           </h2>
 
           <XpAmount
@@ -168,7 +169,7 @@ export function DailyChallengeCard({
               "w-full gap-2 sm:w-auto sm:px-5",
               completed
                 ? "border-success-border bg-card text-foreground hover:bg-background"
-                : "border-primary-border bg-primary-foreground text-primary shadow-[2px_2px_0_0_var(--primary-border)] hover:bg-primary-foreground/90"
+                : "border-primary-border bg-primary-foreground text-primary shadow-[0_2px_0_0_var(--primary-border)] hover:bg-primary-foreground/92"
             )}
           >
             <span>

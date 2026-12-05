@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { LANDING_NAV } from "@/data/landing";
 
 export function SiteHeader() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const ctaLabel = user ? "ادامهٔ یادگیری" : LANDING_NAV.ctaLabel;
@@ -47,35 +47,57 @@ export function SiteHeader() {
 
           <div className="hidden items-center gap-2 md:flex">
             <ThemeToggle iconOnly />
-            {user ? (
-              <UserProfileMenu />
+            {loading ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="h-10 w-24 animate-pulse rounded-lg bg-muted/70"
+                />
+                <div
+                  aria-hidden="true"
+                  className="h-10 w-28 animate-pulse rounded-lg bg-muted/70"
+                />
+              </>
             ) : (
-              <Button
-                variant="outline"
-                render={<Link href={LANDING_NAV.authHref} />}
-                nativeButton={false}
-                className="px-3.5"
-              >
-                {LANDING_NAV.authLabel}
-              </Button>
+              <>
+                {user ? (
+                  <UserProfileMenu />
+                ) : (
+                  <Button
+                    variant="outline"
+                    render={<Link href={LANDING_NAV.authHref} />}
+                    nativeButton={false}
+                    className="px-3.5"
+                  >
+                    {LANDING_NAV.authLabel}
+                  </Button>
+                )}
+                <Button
+                  render={<Link href={LANDING_NAV.ctaHref} />}
+                  nativeButton={false}
+                  className="px-4"
+                >
+                  {ctaLabel}
+                </Button>
+              </>
             )}
-            <Button
-              render={<Link href={LANDING_NAV.ctaHref} />}
-              nativeButton={false}
-              className="px-4"
-            >
-              {ctaLabel}
-            </Button>
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
-            <Button
-              render={<Link href={LANDING_NAV.ctaHref} />}
-              nativeButton={false}
-              className="px-3.5"
-            >
-              {ctaLabel}
-            </Button>
+            {loading ? (
+              <div
+                aria-hidden="true"
+                className="h-10 w-24 animate-pulse rounded-lg bg-muted/70"
+              />
+            ) : (
+              <Button
+                render={<Link href={LANDING_NAV.ctaHref} />}
+                nativeButton={false}
+                className="px-3.5"
+              >
+                {ctaLabel}
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"

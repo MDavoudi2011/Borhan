@@ -31,24 +31,24 @@ const STATE_STYLES: Record<
   }
 > = {
   current: {
-    border: "border-primary/45",
-    header: "bg-primary text-primary-foreground",
-    caret: "border-primary/45 bg-primary",
-    closeBtn: "text-primary-foreground/90 hover:bg-primary-foreground/15",
+    border: "border-unit-edge",
+    header: "bg-unit-solid text-unit-on-solid",
+    caret: "border-unit-edge bg-unit-solid",
+    closeBtn: "text-unit-on-solid/90 hover:bg-unit-on-solid/15",
     statusLabel: "درس فعال",
   },
   completed: {
-    border: "border-success-border",
-    header: "border-b border-success-border bg-success-surface text-success-foreground",
-    caret: "border-success-border bg-success-surface",
-    closeBtn: "text-success-foreground/85 hover:bg-background/60",
+    border: "border-unit-surface-border",
+    header: "border-b border-unit-surface-border bg-unit-surface text-unit-surface-ink",
+    caret: "border-unit-surface-border bg-unit-surface",
+    closeBtn: "text-unit-surface-ink/85 hover:bg-background/60",
     statusLabel: "تکمیل‌شده",
   },
   available: {
-    border: "border-primary/40",
-    header: "border-b border-accent-border bg-accent text-accent-foreground",
-    caret: "border-accent-border bg-accent",
-    closeBtn: "text-accent-foreground/85 hover:bg-background/60",
+    border: "border-unit-surface-border",
+    header: "border-b border-unit-surface-border bg-unit-surface text-unit-surface-ink",
+    caret: "border-unit-surface-border bg-unit-surface",
+    closeBtn: "text-unit-surface-ink/85 hover:bg-background/60",
     statusLabel: "در دسترس",
   },
   locked: {
@@ -96,7 +96,7 @@ export function NodeDetailPopover({
     >
       <div
         className={cn(
-          "relative rounded-2xl border-2 bg-card text-start shadow-[4px_4px_0_0_color-mix(in_srgb,var(--foreground)_12%,transparent)]",
+          "relative rounded-2xl border bg-card text-start shadow-lg",
           styles.border
         )}
       >
@@ -105,7 +105,7 @@ export function NodeDetailPopover({
           dir="ltr"
           style={{ left: `calc(50% + ${caretOffsetPx}px)` }}
           className={cn(
-            "absolute -top-[8px] size-3.5 -translate-x-1/2 rotate-45 border-s-2 border-t-2",
+            "absolute -top-[7px] size-3.5 -translate-x-1/2 rotate-45 border-s border-t",
             styles.caret
           )}
         />
@@ -126,7 +126,7 @@ export function NodeDetailPopover({
                 <CheckCircle2
                   aria-hidden="true"
                   strokeWidth={2}
-                  className="size-3.5 text-success"
+                  className="size-3.5 text-unit-solid"
                 />
               ) : null}
               <span>{styles.statusLabel}</span>
@@ -160,16 +160,15 @@ export function NodeDetailPopover({
             <Button
               render={<Link href={`/learn/${lesson.slug}`} />}
               nativeButton={false}
-              className="w-full"
+              className="w-full border border-unit-edge bg-unit-solid text-unit-on-solid shadow-[0_2px_0_0_var(--unit-edge)] hover:bg-unit-hover"
             >
               شروع درس
             </Button>
           ) : state === "completed" ? (
             <Button
-              variant="success"
               render={<Link href={`/learn/${lesson.slug}`} />}
               nativeButton={false}
-              className="w-full"
+              className="w-full border border-unit-edge bg-unit-solid text-unit-on-solid shadow-[0_2px_0_0_var(--unit-edge)] hover:bg-unit-hover"
             >
               <RotateCcw strokeWidth={1.75} data-icon="inline-start" />
               <span>مرور دوباره</span>

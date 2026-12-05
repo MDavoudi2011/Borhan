@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { RoadmapTopBar } from "@/app/(app)/learn/_components/roadmap-top-bar";
 import type {
@@ -8,11 +8,15 @@ import type {
   RoadmapLessonItem,
   RoadmapUnitItem,
 } from "@/app/(app)/learn/_components/roadmap-types";
-import { UnitBanner } from "@/app/(app)/learn/_components/unit-banner";
+import {
+  UnitBanner,
+  type UnitBannerStatus,
+} from "@/app/(app)/learn/_components/unit-banner";
 import { WindingPath } from "@/app/(app)/learn/_components/winding-path";
-import { Separator } from "@/components/ui/separator";
+import { LearnPageSkeleton } from "@/components/ui/page-skeletons";
 import { useProgress } from "@/engine/use-progress";
 import { toPersianDigits } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export interface CurriculumRoadmapProps {
   units: readonly RoadmapUnitItem[];
@@ -40,7 +44,12 @@ export function CurriculumRoadmap({
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [offscreenDir, setOffscreenDir] = useState<OffscreenDirection>(null);
   const unitRefs = useRef<Record<string, HTMLElement | null>>({});
+  const activeNodeElRef = useRef<HTMLDivElement | null>(null);
   const hasAutoScrolledRef = useRef(false);
+
+  const setActiveNodeRef = useCallback((el: HTMLDivElement | null) => {
+    activeNodeElRef.current = el;
+  }, []);
 
   const activeUnitInfo = useMemo(() => {
     if (!activeLessonSlug) return { index: -1, id: null as string | null };
@@ -54,25 +63,33 @@ export function CurriculumRoadmap({
     ? playableSlugs.indexOf(activeLessonSlug)
     : -1;
 
-  // Smart auto-scroll once per mount after hydration when active unit is beyond Unit 1
+  // Smart auto-scroll once per mount after hydration when active lesson is beyond Unit 0
   useEffect(() => {
     if (!isHydrated || hasAutoScrolledRef.current) return;
     hasAutoScrolledRef.current = true;
 
     const shouldScroll =
       activeUnitInfo.index > 0 || activeLessonGlobalIndex >= 3;
-    if (!shouldScroll || !activeUnitInfo.id) return;
+    if (!shouldScroll) return;
 
-    const targetEl = unitRefs.current[activeUnitInfo.id];
+    const targetEl =
+      activeNodeElRef.current ??
+      (activeUnitInfo.id ? unitRefs.current[activeUnitInfo.id] : null);
     if (targetEl) {
-      targetEl.scrollIntoView({ behavior: "instant", block: "start" });
+      targetEl.scrollIntoView({ behavior: "instant", block: "center" });
     }
-  }, [isHydrated, activeUnitInfo.id, activeUnitInfo.index, activeLessonGlobalIndex]);
+  }, [
+    isHydrated,
+    activeUnitInfo.id,
+    activeUnitInfo.index,
+    activeLessonGlobalIndex,
+  ]);
 
-  // Show unobtrusive floating pill ONLY when active unit is scrolled offscreen
+  // Show floating jump pill ONLY when active lesson/unit is scrolled offscreen
   useEffect(() => {
     if (!isHydrated || !activeUnitInfo.id) return;
-    const targetEl = unitRefs.current[activeUnitInfo.id];
+    const targetEl =
+      activeNodeElRef.current ?? unitRefs.current[activeUnitInfo.id];
     if (!targetEl) return;
 
     const observer = new IntersectionObserver(
@@ -85,12 +102,12 @@ export function CurriculumRoadmap({
           setOffscreenDir(entry.boundingClientRect.top < 0 ? "above" : "below");
         }
       },
-      { threshold: 0.05 }
+      { threshold: 0.1 }
     );
 
     observer.observe(targetEl);
     return () => observer.disconnect();
-  }, [isHydrated, activeUnitInfo.id]);
+  }, [isHydrated, activeUnitInfo.id, activeLessonSlug]);
 
   useEffect(() => {
     if (!selectedNodeId) return;
@@ -132,15 +149,18 @@ export function CurriculumRoadmap({
   }
 
   function handleJumpToActive(): void {
-    if (!activeUnitInfo.id) return;
-    unitRefs.current[activeUnitInfo.id]?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    const targetEl =
+      activeNodeElRef.current ??
+      (activeUnitInfo.id ? unitRefs.current[activeUnitInfo.id] : null);
+    targetEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  if (!isHydrated) {
+    return <LearnPageSkeleton />;
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="bg-roadmap-canvas flex flex-1 flex-col">
       <RoadmapTopBar
         completedCount={completedCount}
         totalPlayableCount={totalPlayableCount}
@@ -148,7 +168,7 @@ export function CurriculumRoadmap({
         xp={progress.xp}
       />
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
         {units.map((unit, index) => {
           const playableInUnit = unit.comingSoon
             ? []
@@ -156,20 +176,38 @@ export function CurriculumRoadmap({
           const completedInUnit = playableInUnit.filter((item) =>
             isLessonCompleted(item.slug)
           ).length;
+          const allCompletedInUnit =
+            playableInUnit.length > 0 &&
+            completedInUnit === playableInUnit.length;
+          const hasAnyUnlockedInUnit = playableInUnit.some((item) =>
+            isLessonUnlocked(item.slug)
+          );
 
           const activeInUnit = activeLessonSlug
             ? playableInUnit.find((item) => item.slug === activeLessonSlug)
             : undefined;
-          const nextUnitLesson =
-            activeInUnit ??
-            playableInUnit.find(
+
+          const unitStatus: UnitBannerStatus = unit.comingSoon
+            ? "coming-soon"
+            : activeInUnit
+              ? "active"
+              : allCompletedInUnit
+                ? "completed"
+                : hasAnyUnlockedInUnit
+                  ? "unlocked"
+                  : "locked";
+
+          const furthestUnlockedInUnit = [...playableInUnit]
+            .reverse()
+            .find(
               (item) =>
                 !isLessonCompleted(item.slug) && isLessonUnlocked(item.slug)
-            ) ??
-            (playableInUnit.length > 0 &&
-            playableInUnit.every((item) => isLessonCompleted(item.slug))
-              ? playableInUnit[0]
-              : undefined);
+            );
+
+          const nextUnitLesson =
+            activeInUnit ??
+            furthestUnlockedInUnit ??
+            (allCompletedInUnit ? playableInUnit[0] : undefined);
 
           return (
             <section
@@ -179,12 +217,14 @@ export function CurriculumRoadmap({
                 unitRefs.current[unit.id] = el;
               }}
               aria-label={`فصل ${toPersianDigits(unit.order)}: ${unit.title}`}
-              className="flex scroll-mt-20 flex-col gap-4"
+              className={cn(
+                "flex scroll-mt-20 flex-col gap-3",
+                `unit-theme-${unit.order % 6}`
+              )}
             >
-              {index > 0 ? <Separator className="my-2" /> : null}
-
               <UnitBanner
                 unit={unit}
+                status={unitStatus}
                 completedInUnit={completedInUnit}
                 continueHref={
                   nextUnitLesson ? `/learn/${nextUnitLesson.slug}` : undefined
@@ -192,6 +232,7 @@ export function CurriculumRoadmap({
               />
 
               <WindingPath
+                unitIndex={index}
                 lessons={unit.lessons}
                 comingSoon={unit.comingSoon}
                 selectedLessonId={selectedNodeId}
@@ -199,6 +240,7 @@ export function CurriculumRoadmap({
                 getLessonState={resolveLessonState}
                 onSelectLesson={handleSelectNode}
                 onClosePopover={() => setSelectedNodeId(null)}
+                activeNodeRef={activeInUnit ? setActiveNodeRef : undefined}
               />
             </section>
           );
@@ -209,7 +251,7 @@ export function CurriculumRoadmap({
         <button
           type="button"
           onClick={handleJumpToActive}
-          className="animate-step-enter fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 rounded-full border border-primary/45 bg-card/95 px-4 text-xs font-semibold text-primary shadow-sm backdrop-blur-sm transition-[color,background-color,transform] duration-150 outline-none hover:bg-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring"
+          className="animate-step-enter fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 rounded-full border border-primary/45 bg-card/95 px-4 text-xs font-semibold text-primary shadow-md backdrop-blur-sm transition-[color,background-color,transform] duration-150 outline-none hover:bg-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring"
         >
           {offscreenDir === "above" ? (
             <ArrowUp aria-hidden="true" strokeWidth={2} className="size-3.5" />

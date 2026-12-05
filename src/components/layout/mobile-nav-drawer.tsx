@@ -20,7 +20,7 @@ export interface MobileNavDrawerProps {
 
 export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
   const router = useRouter();
-  const { user, displayName, signOut } = useAuth();
+  const { user, displayName, loading, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
@@ -129,34 +129,49 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
         </nav>
 
         <div className="flex flex-col gap-2.5 border-t border-border p-4">
-          <Button
-            render={<Link href={LANDING_NAV.ctaHref} onClick={onClose} />}
-            nativeButton={false}
-            className="w-full"
-          >
-            {user ? "ادامهٔ یادگیری" : LANDING_NAV.ctaLabel}
-          </Button>
-
-          {user ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={signingOut}
-              onClick={handleSignOut}
-              className="w-full gap-2 border-destructive-border bg-destructive-surface/45 text-destructive hover:bg-destructive-surface hover:text-destructive-foreground"
-            >
-              <LogOut aria-hidden="true" strokeWidth={1.75} className="size-4" />
-              <span>{signingOut ? "در حال خروج..." : "خروج از حساب"}</span>
-            </Button>
+          {loading ? (
+            <>
+              <div
+                aria-hidden="true"
+                className="h-11 w-full animate-pulse rounded-lg bg-muted/70"
+              />
+              <div
+                aria-hidden="true"
+                className="h-11 w-full animate-pulse rounded-lg bg-muted/70"
+              />
+            </>
           ) : (
-            <Button
-              variant="outline"
-              render={<Link href={LANDING_NAV.authHref} onClick={onClose} />}
-              nativeButton={false}
-              className="w-full"
-            >
-              {LANDING_NAV.authLabel}
-            </Button>
+            <>
+              <Button
+                render={<Link href={LANDING_NAV.ctaHref} onClick={onClose} />}
+                nativeButton={false}
+                className="w-full"
+              >
+                {user ? "ادامهٔ یادگیری" : LANDING_NAV.ctaLabel}
+              </Button>
+
+              {user ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={signingOut}
+                  onClick={handleSignOut}
+                  className="w-full gap-2 border-destructive-border bg-destructive-surface/45 text-destructive hover:bg-destructive-surface hover:text-destructive-foreground"
+                >
+                  <LogOut aria-hidden="true" strokeWidth={1.75} className="size-4" />
+                  <span>{signingOut ? "در حال خروج..." : "خروج از حساب"}</span>
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  render={<Link href={LANDING_NAV.authHref} onClick={onClose} />}
+                  nativeButton={false}
+                  className="w-full"
+                >
+                  {LANDING_NAV.authLabel}
+                </Button>
+              )}
+            </>
           )}
         </div>
       </div>

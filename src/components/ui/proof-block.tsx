@@ -1,5 +1,6 @@
 import * as React from "react";
 import { CheckCircle2 } from "lucide-react";
+import { BidiText } from "@/components/ui/bidi-text";
 import { cn } from "@/lib/utils";
 
 export type ProofTokenKind = "plain" | "keyword" | "symbol" | "type" | "comment";
@@ -86,7 +87,9 @@ function ProofBlock({
     >
       {title ? (
         <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5">
-          <span className="text-xs font-semibold text-foreground">{title}</span>
+          <span className="text-xs font-semibold text-foreground">
+            <BidiText text={title} />
+          </span>
           <span
             dir="ltr"
             className="font-mono text-xs text-muted-foreground"

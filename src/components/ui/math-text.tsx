@@ -1,5 +1,6 @@
 import * as React from "react";
 import katex from "katex";
+import { renderBidiRuns } from "@/components/ui/bidi-text";
 import { InlineCode } from "@/components/ui/proof-block";
 import { cn } from "@/lib/utils";
 
@@ -127,7 +128,11 @@ function renderInlineSegment(seg: InlineSegment, key: React.Key) {
   if (seg.kind === "code") {
     return <InlineCode key={key}>{seg.value}</InlineCode>;
   }
-  return <React.Fragment key={key}>{seg.value}</React.Fragment>;
+  return (
+    <React.Fragment key={key}>
+      {renderBidiRuns(seg.value, String(key))}
+    </React.Fragment>
+  );
 }
 
 export function MathText({ text, className }: MathTextProps) {

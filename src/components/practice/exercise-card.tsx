@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CheckCircle2, ChevronLeft } from "lucide-react";
+import { BidiText } from "@/components/ui/bidi-text";
 import { XpAmount } from "@/components/ui/xp-amount";
 import { DIFFICULTY_LABELS } from "@/data/practice";
 import type { PracticeExerciseItem } from "@/engine/practice-schema";
@@ -54,7 +55,7 @@ export function ExerciseCard({ exercise, completed }: ExerciseCardProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-center gap-2">
           <h3 className="truncate text-sm font-bold text-foreground transition-colors group-hover:text-primary sm:text-base">
-            {exercise.title}
+            <BidiText text={exercise.title} />
           </h3>
           {completed ? (
             <CheckCircle2

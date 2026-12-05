@@ -1,0 +1,128 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { toPersianDigits } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export type PaginationToken = number | "ellipsis-start" | "ellipsis-end";
+
+export function getPaginationItems(
+  currentPage: number,
+  totalPages: number
+): PaginationToken[] {
+  if (totalPages <= 1) return [1];
+  if (totalPages <= 6) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const safeCurrent = Math.max(1, Math.min(currentPage, totalPages));
+
+  if (safeCurrent <= 3) {
+    return [1, 2, 3, 4, "ellipsis-end", totalPages];
+  }
+
+  if (safeCurrent >= totalPages - 2) {
+    return [
+      1,
+      "ellipsis-start",
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+      totalPages,
+    ];
+  }
+
+  return [
+    1,
+    "ellipsis-start",
+    safeCurrent - 1,
+    safeCurrent,
+    safeCurrent + 1,
+    "ellipsis-end",
+    totalPages,
+  ];
+}
+
+export interface PaginationProps {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (nextPage: number) => void;
+  ariaLabel?: string;
+}
+
+export function Pagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+  ariaLabel = "صفحه‌بندی",
+}: PaginationProps) {
+  if (totalPages <= 1) return null;
+
+  const items = getPaginationItems(currentPage, totalPages);
+  const canGoPrev = currentPage > 1;
+  const canGoNext = currentPage < totalPages;
+
+  return (
+    <nav
+      aria-label={ariaLabel}
+      className="flex flex-wrap items-center justify-center gap-1.5 pt-2 sm:gap-2"
+    >
+      <button
+        type="button"
+        disabled={!canGoPrev}
+        onClick={() => canGoPrev && onPageChange(currentPage - 1)}
+        aria-label="صفحهٔ قبلی"
+        className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors duration-150 outline-none hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 sm:px-3.5 sm:text-sm"
+      >
+        <ChevronRight aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" />
+        <span>قبلی</span>
+      </button>
+
+      <div className="flex items-center gap-1 sm:gap-1.5">
+        {items.map((item) => {
+          if (item === "ellipsis-start" || item === "ellipsis-end") {
+            return (
+              <span
+                key={item}
+                aria-hidden="true"
+                className="inline-flex size-8 items-center justify-center text-muted-foreground sm:size-10"
+              >
+                <MoreHorizontal strokeWidth={2} className="size-4" />
+              </span>
+            );
+          }
+
+          const isActive = item === currentPage;
+          return (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onPageChange(item)}
+              aria-label={`صفحهٔ ${toPersianDigits(item)}`}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "inline-flex size-10 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-11",
+                isActive
+                  ? "border-primary-border bg-primary font-bold text-primary-foreground shadow-[0_2px_0_0_var(--primary-border)]"
+                  : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent hover:text-accent-foreground active:scale-95"
+              )}
+            >
+              {toPersianDigits(item)}
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        disabled={!canGoNext}
+        onClick={() => canGoNext && onPageChange(currentPage + 1)}
+        aria-label="صفحهٔ بعدی"
+        className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors duration-150 outline-none hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 sm:px-3.5 sm:text-sm"
+      >
+        <span>بعدی</span>
+        <ChevronLeft aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" />
+      </button>
+    </nav>
+  );
+}

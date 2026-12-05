@@ -148,20 +148,20 @@ export function getActiveLessonSlug(
 ): string | null {
   if (orderedPlayableSlugs.length === 0) return null;
 
-  const placementIdx = placementLessonSlug
-    ? orderedPlayableSlugs.indexOf(placementLessonSlug)
-    : -1;
-  const startIdx = placementIdx >= 0 ? placementIdx : 0;
-
-  for (let i = startIdx; i < orderedPlayableSlugs.length; i++) {
-    if (!isLessonCompletedInProgress(progress, orderedPlayableSlugs[i])) {
-      return orderedPlayableSlugs[i];
-    }
-  }
-
-  for (let i = 0; i < startIdx; i++) {
-    if (!isLessonCompletedInProgress(progress, orderedPlayableSlugs[i])) {
-      return orderedPlayableSlugs[i];
+  // Always highlight the furthest unlocked uncompleted lesson as the learner's
+  // active frontier (respecting placement unlocks as well as normal progression).
+  for (let i = orderedPlayableSlugs.length - 1; i >= 0; i--) {
+    const slug = orderedPlayableSlugs[i];
+    if (
+      isLessonUnlockedInProgress(
+        progress,
+        slug,
+        orderedPlayableSlugs,
+        placementLessonSlug
+      ) &&
+      !isLessonCompletedInProgress(progress, slug)
+    ) {
+      return slug;
     }
   }
 

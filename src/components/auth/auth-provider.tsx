@@ -14,6 +14,16 @@ import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 const AVATAR_REMOVED_PREFIX = "borhan_avatar_removed_";
+const PROFILE_CACHE_KEY = "borhan_profile_cache_v1";
+
+interface CachedProfileSnapshot {
+  readonly userId: string;
+  readonly displayName: string | null;
+  readonly avatarUrl: string | null;
+  readonly onboardingCompleted: boolean | null;
+  readonly skillLevel: number;
+  readonly placementLessonSlug: string | null;
+}
 
 export interface OnboardingLocalUpdate {
   readonly displayName: string;
@@ -29,6 +39,7 @@ export interface AuthContextValue {
   readonly onboardingCompleted: boolean | null;
   readonly skillLevel: number;
   readonly placementLessonSlug: string | null;
+  readonly verified: boolean;
   readonly profileLoaded: boolean;
   readonly loading: boolean;
   readonly signOut: () => Promise<void>;
@@ -45,6 +56,7 @@ const AuthContext = createContext<AuthContextValue>({
   onboardingCompleted: null,
   skillLevel: 1,
   placementLessonSlug: null,
+  verified: true,
   profileLoaded: false,
   loading: false,
   signOut: async () => {},
@@ -93,6 +105,50 @@ function setAvatarRemovalMark(userId: string, removed: boolean): void {
   }
 }
 
+function readProfileCache(userId: string): CachedProfileSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(PROFILE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedProfileSnapshot>;
+    if (parsed.userId !== userId) return null;
+    return {
+      userId,
+      displayName: typeof parsed.displayName === "string" ? parsed.displayName : null,
+      avatarUrl: typeof parsed.avatarUrl === "string" ? parsed.avatarUrl : null,
+      onboardingCompleted:
+        typeof parsed.onboardingCompleted === "boolean"
+          ? parsed.onboardingCompleted
+          : null,
+      skillLevel: typeof parsed.skillLevel === "number" ? parsed.skillLevel : 1,
+      placementLessonSlug:
+        typeof parsed.placementLessonSlug === "string"
+          ? parsed.placementLessonSlug
+          : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeProfileCache(snapshot: CachedProfileSnapshot): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage errors safely.
+  }
+}
+
+function clearProfileCache(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(PROFILE_CACHE_KEY);
+  } catch {
+    // Ignore storage errors safely.
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isConfigured = getSupabaseEnv() !== null;
   const [user, setUser] = useState<User | null>(null);
@@ -101,74 +157,129 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
   const [skillLevel, setSkillLevel] = useState<number>(1);
   const [placementLessonSlug, setPlacementLessonSlug] = useState<string | null>(null);
+  const [verified, setVerified] = useState<boolean>(!isConfigured);
   const [profileLoaded, setProfileLoaded] = useState<boolean>(!isConfigured);
   const [loading, setLoading] = useState<boolean>(isConfigured);
   const requestSeqRef = useRef(0);
+  const verifiedUserIdRef = useRef<string | null>(null);
+
+  const resetSignedOutState = useCallback(() => {
+    clearProfileCache();
+    verifiedUserIdRef.current = null;
+    setUser(null);
+    setDisplayName(null);
+    setAvatarUrl(null);
+    setOnboardingCompleted(null);
+    setSkillLevel(1);
+    setPlacementLessonSlug(null);
+    setVerified(true);
+    setProfileLoaded(true);
+    setLoading(false);
+  }, []);
 
   const hydrateVerifiedUser = useCallback(async () => {
     if (!isConfigured) return;
     const seq = ++requestSeqRef.current;
     const supabase = createClient();
+
+    // Fast cookie read (~2ms) so UI chrome recognizes signed-in vs guest immediately.
     const {
-      data: { user: verifiedUser },
-    } = await supabase.auth.getUser();
+      data: { session },
+    } = await supabase.auth.getSession();
 
     if (seq !== requestSeqRef.current) return;
 
-    setUser(verifiedUser ?? null);
-    if (!verifiedUser) {
-      setDisplayName(null);
-      setAvatarUrl(null);
-      setOnboardingCompleted(null);
-      setSkillLevel(1);
-      setPlacementLessonSlug(null);
-      setProfileLoaded(true);
-      setLoading(false);
+    if (!session?.user) {
+      resetSignedOutState();
       return;
     }
 
-    const fallbackName = deriveFallbackDisplayName(verifiedUser);
-    const metaAvatar = deriveMetadataAvatar(verifiedUser);
-    setDisplayName(fallbackName);
+    const sessionUser = session.user;
+    if (verifiedUserIdRef.current !== sessionUser.id) {
+      setVerified(false);
+      setProfileLoaded(false);
+    }
+
+    setUser(sessionUser);
     setLoading(false);
 
-    const { data } = await supabase
-      .from("profiles")
-      .select(
-        "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug"
-      )
-      .eq("id", verifiedUser.id)
-      .maybeSingle();
+    const cached = readProfileCache(sessionUser.id);
+    const fallbackName = deriveFallbackDisplayName(sessionUser);
+
+    if (cached) {
+      setDisplayName(cached.displayName ?? fallbackName);
+      setAvatarUrl(cached.avatarUrl);
+      setOnboardingCompleted(cached.onboardingCompleted);
+      setSkillLevel(cached.skillLevel);
+      setPlacementLessonSlug(cached.placementLessonSlug);
+    } else {
+      setDisplayName(fallbackName);
+    }
+
+    // Verify JWT with Auth server AND load profile row in parallel (single round-trip).
+    const [userRes, profileRes] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase
+        .from("profiles")
+        .select(
+          "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug"
+        )
+        .eq("id", sessionUser.id)
+        .maybeSingle(),
+    ]);
 
     if (seq !== requestSeqRef.current) return;
 
-    setOnboardingCompleted(data?.onboarding_completed ?? false);
-    setSkillLevel(data?.skill_level ?? 1);
-    setPlacementLessonSlug(data?.placement_lesson_slug ?? null);
-    setProfileLoaded(true);
-
-    if (data?.display_name) {
-      setDisplayName(data.display_name);
-    }
-
-    if (data?.avatar_url) {
-      setAvatarUrl(data.avatar_url);
+    const verifiedUser = userRes.data.user;
+    if (!verifiedUser) {
+      resetSignedOutState();
       return;
     }
 
-    // Auto-sync Google avatar once for users whose profile avatar_url is null.
-    if (metaAvatar && !isAvatarRemovalMarked(verifiedUser.id)) {
-      setAvatarUrl(metaAvatar);
-      await supabase
+    verifiedUserIdRef.current = verifiedUser.id;
+    setUser(verifiedUser);
+
+    const data = profileRes.data;
+    const resolvedOnboarding = data?.onboarding_completed ?? false;
+    const resolvedSkillLevel = data?.skill_level ?? 1;
+    const resolvedPlacementSlug = data?.placement_lesson_slug ?? null;
+    const resolvedName =
+      data?.display_name || deriveFallbackDisplayName(verifiedUser);
+
+    let resolvedAvatar: string | null = data?.avatar_url ?? null;
+    const metaAvatar = deriveMetadataAvatar(verifiedUser);
+    if (
+      !resolvedAvatar &&
+      metaAvatar &&
+      !isAvatarRemovalMarked(verifiedUser.id)
+    ) {
+      resolvedAvatar = metaAvatar;
+      void supabase
         .from("profiles")
         .upsert(
           { id: verifiedUser.id, avatar_url: metaAvatar },
           { onConflict: "id" }
         );
-    } else {
-      setAvatarUrl(null);
     }
-  }, [isConfigured]);
+
+    setDisplayName(resolvedName);
+    setAvatarUrl(resolvedAvatar);
+    setOnboardingCompleted(resolvedOnboarding);
+    setSkillLevel(resolvedSkillLevel);
+    setPlacementLessonSlug(resolvedPlacementSlug);
+    setVerified(true);
+    setProfileLoaded(true);
+    setLoading(false);
+
+    writeProfileCache({
+      userId: verifiedUser.id,
+      displayName: resolvedName,
+      avatarUrl: resolvedAvatar,
+      onboardingCompleted: resolvedOnboarding,
+      skillLevel: resolvedSkillLevel,
+      placementLessonSlug: resolvedPlacementSlug,
+    });
+  }, [isConfigured, resetSignedOutState]);
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -185,57 +296,71 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION") return;
+      if (!session || event === "SIGNED_OUT") {
         if (active) {
-          setUser(null);
-          setDisplayName(null);
-          setAvatarUrl(null);
-          setOnboardingCompleted(null);
-          setSkillLevel(1);
-          setPlacementLessonSlug(null);
-          setProfileLoaded(true);
-          setLoading(false);
+          requestSeqRef.current++;
+          resetSignedOutState();
         }
         return;
       }
       if (active) {
-        setProfileLoaded(false);
+        void runHydrate();
       }
-      void runHydrate();
     });
 
     return () => {
       active = false;
       subscription.unsubscribe();
     };
-  }, [isConfigured, hydrateVerifiedUser]);
+  }, [isConfigured, hydrateVerifiedUser, resetSignedOutState]);
 
   const signOut = useCallback(async () => {
     if (!isConfigured) return;
+    requestSeqRef.current++;
     const supabase = createClient();
     await supabase.auth.signOut();
-    setUser(null);
-    setDisplayName(null);
-    setAvatarUrl(null);
-    setOnboardingCompleted(null);
-    setSkillLevel(1);
-    setPlacementLessonSlug(null);
-    setProfileLoaded(true);
-  }, [isConfigured]);
+    resetSignedOutState();
+  }, [isConfigured, resetSignedOutState]);
 
-  const setDisplayNameLocal = useCallback((name: string | null) => {
-    setDisplayName(name);
-  }, []);
+  const setDisplayNameLocal = useCallback(
+    (name: string | null) => {
+      setDisplayName(name);
+      if (user) {
+        const cached = readProfileCache(user.id);
+        writeProfileCache({
+          userId: user.id,
+          displayName: name,
+          avatarUrl: cached?.avatarUrl ?? avatarUrl,
+          onboardingCompleted: cached?.onboardingCompleted ?? onboardingCompleted,
+          skillLevel: cached?.skillLevel ?? skillLevel,
+          placementLessonSlug:
+            cached?.placementLessonSlug ?? placementLessonSlug,
+        });
+      }
+    },
+    [user, avatarUrl, onboardingCompleted, skillLevel, placementLessonSlug]
+  );
 
   const setAvatarUrlLocal = useCallback(
     (url: string | null, markRemoved = false) => {
       setAvatarUrl(url);
       if (user) {
         setAvatarRemovalMark(user.id, markRemoved && url === null);
+        const cached = readProfileCache(user.id);
+        writeProfileCache({
+          userId: user.id,
+          displayName: cached?.displayName ?? displayName,
+          avatarUrl: url,
+          onboardingCompleted: cached?.onboardingCompleted ?? onboardingCompleted,
+          skillLevel: cached?.skillLevel ?? skillLevel,
+          placementLessonSlug:
+            cached?.placementLessonSlug ?? placementLessonSlug,
+        });
       }
     },
-    [user]
+    [user, displayName, onboardingCompleted, skillLevel, placementLessonSlug]
   );
 
   const markOnboardingCompletedLocal = useCallback(
@@ -247,9 +372,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSkillLevel(data.skillLevel);
       setPlacementLessonSlug(data.placementLessonSlug);
       setOnboardingCompleted(true);
+      setVerified(true);
       setProfileLoaded(true);
+      if (user) {
+        verifiedUserIdRef.current = user.id;
+        writeProfileCache({
+          userId: user.id,
+          displayName: data.displayName,
+          avatarUrl: data.avatarUrl ?? avatarUrl,
+          onboardingCompleted: true,
+          skillLevel: data.skillLevel,
+          placementLessonSlug: data.placementLessonSlug,
+        });
+      }
     },
-    []
+    [user, avatarUrl]
   );
 
   const value = useMemo<AuthContextValue>(
@@ -260,6 +397,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       onboardingCompleted,
       skillLevel,
       placementLessonSlug,
+      verified,
       profileLoaded,
       loading,
       signOut,
@@ -275,6 +413,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       onboardingCompleted,
       skillLevel,
       placementLessonSlug,
+      verified,
       profileLoaded,
       loading,
       signOut,

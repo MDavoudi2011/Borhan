@@ -6,13 +6,20 @@ import { useAuth } from "@/components/auth/auth-provider";
 
 export function OnboardingGuard() {
   const router = useRouter();
-  const { user, loading, profileLoaded, onboardingCompleted } = useAuth();
+  const { user, loading, verified, profileLoaded, onboardingCompleted } =
+    useAuth();
 
   useEffect(() => {
-    if (!loading && profileLoaded && user && onboardingCompleted === false) {
+    if (
+      !loading &&
+      verified &&
+      profileLoaded &&
+      user &&
+      onboardingCompleted === false
+    ) {
       router.replace("/onboarding");
     }
-  }, [loading, profileLoaded, user, onboardingCompleted, router]);
+  }, [loading, verified, profileLoaded, user, onboardingCompleted, router]);
 
   return null;
 }

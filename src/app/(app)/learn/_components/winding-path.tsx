@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { NodeDetailPopover } from "@/app/(app)/learn/_components/node-detail-popover";
 import { PathNode } from "@/app/(app)/learn/_components/path-node";
 import type {
@@ -5,14 +6,15 @@ import type {
   RoadmapLessonItem,
 } from "@/app/(app)/learn/_components/roadmap-types";
 
-const CANVAS_WIDTH = 320;
+const CANVAS_WIDTH = 336;
 const CENTER_X = CANVAS_WIDTH / 2;
-const TOP_PAD = 98;
-const ROW_STEP = 160;
-const BOTTOM_PAD = 80;
-const S_CURVE_OFFSETS = [0, -44, 44, 0, -44, 44] as const;
+const TOP_PAD = 88;
+const ROW_STEP = 148;
+const BOTTOM_PAD = 76;
+const S_CURVE_OFFSETS = [0, -54, -28, 30, 56, 16] as const;
 
 export interface WindingPathProps {
+  unitIndex: number;
   lessons: readonly RoadmapLessonItem[];
   comingSoon: boolean;
   selectedLessonId: string | null;
@@ -20,9 +22,32 @@ export interface WindingPathProps {
   getLessonState: (lesson: RoadmapLessonItem) => LessonNodeState;
   onSelectLesson: (lessonId: string) => void;
   onClosePopover: () => void;
+  activeNodeRef?: React.RefCallback<HTMLDivElement>;
+}
+
+type SegmentTone = "completed" | "unlocked" | "locked";
+
+function resolveSegmentTone(
+  from: LessonNodeState,
+  to: LessonNodeState,
+  comingSoon: boolean
+): SegmentTone {
+  if (comingSoon) return "locked";
+  if (
+    from === "completed" &&
+    (to === "completed" || to === "current" || to === "available")
+  ) {
+    return "completed";
+  }
+  const fromOpen =
+    from === "completed" || from === "available" || from === "current";
+  const toOpen = to === "completed" || to === "available" || to === "current";
+  if (fromOpen && toOpen) return "unlocked";
+  return "locked";
 }
 
 export function WindingPath({
+  unitIndex,
   lessons,
   comingSoon,
   selectedLessonId,
@@ -30,9 +55,13 @@ export function WindingPath({
   getLessonState,
   onSelectLesson,
   onClosePopover,
+  activeNodeRef,
 }: WindingPathProps) {
+  const mirror = unitIndex % 2 === 1 ? -1 : 1;
+
   const positions = lessons.map((lesson, index) => {
-    const offsetX = S_CURVE_OFFSETS[index % S_CURVE_OFFSETS.length];
+    const offsetX =
+      S_CURVE_OFFSETS[index % S_CURVE_OFFSETS.length] * mirror;
     const cx = CENTER_X + offsetX;
     const cy = TOP_PAD + index * ROW_STEP;
     const state = getLessonState(lesson);
@@ -64,24 +93,48 @@ export function WindingPath({
             const to = positions[index + 1];
             const midY = (from.cy + to.cy) / 2;
             const d = `M ${from.cx} ${from.cy} C ${from.cx} ${midY}, ${to.cx} ${midY}, ${to.cx} ${to.cy}`;
-            const isSegmentCompleted = from.state === "completed";
+            const tone = resolveSegmentTone(from.state, to.state, comingSoon);
+
+            const haloStroke =
+              tone === "completed"
+                ? "color-mix(in srgb, var(--unit-solid) 20%, transparent)"
+                : tone === "unlocked"
+                  ? "color-mix(in srgb, var(--unit-solid) 13%, transparent)"
+                  : "none";
+
+            const lineStroke =
+              tone === "completed"
+                ? "var(--unit-solid)"
+                : tone === "unlocked"
+                  ? "color-mix(in srgb, var(--unit-solid) 52%, var(--border))"
+                  : "var(--border)";
 
             return (
-              <path
-                key={`${from.lesson.id}-${to.lesson.id}`}
-                d={d}
-                stroke={isSegmentCompleted ? "var(--success)" : "var(--border)"}
-                strokeWidth={isSegmentCompleted ? 4 : 3}
-                strokeLinecap="round"
-                strokeDasharray={comingSoon ? "6 7" : undefined}
-              />
+              <g key={`${from.lesson.id}-${to.lesson.id}`}>
+                {haloStroke !== "none" ? (
+                  <path
+                    d={d}
+                    stroke={haloStroke}
+                    strokeWidth={tone === "completed" ? 10 : 9}
+                    strokeLinecap="round"
+                  />
+                ) : null}
+                <path
+                  d={d}
+                  stroke={lineStroke}
+                  strokeWidth={tone === "completed" ? 4 : tone === "unlocked" ? 3.5 : 3}
+                  strokeLinecap="round"
+                  strokeDasharray={tone === "locked" ? "6 7" : undefined}
+                />
+              </g>
             );
           })}
         </svg>
 
-        {positions.map(({ lesson, cx, cy, state }) => (
+        {positions.map(({ lesson, cx, cy, state }, index) => (
           <div
             key={lesson.id}
+            ref={state === "current" ? activeNodeRef : undefined}
             style={{ left: `${cx}px`, top: `${cy}px` }}
             className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
           >
@@ -89,6 +142,7 @@ export function WindingPath({
               lesson={lesson}
               state={state}
               isSelected={selectedLessonId === lesson.id}
+              isUnitCapstone={!comingSoon && index === positions.length - 1}
               hasCompletedAny={hasCompletedAny}
               onSelect={() => onSelectLesson(lesson.id)}
             />

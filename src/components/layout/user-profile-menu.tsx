@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export function UserProfileMenu() {
   const router = useRouter();
-  const { user, displayName, avatarUrl, signOut } = useAuth();
+  const { user, displayName, avatarUrl, profileLoaded, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -41,6 +41,15 @@ export function UserProfileMenu() {
   }, [open]);
 
   if (!user) return null;
+
+  if (!profileLoaded && !displayName) {
+    return (
+      <div
+        aria-hidden="true"
+        className="h-11 w-32 animate-pulse rounded-xl bg-muted/70"
+      />
+    );
+  }
 
   const label = displayName ?? "حساب کاربری";
 

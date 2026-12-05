@@ -8,7 +8,7 @@
   /* Typography */
   --font-sans: var(--font-vazirmatn), "Vazirmatn", system-ui, sans-serif;
   --font-heading: var(--font-vazirmatn), "Vazirmatn", system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), var(--font-vazirmatn), ui-monospace, monospace;
+  --font-mono: var(--font-jetbrains-mono), "KaTeX_Main", var(--font-vazirmatn), ui-monospace, monospace;
 
   /* 60% Surfaces */
   --color-background: var(--background);
@@ -58,6 +58,15 @@
   --color-hint-surface: var(--hint-surface);
   --color-hint-border: var(--hint-border);
   --color-hint-foreground: var(--hint-foreground);
+
+  /* Per-Unit Roadmap Chapter Palette (scoped via .unit-theme-0..5) */
+  --color-unit-solid: var(--unit-solid);
+  --color-unit-hover: var(--unit-hover);
+  --color-unit-edge: var(--unit-edge);
+  --color-unit-on-solid: var(--unit-on-solid);
+  --color-unit-surface: var(--unit-surface);
+  --color-unit-surface-border: var(--unit-surface-border);
+  --color-unit-surface-ink: var(--unit-surface-ink);
 
   /* Lean 4 Formal Syntax Tokens */
   --color-code-keyword: var(--code-keyword);
@@ -129,6 +138,15 @@
   --code-symbol: #b84209;
   --code-comment: #4f5e75;
 
+  /* Default Unit Chapter Tokens (overridden per section by .unit-theme-0..5) */
+  --unit-solid: var(--primary);
+  --unit-hover: var(--primary-hover);
+  --unit-edge: var(--primary-border);
+  --unit-on-solid: var(--primary-foreground);
+  --unit-surface: var(--accent);
+  --unit-surface-border: var(--accent-border);
+  --unit-surface-ink: var(--accent-foreground);
+
   /* Control Radius */
   --radius: 0.5rem;
 }
@@ -188,6 +206,121 @@
   --code-type: #4ee0a8;
   --code-symbol: #f6a456;
   --code-comment: #889bb6;
+}
+
+/* Per-Unit Duolingo-Style Chapter Themes */
+.unit-theme-0 {
+  --unit-solid: #1e56c5;
+  --unit-hover: #1745a3;
+  --unit-edge: #10327a;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #dceaff;
+  --unit-surface-border: #8fb6f7;
+  --unit-surface-ink: #123987;
+}
+.dark .unit-theme-0 {
+  --unit-solid: #2f6ee5;
+  --unit-hover: #4280f0;
+  --unit-edge: #183d8a;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #162a4c;
+  --unit-surface-border: #2c5599;
+  --unit-surface-ink: #c9e0ff;
+}
+
+.unit-theme-1 {
+  --unit-solid: #118454;
+  --unit-hover: #0d6e45;
+  --unit-edge: #075031;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #d4f4e5;
+  --unit-surface-border: #62c598;
+  --unit-surface-ink: #084d30;
+}
+.dark .unit-theme-1 {
+  --unit-solid: #159460;
+  --unit-hover: #1cab70;
+  --unit-edge: #0b5a3a;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #102e24;
+  --unit-surface-border: #227556;
+  --unit-surface-ink: #b8f5dc;
+}
+
+.unit-theme-2 {
+  --unit-solid: #6d3fd4;
+  --unit-hover: #5b30bc;
+  --unit-edge: #401c91;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #eae0ff;
+  --unit-surface-border: #b397f5;
+  --unit-surface-ink: #431e94;
+}
+.dark .unit-theme-2 {
+  --unit-solid: #7c4ee6;
+  --unit-hover: #8f65f0;
+  --unit-edge: #49249e;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #261b47;
+  --unit-surface-border: #5a3da8;
+  --unit-surface-ink: #ded0ff;
+}
+
+.unit-theme-3 {
+  --unit-solid: #c76b0a;
+  --unit-hover: #ab5905;
+  --unit-edge: #7d3e00;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #fdeac9;
+  --unit-surface-border: #e8ae54;
+  --unit-surface-ink: #6e3700;
+}
+.dark .unit-theme-3 {
+  --unit-solid: #d47914;
+  --unit-hover: #e58a24;
+  --unit-edge: #824405;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #33220c;
+  --unit-surface-border: #8c5a18;
+  --unit-surface-ink: #fce0b0;
+}
+
+.unit-theme-4 {
+  --unit-solid: #c42958;
+  --unit-hover: #a61e47;
+  --unit-edge: #781031;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #fce0ea;
+  --unit-surface-border: #eb8cab;
+  --unit-surface-ink: #7a1233;
+}
+.dark .unit-theme-4 {
+  --unit-solid: #d9386a;
+  --unit-hover: #e84c7c;
+  --unit-edge: #87183c;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #361524;
+  --unit-surface-border: #912b51;
+  --unit-surface-ink: #ffc9dc;
+}
+
+.unit-theme-5 {
+  --unit-solid: #0c7b93;
+  --unit-hover: #08657a;
+  --unit-edge: #044857;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #d4f1f8;
+  --unit-surface-border: #64bfd4;
+  --unit-surface-ink: #074c5c;
+}
+.dark .unit-theme-5 {
+  --unit-solid: #0f8ea8;
+  --unit-hover: #1ba2be;
+  --unit-edge: #085566;
+  --unit-on-solid: #ffffff;
+  --unit-surface: #0e2c36;
+  --unit-surface-border: #1d6d82;
+  --unit-surface-ink: #bdeef8;
 }
 
 @keyframes borhan-step-enter {
@@ -259,6 +392,14 @@
     transparent 1.25px
   );
   background-size: 18px 18px;
+}
+
+.bg-roadmap-canvas {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--muted-foreground) 22%, transparent) 1.15px,
+    transparent 1.15px
+  );
+  background-size: 24px 24px;
 }
 
 @keyframes borhan-nav-progress {
@@ -333,6 +474,13 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
   }
 
   button:not(:disabled),

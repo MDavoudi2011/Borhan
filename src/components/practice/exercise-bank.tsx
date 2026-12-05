@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { ExerciseCard } from "@/components/practice/exercise-card";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import {
   DIFFICULTY_ORDER,
   PRACTICE_COPY,
@@ -13,7 +14,10 @@ import {
   type ExerciseSort,
 } from "@/data/practice";
 import type { PracticeExerciseItem } from "@/engine/practice-schema";
+import { toPersianDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 10;
 
 export interface ExerciseBankProps {
   exercises: readonly PracticeExerciseItem[];
@@ -24,6 +28,8 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
   const [query, setQuery] = useState("");
   const [difficulty, setDifficulty] = useState<DifficultyFilter>("all");
   const [sort, setSort] = useState<ExerciseSort>("newest");
+  const [page, setPage] = useState(1);
+  const bankTopRef = useRef<HTMLElement>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -51,19 +57,37 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
     });
   }, [exercises, query, difficulty, sort]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
+
   const hasFilters = query.trim().length > 0 || difficulty !== "all";
+
+  function handlePageChange(nextPage: number): void {
+    setPage(nextPage);
+    bankTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
     <section
+      ref={bankTopRef}
       aria-labelledby="exercise-bank-heading"
-      className="flex flex-col gap-3.5"
+      className="flex scroll-mt-4 flex-col gap-3.5"
     >
-      <h2
-        id="exercise-bank-heading"
-        className="text-base font-bold text-foreground sm:text-lg"
-      >
-        {PRACTICE_COPY.bank.heading}
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2
+          id="exercise-bank-heading"
+          className="text-base font-bold text-foreground sm:text-lg"
+        >
+          {PRACTICE_COPY.bank.heading}
+        </h2>
+        <span className="text-xs font-medium text-muted-foreground">
+          {toPersianDigits(filtered.length)} تمرین
+        </span>
+      </div>
 
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2.5">
@@ -77,14 +101,20 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
               type="text"
               inputMode="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
               placeholder={PRACTICE_COPY.bank.searchPlaceholder}
               className="ps-10 pe-10"
             />
             {query ? (
               <button
                 type="button"
-                onClick={() => setQuery("")}
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                }}
                 aria-label={PRACTICE_COPY.bank.searchClearAria}
                 className="absolute inset-y-0 end-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-e-lg text-muted-foreground transition-colors hover:text-foreground"
               >
@@ -96,7 +126,10 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
           <CustomSelect
             value={sort}
             options={PRACTICE_COPY.bank.sorts}
-            onChange={setSort}
+            onChange={(nextSort) => {
+              setSort(nextSort);
+              setPage(1);
+            }}
             ariaLabel={PRACTICE_COPY.bank.sortAriaLabel}
             className="w-[140px] shrink-0 sm:w-44"
           />
@@ -114,7 +147,10 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
                 key={item.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setDifficulty(item.id)}
+                onClick={() => {
+                  setDifficulty(item.id);
+                  setPage(1);
+                }}
                 className={cn(
                   "min-h-[44px] rounded-lg px-1 text-[11px] font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-2 sm:text-sm",
                   active
@@ -145,6 +181,7 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
                 onClick={() => {
                   setQuery("");
                   setDifficulty("all");
+                  setPage(1);
                 }}
               >
                 {PRACTICE_COPY.bank.clearFilters}
@@ -152,17 +189,26 @@ export function ExerciseBank({ exercises, completedIds }: ExerciseBankProps) {
             ) : null}
           </div>
         ) : (
-          <div
-            key={`${difficulty}-${sort}`}
-            className="animate-step-enter flex flex-col gap-3"
-          >
-            {filtered.map((exercise) => (
-              <ExerciseCard
-                key={exercise.id}
-                exercise={exercise}
-                completed={completedIds.has(exercise.id)}
-              />
-            ))}
+          <div className="flex flex-col gap-4">
+            <div
+              key={`${difficulty}-${sort}-${safePage}`}
+              className="animate-step-enter flex flex-col gap-3"
+            >
+              {paginated.map((exercise) => (
+                <ExerciseCard
+                  key={exercise.id}
+                  exercise={exercise}
+                  completed={completedIds.has(exercise.id)}
+                />
+              ))}
+            </div>
+
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              ariaLabel="صفحه‌بندی بانک تمرین‌ها"
+            />
           </div>
         )}
       </div>

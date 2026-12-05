@@ -21,10 +21,16 @@ const CURRICULUM_FILES = [
   ),
 ];
 
-const EXERCISES_FILE = path.resolve(
-  process.cwd(),
-  "supabase/migrations/20261204171000_practice_40_exercises.sql"
-);
+const EXERCISE_FILES = [
+  path.resolve(
+    process.cwd(),
+    "supabase/migrations/20261204171000_practice_40_exercises.sql"
+  ),
+  path.resolve(
+    process.cwd(),
+    "supabase/migrations/20261204193000_practice_units_3_4_5_exercises.sql"
+  ),
+];
 
 const StepsArraySchema = z.array(LessonStepSchema);
 const ARABIC_CHARS = /[\u064A\u0643]/;
@@ -280,21 +286,25 @@ function verifyAlphaRenaming(errors: string[]): void {
 }
 
 function verifyExercises(errors: string[]): void {
-  const sql = readFileSync(EXERCISES_FILE, "utf8");
-  if (ARABIC_CHARS.test(sql)) {
-    errors.push("Arabic char (U+064A/U+0643) in practice exercises SQL.");
-  }
-  if (SURROGATE_EMOJI.test(sql)) {
-    errors.push("Emoji detected in practice exercises SQL.");
-  }
-  if (FORBIDDEN_TERM_WORD.test(sql)) {
-    errors.push('Forbidden word "ترم" found in practice exercises SQL.');
+  const exercises: ExtractedExercise[] = [];
+
+  for (const file of EXERCISE_FILES) {
+    const sql = readFileSync(file, "utf8");
+    if (ARABIC_CHARS.test(sql)) {
+      errors.push(`Arabic char (U+064A/U+0643) in ${path.basename(file)}.`);
+    }
+    if (SURROGATE_EMOJI.test(sql)) {
+      errors.push(`Emoji detected in ${path.basename(file)}.`);
+    }
+    if (FORBIDDEN_TERM_WORD.test(sql)) {
+      errors.push(`Forbidden word "ترم" found in ${path.basename(file)}.`);
+    }
+    exercises.push(...extractExercisesFromSql(sql));
   }
 
-  const exercises = extractExercisesFromSql(sql);
-  if (exercises.length !== 40) {
+  if (exercises.length !== 60) {
     errors.push(
-      `Expected exactly 40 practice exercises, found ${exercises.length}.`
+      `Expected exactly 60 practice exercises (15 per tier), found ${exercises.length}.`
     );
   }
 
@@ -360,8 +370,8 @@ function verifyExercises(errors: string[]): void {
   }
 
   for (const tier of ["easy", "medium", "hard", "expert"] as const) {
-    if (counts[tier] !== 10) {
-      errors.push(`Expected 10 exercises for tier "${tier}", found ${counts[tier]}.`);
+    if (counts[tier] !== 15) {
+      errors.push(`Expected 15 exercises for tier "${tier}", found ${counts[tier]}.`);
     }
   }
 
@@ -385,7 +395,7 @@ function main(): void {
   }
 
   console.log(
-    "\nALL 25 LIVE LESSONS (UNITS 0-5), 8 ALPHA-RENAMING CHECKS & ALL 40 PRACTICE EXERCISES PASSED 100%!"
+    "\nALL 25 LIVE LESSONS (UNITS 0-5), 8 ALPHA-RENAMING CHECKS & ALL 60 PRACTICE EXERCISES PASSED 100%!"
   );
 }
 

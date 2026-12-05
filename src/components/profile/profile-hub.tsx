@@ -36,7 +36,7 @@ export function ProfileHub({
     setAvatarUrlLocal,
     refreshUser,
   } = useAuth();
-  const { progress, effectiveStreak, completedCount } =
+  const { progress, effectiveStreak, completedCount, isHydrated } =
     useProgress(playableSlugs);
   const [editOpen, setEditOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -55,7 +55,7 @@ export function ProfileHub({
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-6 pb-8 sm:px-6">
-      {loading ? (
+      {loading || !isHydrated ? (
         <ProfilePageSkeleton />
       ) : !user ? (
         <ProfileGuestView
@@ -72,7 +72,6 @@ export function ProfileHub({
             avatarUrl={avatarUrl}
             email={user.email}
             createdAt={user.created_at}
-            onEdit={() => setEditOpen(true)}
             onAvatarUpdated={(nextUrl) => setAvatarUrlLocal(nextUrl, false)}
           />
 

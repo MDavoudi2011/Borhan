@@ -1,6 +1,7 @@
 import * as React from "react";
 import { AlertCircle, CheckCircle2, Lightbulb } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { BidiText } from "@/components/ui/bidi-text";
 import { cn } from "@/lib/utils";
 
 const calloutVariants = cva(
@@ -67,7 +68,9 @@ function Callout({
         className={cn("mt-0.5 size-4 shrink-0", TONE_ICON_CLASSES[tone])}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-semibold">{title}</p>
+        <p className="font-semibold">
+          <BidiText text={title} />
+        </p>
         {children ? <div>{children}</div> : null}
         {codeSnippet ? (
           <code
