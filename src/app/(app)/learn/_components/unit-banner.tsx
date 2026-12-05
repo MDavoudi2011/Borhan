@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Clock, Lock } from "lucide-react";
+import { ArrowLeft, Clock, Lock } from "lucide-react";
 import type { RoadmapUnitItem } from "@/app/(app)/learn/_components/roadmap-types";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
@@ -34,25 +34,22 @@ export function UnitBanner({
 
   if (status === "coming-soon") {
     return (
-      <div className="flex items-start justify-between gap-3 rounded-2xl border border-dashed border-border bg-card/75 px-4 py-3.5 sm:px-5 sm:py-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3.5">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary text-xl font-black text-muted-foreground sm:size-[52px] sm:text-2xl">
+      <div className="rounded-2xl border border-dashed border-border bg-card/75 px-3.5 py-3 sm:px-5 sm:py-4">
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1.5 sm:gap-x-3.5 sm:gap-y-0.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-black text-muted-foreground sm:row-span-2 sm:size-[52px] sm:rounded-xl sm:text-2xl">
             {toPersianDigits(unit.order)}
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h2 className="text-lg leading-snug font-bold text-foreground sm:text-xl">
-              <BidiText text={unit.title} />
-            </h2>
-            <p className="text-xs leading-[1.65] [text-wrap:balance] text-muted-foreground sm:text-sm">
-              <BidiText text={unit.summary} />
-            </p>
-          </div>
+          <h2 className="min-w-0 text-[15px] leading-snug font-bold text-foreground sm:text-xl">
+            <BidiText text={unit.title} />
+          </h2>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] leading-none font-semibold text-muted-foreground">
+            <Clock aria-hidden="true" strokeWidth={1.75} className="size-3" />
+            <span>به‌زودی</span>
+          </span>
+          <p className="col-span-3 text-[11px] leading-[1.6] [text-wrap:balance] text-muted-foreground sm:col-span-2 sm:text-sm sm:leading-[1.65]">
+            <BidiText text={unit.summary} />
+          </p>
         </div>
-
-        <span className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[11px] leading-none font-semibold text-muted-foreground">
-          <Clock aria-hidden="true" strokeWidth={1.75} className="size-3" />
-          <span>به‌زودی</span>
-        </span>
       </div>
     );
   }
@@ -73,18 +70,18 @@ export function UnitBanner({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border px-4 py-3.5 sm:px-5 sm:py-4",
+        "relative overflow-hidden rounded-2xl border px-3.5 py-3 sm:px-5 sm:py-4",
         isOpen &&
           "bg-math-dots border-unit-edge bg-unit-solid text-unit-on-solid shadow-[0_4px_0_0_var(--unit-edge)]",
         isLocked && "border-border/85 bg-card/92 text-foreground"
       )}
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <div className="flex min-w-0 flex-1 items-center gap-3.5">
+      <div className="flex flex-col gap-2.5 sm:gap-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="grid min-w-0 flex-1 grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1.5 sm:gap-x-3.5 sm:gap-y-0.5">
             <span
               className={cn(
-                "flex size-12 shrink-0 items-center justify-center rounded-xl text-xl font-black sm:size-[52px] sm:text-2xl",
+                "flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-black sm:row-span-2 sm:size-[52px] sm:rounded-xl sm:text-2xl",
                 isOpen
                   ? "bg-unit-on-solid/18 text-unit-on-solid"
                   : "bg-secondary text-muted-foreground"
@@ -93,70 +90,45 @@ export function UnitBanner({
               {toPersianDigits(unit.order)}
             </span>
 
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <h2
-                className={cn(
-                  "text-lg leading-snug font-bold sm:text-xl",
-                  isLocked && "text-foreground/85"
-                )}
-              >
-                <BidiText text={unit.title} />
-              </h2>
-              <p
-                className={cn(
-                  "text-xs leading-[1.65] [text-wrap:balance] sm:text-sm",
-                  isOpen ? "text-unit-on-solid/90" : "text-muted-foreground"
-                )}
-              >
-                <BidiText text={unit.summary} />
-              </p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center justify-between gap-2 sm:flex-col sm:items-end sm:justify-start sm:gap-1.5">
-            <div className="text-[11px] leading-none font-semibold">
-              {isCompleted ? (
-                <span className="inline-flex items-center gap-1 text-unit-on-solid/95">
-                  <CheckCircle2
-                    aria-hidden="true"
-                    strokeWidth={2}
-                    className="size-3"
-                  />
-                  <span>تکمیل شده</span>
-                </span>
-              ) : isLocked ? (
-                <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <Lock
-                    aria-hidden="true"
-                    strokeWidth={1.75}
-                    className="size-3"
-                  />
-                  <span>{toPersianDigits(totalInUnit)} درس</span>
-                </span>
-              ) : (
-                <span className="text-unit-on-solid/90">
-                  {toPersianDigits(completedInUnit)} از{" "}
-                  {toPersianDigits(totalInUnit)} درس
-                </span>
+            <h2
+              className={cn(
+                "min-w-0 text-[15px] leading-snug font-bold sm:text-xl",
+                isLocked && "text-foreground/85"
               )}
-            </div>
-
-            {continueHref && isOpen ? (
-              <Button
-                variant="outline"
-                render={<Link href={continueHref} />}
-                nativeButton={false}
-                className="min-h-[44px] shrink-0 gap-2 border-unit-edge bg-unit-on-solid px-4 text-unit-solid shadow-[0_2px_0_0_var(--unit-edge)] hover:bg-unit-on-solid/92"
-              >
-                <span>{ctaLabel}</span>
-                <ArrowLeft
-                  aria-hidden="true"
-                  strokeWidth={2}
-                  className="size-4"
-                />
-              </Button>
-            ) : null}
+            >
+              <BidiText text={unit.title} />
+            </h2>
+            <p
+              className={cn(
+                "col-span-2 text-[11px] leading-[1.6] [text-wrap:balance] sm:col-span-1 sm:text-sm sm:leading-[1.65]",
+                isOpen ? "text-unit-on-solid/90" : "text-muted-foreground"
+              )}
+            >
+              <BidiText text={unit.summary} />
+            </p>
           </div>
+
+          {continueHref && isOpen ? (
+            <Button
+              variant="outline"
+              render={<Link href={continueHref} />}
+              nativeButton={false}
+              className="min-h-[44px] w-full shrink-0 gap-2 border-unit-edge bg-unit-on-solid px-4 text-unit-solid shadow-[0_2px_0_0_var(--unit-edge)] hover:bg-unit-on-solid/92 sm:w-auto"
+            >
+              <span>{ctaLabel}</span>
+              <ArrowLeft
+                aria-hidden="true"
+                strokeWidth={2}
+                className="size-4"
+              />
+            </Button>
+          ) : isLocked ? (
+            <Lock
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="hidden size-4 shrink-0 text-muted-foreground sm:block"
+            />
+          ) : null}
         </div>
 
         <div

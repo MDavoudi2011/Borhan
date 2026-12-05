@@ -35,9 +35,11 @@ export function CurriculumRoadmap({
     progress,
     effectiveStreak,
     completedCount,
+    masteredCount,
     activeLessonSlug,
     isHydrated,
     isLessonCompleted,
+    isLessonMastered,
     isLessonUnlocked,
   } = useProgress(playableSlugs);
 
@@ -170,7 +172,7 @@ export function CurriculumRoadmap({
   return (
     <div className="bg-roadmap-canvas flex flex-1 flex-col">
       <RoadmapTopBar
-        completedCount={completedCount}
+        completedCount={masteredCount}
         totalPlayableCount={totalPlayableCount}
         streak={effectiveStreak}
         xp={progress.xp}
@@ -183,6 +185,9 @@ export function CurriculumRoadmap({
             : unit.lessons.filter((item) => !item.comingSoon);
           const completedInUnit = playableInUnit.filter((item) =>
             isLessonCompleted(item.slug)
+          ).length;
+          const masteredInUnit = playableInUnit.filter((item) =>
+            isLessonMastered(item.slug)
           ).length;
           const allCompletedInUnit =
             playableInUnit.length > 0 &&
@@ -241,7 +246,7 @@ export function CurriculumRoadmap({
               <UnitBanner
                 unit={unit}
                 status={unitStatus}
-                completedInUnit={completedInUnit}
+                completedInUnit={masteredInUnit}
                 continueHref={
                   nextUnitLesson ? `/learn/${nextUnitLesson.slug}` : undefined
                 }

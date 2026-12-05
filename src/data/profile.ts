@@ -6,7 +6,7 @@ export const PROFILE_COPY = {
   stats: {
     xpLabel: "امتیاز",
     streakLabel: "روز پیوسته",
-    lessonsLabel: "درس‌ها",
+    lessonsLabel: "مسلط‌شده",
   },
   guest: {
     title: "پیشرفت خود را ذخیره کنید",

@@ -145,6 +145,19 @@ export function isLessonCompletedInProgress(
   return Object.prototype.hasOwnProperty.call(progress.completedLessons, slug);
 }
 
+export function isLessonMasteredInProgress(
+  progress: ProgressData,
+  slug: string,
+  orderedPlayableSlugs: readonly string[],
+  placementLessonSlug?: string | null
+): boolean {
+  if (isLessonCompletedInProgress(progress, slug)) return true;
+  if (!placementLessonSlug) return false;
+  const index = orderedPlayableSlugs.indexOf(slug);
+  const placementIndex = orderedPlayableSlugs.indexOf(placementLessonSlug);
+  return index !== -1 && placementIndex !== -1 && index < placementIndex;
+}
+
 export function isLessonUnlockedInProgress(
   progress: ProgressData,
   slug: string,

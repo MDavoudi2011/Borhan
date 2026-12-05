@@ -169,7 +169,7 @@ export const APPLICATIONS_SECTION = {
 
 export const CURRICULUM_PREVIEW_COPY = {
   heading: "سرفصل‌های آموزشی",
-  enterRoadmapLabel: "مشاهدهٔ کامل مسیر یادگیری",
+  enterRoadmapLabel: "مشاهدهٔ کامل",
 } as const;
 
 export const CLOSING_CTA_COPY = {

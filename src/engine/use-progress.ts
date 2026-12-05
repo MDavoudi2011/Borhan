@@ -12,6 +12,7 @@ import {
   GUEST_PLACEMENT_STORAGE_KEY,
   hasProgressData,
   isLessonCompletedInProgress,
+  isLessonMasteredInProgress,
   isLessonUnlockedInProgress,
   PROGRESS_STORAGE_KEY,
   readGuestPlacementFromStorage,
@@ -295,6 +296,17 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     [progress]
   );
 
+  const isLessonMastered = useCallback(
+    (slug: string): boolean =>
+      isLessonMasteredInProgress(
+        progress,
+        slug,
+        orderedPlayableSlugs ?? [],
+        effectivePlacementSlug
+      ),
+    [progress, orderedPlayableSlugs, effectivePlacementSlug]
+  );
+
   const isLessonUnlocked = useCallback(
     (slug: string): boolean =>
       isLessonUnlockedInProgress(
@@ -325,6 +337,16 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
         isLessonCompletedInProgress(progress, slug)
       ).length
     : Object.keys(progress.completedLessons).length;
+  const masteredCount = orderedPlayableSlugs
+    ? orderedPlayableSlugs.filter((slug) =>
+        isLessonMasteredInProgress(
+          progress,
+          slug,
+          orderedPlayableSlugs,
+          effectivePlacementSlug
+        )
+      ).length
+    : completedCount;
   const activeLessonSlug = getActiveLessonSlug(
     progress,
     orderedPlayableSlugs ?? [],
@@ -340,12 +362,14 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     progress,
     effectiveStreak,
     completedCount,
+    masteredCount,
     activeLessonSlug,
     placementLessonSlug: effectivePlacementSlug,
     isHydrated,
     completeLesson,
     unlockViaUnitExam,
     isLessonCompleted,
+    isLessonMastered,
     isLessonUnlocked,
     resetProgress,
     refreshRemoteProgress,

@@ -36,7 +36,7 @@ export function ProfileHub({
     setAvatarUrlLocal,
     refreshUser,
   } = useAuth();
-  const { progress, effectiveStreak, completedCount, isHydrated } =
+  const { progress, effectiveStreak, masteredCount, isHydrated } =
     useProgress(playableSlugs);
   const [editOpen, setEditOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -61,7 +61,7 @@ export function ProfileHub({
         <ProfileGuestView
           xp={progress.xp}
           streak={effectiveStreak}
-          completedCount={completedCount}
+          completedCount={masteredCount}
           totalPlayableCount={totalPlayableCount}
         />
       ) : (
@@ -78,7 +78,7 @@ export function ProfileHub({
           <ProfileStatsGrid
             xp={progress.xp}
             streak={effectiveStreak}
-            completedCount={completedCount}
+            completedCount={masteredCount}
             totalPlayableCount={totalPlayableCount}
           />
 

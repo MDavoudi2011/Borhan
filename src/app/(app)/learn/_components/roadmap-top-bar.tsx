@@ -23,7 +23,7 @@ export function RoadmapTopBar({
         className="mx-auto grid w-full max-w-2xl grid-cols-3 items-center px-4 py-1.5 sm:px-6"
       >
         <div
-          title="درس‌های تکمیل‌شده"
+          title="درس‌های مسلط‌شده"
           className="flex min-h-[44px] items-center justify-center gap-1.5 text-sm"
         >
           <CheckCircle2
