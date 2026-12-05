@@ -83,7 +83,7 @@ export function OnboardingPlacementStep({
         </h1>
         <MathText
           text={question.prompt}
-          className="text-xs text-muted-foreground sm:text-sm"
+          className="text-xs leading-[1.8] text-muted-foreground sm:text-sm"
         />
       </div>
 

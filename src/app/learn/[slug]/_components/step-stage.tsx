@@ -24,14 +24,6 @@ export interface StepStageProps {
   onCheck: () => void;
 }
 
-const STEP_TYPE_LABELS: Record<LessonStep["type"], string> = {
-  concept: "درسنامهٔ کوتاه",
-  "tactic-select": "انتخاب تاکتیک",
-  "fill-blank": "تکمیل دستور",
-  "goal-predict": "پیش‌بینی هدف بعدی",
-  "code-write": "اثبات‌نویسی با کد",
-};
-
 export function StepStage({
   step,
   displayedProofState,
@@ -48,26 +40,23 @@ export function StepStage({
   onCheck,
 }: StepStageProps) {
   return (
-    <div className="animate-step-enter flex flex-col gap-5 sm:gap-6">
-      <div className="flex flex-col gap-2">
-        <span className="text-xs font-semibold text-primary">
-          {STEP_TYPE_LABELS[step.type]}
-        </span>
-        <h1 className="text-xl leading-[1.4] font-bold text-foreground sm:text-2xl">
+    <div className="animate-step-enter flex flex-col gap-3.5 sm:gap-6">
+      <div className="flex flex-col gap-1.5 sm:gap-2">
+        <h1 className="text-[17px] leading-[1.45] font-bold text-foreground sm:text-2xl sm:leading-[1.4]">
           <BidiText text={step.title} />
         </h1>
         <MathText
           text={step.prompt}
-          className="text-[15px] text-muted-foreground sm:text-base"
+          className="text-[13.5px] leading-[1.8] text-muted-foreground sm:text-base sm:leading-[1.9]"
         />
 
         {step.type === "concept" ? (
-          <div className="flex flex-col gap-2.5 pt-1">
+          <div className="flex flex-col gap-2 pt-0.5 sm:gap-2.5 sm:pt-1">
             {step.body.map((paragraph, index) => (
               <MathText
                 key={index}
                 text={paragraph}
-                className="text-[15px] text-foreground sm:text-base"
+                className="text-[13.5px] leading-[1.85] text-foreground sm:text-base sm:leading-[1.9]"
               />
             ))}
           </div>

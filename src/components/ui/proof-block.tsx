@@ -86,34 +86,34 @@ function ProofBlock({
       {...props}
     >
       {title ? (
-        <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5">
-          <span className="text-xs font-semibold text-foreground">
+        <div className="flex items-center justify-between gap-2.5 border-b border-border bg-card px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
+          <span className="min-w-0 truncate text-[11px] font-semibold text-foreground sm:text-xs">
             <BidiText text={title} />
           </span>
           <span
             dir="ltr"
-            className="font-mono text-xs text-muted-foreground"
+            className="shrink-0 font-mono text-[11px] text-muted-foreground sm:text-xs"
           >
             {languageLabel}
           </span>
         </div>
       ) : null}
 
-      <div dir="ltr" className="overflow-x-auto px-4 py-3.5 text-left">
-        <pre className="font-mono text-sm leading-7 tabular-nums">
+      <div dir="ltr" className="overflow-x-auto px-2.5 py-2.5 text-left sm:px-4 sm:py-3.5">
+        <pre className="font-mono text-xs leading-6 tabular-nums sm:text-sm sm:leading-7">
           <code className="flex flex-col">
             {lines.map((line) => (
               <span
                 key={line.lineNumber}
                 className={cn(
-                  "flex min-w-max items-baseline gap-4 rounded-sm px-2 transition-colors duration-150",
+                  "flex min-w-max items-baseline gap-2.5 rounded-sm px-1.5 transition-colors duration-150 sm:gap-4 sm:px-2",
                   line.highlighted &&
                     (isAccomplished ? "bg-success-surface" : "bg-accent")
                 )}
               >
                 <span
                   aria-hidden="true"
-                  className="w-5 shrink-0 select-none text-right text-xs text-muted-foreground"
+                  className="w-4 shrink-0 select-none text-right text-[11px] text-muted-foreground sm:w-5 sm:text-xs"
                 >
                   {line.lineNumber}
                 </span>
@@ -137,13 +137,13 @@ function ProofBlock({
         <div
           dir="ltr"
           className={cn(
-            "overflow-x-auto border-t px-4 py-3.5 text-left font-mono text-sm leading-7 transition-colors duration-200",
+            "overflow-x-auto border-t px-3 py-2.5 text-left font-mono text-xs leading-6 transition-colors duration-200 sm:px-4 sm:py-3.5 sm:text-sm sm:leading-7",
             isAccomplished
               ? "border-success-border bg-success-surface"
               : "border-border bg-card"
           )}
         >
-          <div className="mb-1.5 text-xs font-medium text-muted-foreground">
+          <div className="mb-1 text-[11px] font-medium text-muted-foreground sm:mb-1.5 sm:text-xs">
             Tactic state
           </div>
           {isAccomplished ? (

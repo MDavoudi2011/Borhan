@@ -5,7 +5,7 @@ import { BidiText } from "@/components/ui/bidi-text";
 import { cn } from "@/lib/utils";
 
 const calloutVariants = cva(
-  "flex items-start gap-3 rounded-xl border p-4 text-sm leading-relaxed",
+  "flex flex-col gap-1.5 rounded-xl border p-3 text-[13px] leading-[1.75] sm:gap-2 sm:p-4 sm:text-sm sm:leading-relaxed",
   {
     variants: {
       tone: {
@@ -62,25 +62,25 @@ function Callout({
       className={cn(calloutVariants({ tone, className }))}
       {...props}
     >
-      <Icon
-        aria-hidden="true"
-        strokeWidth={1.75}
-        className={cn("mt-0.5 size-4 shrink-0", TONE_ICON_CLASSES[tone])}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-semibold">
+      <div className="flex items-center gap-2">
+        <Icon
+          aria-hidden="true"
+          strokeWidth={1.85}
+          className={cn("size-4 shrink-0", TONE_ICON_CLASSES[tone])}
+        />
+        <p className="min-w-0 leading-snug font-semibold">
           <BidiText text={title} />
         </p>
-        {children ? <div>{children}</div> : null}
-        {codeSnippet ? (
-          <code
-            dir="ltr"
-            className="mt-1.5 block max-w-full overflow-x-auto rounded-md border border-border bg-card px-2.5 py-1.5 text-left font-mono text-xs text-foreground"
-          >
-            {codeSnippet}
-          </code>
-        ) : null}
       </div>
+      {children ? <div className="min-w-0">{children}</div> : null}
+      {codeSnippet ? (
+        <code
+          dir="ltr"
+          className="mt-0.5 block max-w-full overflow-x-auto rounded-md border border-border bg-card px-2.5 py-1.5 text-left font-mono text-xs text-foreground"
+        >
+          {codeSnippet}
+        </code>
+      ) : null}
     </div>
   );
 }

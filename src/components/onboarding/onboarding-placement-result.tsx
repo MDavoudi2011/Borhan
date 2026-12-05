@@ -65,7 +65,7 @@ export function OnboardingPlacementResult({
 
         <MathText
           text={feedbackFa}
-          className="text-xs text-muted-foreground sm:text-sm"
+          className="text-xs leading-[1.8] text-muted-foreground sm:text-sm"
         />
 
         <div className="flex flex-col gap-1 border-t border-border pt-4">

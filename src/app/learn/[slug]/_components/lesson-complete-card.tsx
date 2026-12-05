@@ -43,25 +43,25 @@ export function LessonCompleteCard({
 
   return (
     <div className="animate-step-enter my-auto w-full">
-      <Card className="gap-0 border-success-border pt-0">
-        <div className="flex flex-col items-center gap-3.5 border-b border-success-border bg-success-surface px-5 py-7 text-center sm:px-8 sm:py-9">
+      <Card className="gap-0 border-success-border pt-0 [--card-spacing:--spacing(3.5)] sm:[--card-spacing:--spacing(6)]">
+        <div className="flex flex-col items-center gap-2.5 border-b border-success-border bg-success-surface px-4 py-5 text-center sm:gap-3.5 sm:px-8 sm:py-9">
           <div className="relative flex items-center justify-center">
             <span
               aria-hidden="true"
               className="animate-ring-pulse absolute inset-0 rounded-full border-2 border-success"
             />
-            <div className="animate-celebrate-pop flex size-14 items-center justify-center rounded-full border-2 border-success-edge bg-success text-success-on-solid">
-              <CheckCircle2 aria-hidden="true" strokeWidth={2} className="size-7" />
+            <div className="animate-celebrate-pop flex size-12 items-center justify-center rounded-full border-2 border-success-edge bg-success text-success-on-solid sm:size-14">
+              <CheckCircle2 aria-hidden="true" strokeWidth={2} className="size-6 sm:size-7" />
             </div>
           </div>
 
           <div className="flex flex-col items-center gap-1.5">
-            <h1 className="text-xl leading-[1.4] font-bold text-foreground sm:text-2xl">
+            <h1 className="text-lg leading-[1.4] font-bold text-foreground sm:text-2xl">
               {isJumpUnlock
                 ? "میان‌بر با موفقیت باز شد"
                 : "درس با موفقیت کامل شد"}
             </h1>
-            <p className="text-sm font-medium text-success-foreground">
+            <p className="text-xs font-medium text-success-foreground sm:text-sm">
               {isJumpUnlock ? (
                 "آزمون تایید شد و فصل جدید برای شما باز شد."
               ) : (
@@ -97,35 +97,35 @@ export function LessonCompleteCard({
           </div>
         </div>
 
-        <CardContent className="py-5 sm:py-6">
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-success-border bg-success-surface/65 px-2.5 py-3.5 text-center sm:p-4">
+        <CardContent className="py-4 sm:py-6">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <div className="flex flex-col items-center gap-1 rounded-xl border border-success-border bg-success-surface/65 px-2 py-2.5 text-center sm:gap-1.5 sm:p-4">
               <div className="flex items-center gap-1.5 text-success">
-                <CheckCircle2 aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
-                <span className="text-xs font-medium text-success-foreground">گام‌ها</span>
+                <CheckCircle2 aria-hidden="true" strokeWidth={1.75} className="size-3.5 shrink-0 sm:size-4" />
+                <span className="text-[11px] font-medium text-success-foreground sm:text-xs">گام‌ها</span>
               </div>
-              <span className="text-lg font-bold text-foreground sm:text-xl">
+              <span className="whitespace-nowrap text-[15px] font-bold text-foreground sm:text-xl">
                 {toPersianDigits(summary.totalSteps)} از{" "}
                 {toPersianDigits(summary.totalSteps)}
               </span>
             </div>
 
-            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-primary/30 bg-accent/70 px-2.5 py-3.5 text-center sm:p-4">
+            <div className="flex flex-col items-center gap-1 rounded-xl border border-primary/30 bg-accent/70 px-2 py-2.5 text-center sm:gap-1.5 sm:p-4">
               <div className="flex items-center gap-1.5 text-primary">
-                <Target aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
-                <span className="text-xs font-medium text-accent-foreground">دقت</span>
+                <Target aria-hidden="true" strokeWidth={1.75} className="size-3.5 shrink-0 sm:size-4" />
+                <span className="text-[11px] font-medium text-accent-foreground sm:text-xs">دقت</span>
               </div>
-              <span className="text-lg font-bold text-foreground sm:text-xl">
+              <span className="whitespace-nowrap text-[15px] font-bold text-foreground sm:text-xl">
                 {toPersianDigits(accuracyPercent)}٪
               </span>
             </div>
 
-            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-hint-border bg-hint-surface/70 px-2.5 py-3.5 text-center sm:p-4">
+            <div className="flex flex-col items-center gap-1 rounded-xl border border-hint-border bg-hint-surface/70 px-2 py-2.5 text-center sm:gap-1.5 sm:p-4">
               <div className="flex items-center gap-1.5 text-hint">
-                <Clock aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
-                <span className="text-xs font-medium text-hint-foreground">زمان</span>
+                <Clock aria-hidden="true" strokeWidth={1.75} className="size-3.5 shrink-0 sm:size-4" />
+                <span className="text-[11px] font-medium text-hint-foreground sm:text-xs">زمان</span>
               </div>
-              <span className="text-lg font-bold text-foreground sm:text-xl">
+              <span className="whitespace-nowrap text-[15px] font-bold text-foreground sm:text-xl">
                 {toPersianDigits(summary.formattedDuration)}
               </span>
             </div>
@@ -133,13 +133,13 @@ export function LessonCompleteCard({
         </CardContent>
 
         <CardFooter className="flex flex-col gap-3 bg-card sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
             {jumpTargetSlug ? (
               <Button
                 variant="success"
                 render={<Link href={`/learn/${jumpTargetSlug}`} />}
                 nativeButton={false}
-                className="flex-1 px-5 sm:flex-none"
+                className="flex-1 px-3.5 text-[13px] sm:flex-none sm:px-5 sm:text-sm"
               >
                 ورود به فصل جدید
               </Button>
@@ -148,7 +148,7 @@ export function LessonCompleteCard({
                 variant="success"
                 render={<Link href={`/learn/${nextLesson.slug}`} />}
                 nativeButton={false}
-                className="flex-1 px-5 sm:flex-none"
+                className="flex-1 px-3.5 text-[13px] sm:flex-none sm:px-5 sm:text-sm"
               >
                 ادامه به درس بعدی
               </Button>
@@ -157,7 +157,7 @@ export function LessonCompleteCard({
                 variant="success"
                 render={<Link href="/learn" />}
                 nativeButton={false}
-                className="flex-1 px-5 sm:flex-none"
+                className="flex-1 px-3.5 text-[13px] sm:flex-none sm:px-5 sm:text-sm"
               >
                 بازگشت به مسیر یادگیری
               </Button>
@@ -168,7 +168,7 @@ export function LessonCompleteCard({
                 type="button"
                 variant="outline"
                 onClick={onRestart}
-                className="flex-1 px-4 sm:flex-none"
+                className="flex-1 px-3 text-[13px] sm:flex-none sm:px-4 sm:text-sm"
               >
                 <RotateCcw strokeWidth={1.75} data-icon="inline-start" />
                 <span>مرور درس</span>

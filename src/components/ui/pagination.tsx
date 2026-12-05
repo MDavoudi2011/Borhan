@@ -96,8 +96,7 @@ function renderPageTokens(
         aria-label={`صفحهٔ ${toPersianDigits(item)}`}
         aria-current={isActive ? "page" : undefined}
         className={cn(
-          "inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          compact ? "size-10" : "size-11",
+          "inline-flex size-11 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
           isActive
             ? "border-primary-border bg-primary font-bold text-primary-foreground shadow-[0_2px_0_0_var(--primary-border)]"
             : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent hover:text-accent-foreground active:scale-95"
@@ -132,17 +131,17 @@ export function Pagination({
         disabled={!canGoPrev}
         onClick={() => canGoPrev && onPageChange(currentPage - 1)}
         aria-label="صفحهٔ قبلی"
-        className="inline-flex size-10 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-card px-0 text-xs font-semibold text-foreground transition-colors duration-150 outline-none hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 sm:w-auto sm:px-3.5 sm:text-sm"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-card px-0 text-xs font-semibold text-foreground transition-colors duration-150 outline-none hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 sm:w-auto sm:px-3.5 sm:text-sm"
       >
         <ChevronRight aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" />
-        <span className="hidden sm:inline">قبلی</span>
+        <span className="pagination-label">قبلی</span>
       </button>
 
-      <div className="flex items-center gap-1 sm:hidden">
+      <div className="pagination-mobile items-center gap-1">
         {renderPageTokens(compactItems, currentPage, onPageChange, true)}
       </div>
 
-      <div className="hidden items-center gap-1.5 sm:flex">
+      <div className="pagination-desktop items-center gap-1.5">
         {renderPageTokens(desktopItems, currentPage, onPageChange, false)}
       </div>
 
@@ -151,9 +150,9 @@ export function Pagination({
         disabled={!canGoNext}
         onClick={() => canGoNext && onPageChange(currentPage + 1)}
         aria-label="صفحهٔ بعدی"
-        className="inline-flex size-10 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-card px-0 text-xs font-semibold text-foreground transition-colors duration-150 outline-none hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 sm:w-auto sm:px-3.5 sm:text-sm"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-border bg-card px-0 text-xs font-semibold text-foreground transition-colors duration-150 outline-none hover:border-primary/50 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 sm:w-auto sm:px-3.5 sm:text-sm"
       >
-        <span className="hidden sm:inline">بعدی</span>
+        <span className="pagination-label">بعدی</span>
         <ChevronLeft aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" />
       </button>
     </nav>

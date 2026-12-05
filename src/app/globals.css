@@ -456,6 +456,32 @@
   animation: borhan-nav-progress 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+.pagination-mobile {
+  display: flex;
+}
+
+.pagination-desktop {
+  display: none;
+}
+
+.pagination-label {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .pagination-mobile {
+    display: none;
+  }
+
+  .pagination-desktop {
+    display: flex;
+  }
+
+  .pagination-label {
+    display: inline;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -91,7 +91,7 @@ export function ProofPlayer({
         closeAriaLabel={closeAriaLabel}
       />
 
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-3.5 py-4 sm:px-6 sm:py-8">
         {state.isCompleted ? (
           renderCompleted({ summary: completionSummary, onRestart: onReset })
         ) : (

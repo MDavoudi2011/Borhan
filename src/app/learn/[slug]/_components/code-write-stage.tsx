@@ -73,7 +73,7 @@ export function CodeWriteStage({
             : "border-border"
       )}
     >
-      <div className="flex h-[188px] flex-col sm:h-[212px]">
+      <div className="flex h-[176px] flex-col sm:h-[212px]">
         <LeanCodeEditor
           value={code}
           onChange={onCodeChange}
@@ -88,7 +88,7 @@ export function CodeWriteStage({
         aria-label={PRACTICE_COPY.workspace.statusHeading}
         className="flex flex-col border-t border-border bg-card"
       >
-        <div className="flex h-9 items-center justify-between gap-2 border-b border-border px-3.5">
+        <div className="flex h-9 items-center justify-between gap-2 border-b border-border px-3 sm:px-3.5">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
             <Terminal
               aria-hidden="true"
@@ -115,35 +115,38 @@ export function CodeWriteStage({
         </div>
 
         {!isAccomplished ? (
-          <div className="flex flex-col gap-2.5 p-3.5">
+          <div className="flex flex-col gap-2 p-2.5 sm:gap-2.5 sm:p-3.5">
             {hasError && checkResult?.error ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-xs leading-[1.75] text-destructive-foreground"
+                className="flex flex-col gap-1 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-xs leading-[1.7] text-destructive-foreground"
               >
-                <AlertCircle
-                  aria-hidden="true"
-                  strokeWidth={2}
-                  className="mt-0.5 size-4 shrink-0 text-destructive"
-                />
-                <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex items-center gap-1.5">
+                  <AlertCircle
+                    aria-hidden="true"
+                    strokeWidth={2}
+                    className="size-3.5 shrink-0 text-destructive"
+                  />
                   <span className="font-sans font-bold">
                     خط {toPersianDigits(checkResult.error.line)}
                   </span>
-                  <span>{checkResult.error.messageFa}</span>
                 </div>
+                <span className="min-w-0">{checkResult.error.messageFa}</span>
               </div>
             ) : isIncomplete ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-hint-border bg-hint-surface px-3 py-2.5 text-xs leading-[1.75] text-hint-foreground"
+                className="flex flex-col gap-1 rounded-xl border border-hint-border bg-hint-surface px-3 py-2.5 text-xs leading-[1.7] text-hint-foreground"
               >
-                <AlertCircle
-                  aria-hidden="true"
-                  strokeWidth={2}
-                  className="mt-0.5 size-4 shrink-0 text-hint"
-                />
-                <span>اثبات هنوز کامل نشده است؛ هدف باقی‌مانده را ببندید.</span>
+                <div className="flex items-center gap-1.5">
+                  <AlertCircle
+                    aria-hidden="true"
+                    strokeWidth={2}
+                    className="size-3.5 shrink-0 text-hint"
+                  />
+                  <span className="font-sans font-bold">اثبات کامل نشده است</span>
+                </div>
+                <span className="min-w-0">هدف باقی‌مانده را ببندید.</span>
               </div>
             ) : null}
 
@@ -153,7 +156,7 @@ export function CodeWriteStage({
                 <div
                   key={idx}
                   dir="ltr"
-                  className="overflow-x-auto rounded-xl border border-border bg-surface-code px-3 py-2.5 text-left font-mono text-xs leading-[1.65]"
+                  className="overflow-x-auto rounded-xl border border-border bg-surface-code px-2.5 py-2 text-left font-mono text-xs leading-6 sm:px-3 sm:py-2.5 sm:leading-[1.65]"
                 >
                   {displayResult.goals.length > 1 ? (
                     <div className="mb-1 text-[11px] font-semibold text-muted-foreground">

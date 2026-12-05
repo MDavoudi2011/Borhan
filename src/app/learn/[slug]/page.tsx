@@ -67,7 +67,7 @@ export default function LessonPage({ params }: LessonPageProps) {
           className="flex min-h-dvh flex-col bg-background"
         >
           <div className="h-[60px] border-b border-border bg-card" />
-          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-8">
             <div className="h-7 w-1/3 animate-pulse rounded-md bg-muted" />
             <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
             <div className="h-56 w-full animate-pulse rounded-xl border border-border bg-card" />

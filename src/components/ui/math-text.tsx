@@ -109,7 +109,7 @@ function renderInlineSegment(seg: InlineSegment, key: React.Key) {
       <span
         key={key}
         dir="ltr"
-        className="my-2.5 block overflow-x-auto rounded-xl border border-border bg-card px-4 py-3 text-center"
+        className="my-2 block overflow-x-auto rounded-xl border border-border bg-card px-3 py-2.5 text-center sm:my-2.5 sm:px-4 sm:py-3"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -141,7 +141,7 @@ export function MathText({ text, className }: MathTextProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 text-start text-[15px] leading-[1.9] [text-wrap:pretty] sm:text-base",
+        "flex flex-col gap-2 text-start [text-wrap:pretty] sm:gap-3",
         className
       )}
     >
@@ -159,7 +159,7 @@ export function MathText({ text, className }: MathTextProps) {
             <div
               key={pIdx}
               dir="ltr"
-              className="overflow-x-auto rounded-xl border border-border bg-card px-4 py-3 text-center"
+              className="overflow-x-auto rounded-xl border border-border bg-card px-3 py-2.5 text-center sm:px-4 sm:py-3"
               dangerouslySetInnerHTML={{ __html: html }}
             />
           );
@@ -168,7 +168,7 @@ export function MathText({ text, className }: MathTextProps) {
         const segments = tokenizeMathText(trimmed);
 
         return (
-          <p key={pIdx} className="leading-[1.9] [text-wrap:pretty]">
+          <p key={pIdx} className="[text-wrap:pretty]">
             {segments.map((seg, sIdx) => {
               if (seg.kind === "bold") {
                 return (
