@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { AlertCircle, CheckCircle2, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { XpAmount } from "@/components/ui/xp-amount";
 import { PRACTICE_COPY } from "@/data/practice";
 import type { CheckResult } from "@/engine/lean-checker";
 import { toPersianDigits } from "@/lib/format";
@@ -15,7 +13,7 @@ export type WorkspaceRewardState =
 
 export interface ProofStatusPanelProps {
   result: CheckResult | null;
-  rewardState: WorkspaceRewardState;
+  onOpenCompletion?: () => void;
 }
 
 interface GroupedHypothesis {
@@ -42,7 +40,7 @@ function groupHypotheses(
 
 export function ProofStatusPanel({
   result,
-  rewardState,
+  onOpenCompletion,
 }: ProofStatusPanelProps) {
   const isAccomplished = Boolean(result?.ok && result.accomplished);
   const hasError = Boolean(result?.error);
@@ -76,62 +74,27 @@ export function ProofStatusPanel({
             {PRACTICE_COPY.workspace.readyHint}
           </p>
         ) : isAccomplished ? (
-          <div className="animate-step-enter flex flex-col gap-2.5 rounded-xl border border-success-border bg-success-surface p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-sm font-bold text-success-foreground">
-                <CheckCircle2
-                  aria-hidden="true"
-                  strokeWidth={2.25}
-                  className="size-5 shrink-0 text-success"
-                />
-                <span>{PRACTICE_COPY.workspace.verifiedTitle}</span>
-              </span>
-              <span
-                dir="ltr"
-                className="font-mono text-xs font-medium text-success-foreground/85"
-              >
-                {PRACTICE_COPY.workspace.verifiedSub}
-              </span>
-            </div>
-
-            {rewardState.kind === "awarded" ? (
-              <XpAmount
-                amount={rewardState.xpAwarded}
-                showUnit
-                unitLabel={PRACTICE_COPY.daily.xpUnit}
-                className="w-fit rounded-lg bg-success/15 px-2.5 py-1 text-xs font-bold text-success-foreground"
+          <div className="animate-step-enter flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-success-border bg-success-surface px-3.5 py-2.5">
+            <span className="inline-flex items-center gap-2 text-xs font-bold text-success-foreground sm:text-sm">
+              <CheckCircle2
+                aria-hidden="true"
+                strokeWidth={2.25}
+                className="size-4 shrink-0 text-success"
               />
-            ) : rewardState.kind === "review" ? (
-              <span className="text-xs font-medium text-success-foreground/90">
-                {PRACTICE_COPY.workspace.reviewCompleted}
-              </span>
-            ) : rewardState.kind === "saving" ? (
-              <span className="text-xs text-success-foreground/85">
-                {PRACTICE_COPY.workspace.savingReward}
-              </span>
-            ) : null}
+              <span>{PRACTICE_COPY.workspace.verifiedTitle}</span>
+            </span>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1 lg:hidden">
+            {onOpenCompletion ? (
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
-                render={<Link href="/practice" />}
-                nativeButton={false}
-                className="flex-1 border-success-border bg-card text-foreground hover:bg-background"
+                onClick={onOpenCompletion}
+                className="border-success-border bg-card text-foreground hover:bg-background"
               >
-                {PRACTICE_COPY.workspace.backToPractice}
+                مشاهدهٔ نتیجه
               </Button>
-              {rewardState.kind === "guest" ? (
-                <Button
-                  size="sm"
-                  render={<Link href="/login" />}
-                  nativeButton={false}
-                  className="shrink-0"
-                >
-                  {PRACTICE_COPY.workspace.guestCta}
-                </Button>
-              ) : null}
-            </div>
+            ) : null}
           </div>
         ) : (
           <div className="flex flex-col gap-2.5">

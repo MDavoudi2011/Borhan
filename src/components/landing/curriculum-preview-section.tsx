@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock } from "lucide-react";
+import { ArrowLeft, Clock, GraduationCap, Trophy } from "lucide-react";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
 import { CURRICULUM_PREVIEW_COPY } from "@/data/landing";
@@ -8,7 +8,7 @@ import { toPersianDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export async function CurriculumPreviewSection() {
-  const { units } = await getPublishedCurriculum();
+  const { units, totalPlayableCount } = await getPublishedCurriculum();
 
   if (units.length === 0) return null;
 
@@ -18,7 +18,7 @@ export async function CurriculumPreviewSection() {
       aria-labelledby="curriculum-heading"
       className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 py-12 sm:px-6 sm:py-16"
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2
             id="curriculum-heading"
@@ -36,53 +36,64 @@ export async function CurriculumPreviewSection() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {units.map((unit) => {
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+          {units.map((unit, unitIndex) => {
             const playableCount = unit.lessons.filter(
               (lesson) => !lesson.comingSoon
             ).length;
+            const hasFullWidthLast = unit.lessons.length % 2 === 1;
 
             return (
               <div
                 key={unit.id}
                 className={cn(
-                  "flex min-w-0 flex-col overflow-hidden rounded-2xl border",
-                  unit.comingSoon
-                    ? "border-dashed border-border bg-card/75"
-                    : "border-primary/35 bg-card"
+                  `unit-theme-${unit.order % 6}`,
+                  unitIndex > 0 && "border-t border-border"
                 )}
               >
                 <div
                   className={cn(
-                    "flex flex-col gap-2 border-b px-5 py-4 sm:px-6",
+                    "px-5 py-4 sm:px-6",
                     unit.comingSoon
-                      ? "border-border bg-secondary/60 text-muted-foreground"
-                      : "bg-math-dots border-primary-border bg-primary text-primary-foreground"
+                      ? "border-b border-border bg-secondary/70 text-foreground"
+                      : "bg-math-dots border-b border-unit-edge/50 bg-unit-solid text-unit-on-solid"
                   )}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
                       <span
                         className={cn(
-                          "flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold",
+                          "flex size-10 shrink-0 items-center justify-center rounded-xl text-base font-black sm:size-11 sm:text-lg",
                           unit.comingSoon
-                            ? "bg-secondary text-muted-foreground"
-                            : "bg-primary-foreground/18 text-primary-foreground"
+                            ? "bg-card text-muted-foreground"
+                            : "bg-unit-on-solid/18 text-unit-on-solid"
                         )}
                       >
                         {toPersianDigits(unit.order)}
                       </span>
 
-                      <h3
-                        className={cn(
-                          "min-w-0 text-lg leading-snug font-bold",
-                          unit.comingSoon
-                            ? "text-foreground"
-                            : "text-primary-foreground"
-                        )}
-                      >
-                        <BidiText text={unit.title} />
-                      </h3>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <h3
+                          className={cn(
+                            "text-base leading-snug font-bold sm:text-lg",
+                            unit.comingSoon
+                              ? "text-foreground"
+                              : "text-unit-on-solid"
+                          )}
+                        >
+                          <BidiText text={unit.title} />
+                        </h3>
+                        <p
+                          className={cn(
+                            "text-xs leading-[1.65] [text-wrap:balance] sm:text-sm",
+                            unit.comingSoon
+                              ? "text-muted-foreground"
+                              : "text-unit-on-solid/90"
+                          )}
+                        >
+                          <BidiText text={unit.summary} />
+                        </p>
+                      </div>
                     </div>
 
                     {unit.comingSoon ? (
@@ -95,78 +106,108 @@ export async function CurriculumPreviewSection() {
                         <span>به‌زودی</span>
                       </span>
                     ) : (
-                      <span className="shrink-0 text-xs font-semibold text-primary-foreground/95">
+                      <span className="shrink-0 text-xs font-semibold text-unit-on-solid/90">
                         {toPersianDigits(playableCount)} درس
                       </span>
                     )}
                   </div>
-
-                  <p
-                    className={cn(
-                      "text-xs leading-[1.75] [text-wrap:balance] sm:text-sm",
-                      unit.comingSoon ? "text-muted-foreground" : "opacity-90"
-                    )}
-                  >
-                    <BidiText text={unit.summary} />
-                  </p>
                 </div>
 
-                <ol className="flex flex-1 flex-col divide-y divide-border px-5 py-2 sm:px-6">
-                  {unit.lessons.map((lesson) =>
-                    lesson.comingSoon ? (
+                <ol className="grid grid-cols-1 md:grid-cols-2">
+                  {unit.lessons.map((lesson, idx) => {
+                    const isFullRow =
+                      hasFullWidthLast && idx === unit.lessons.length - 1;
+                    const needsRightDivider = !isFullRow && idx % 2 === 0;
+                    const rowBorderClass =
+                      idx === 0
+                        ? ""
+                        : idx === 1
+                          ? "border-t border-border md:border-t-0"
+                          : "border-t border-border";
+
+                    const isFinalExam = lesson.slug === "unit-5-exam";
+                    const marker = lesson.isExam ? (
+                      isFinalExam ? (
+                        <Trophy
+                          aria-hidden="true"
+                          strokeWidth={2}
+                          className="size-3.5"
+                        />
+                      ) : (
+                        <GraduationCap
+                          aria-hidden="true"
+                          strokeWidth={2}
+                          className="size-3.5"
+                        />
+                      )
+                    ) : (
+                      toPersianDigits(lesson.order)
+                    );
+
+                    return (
                       <li
                         key={lesson.id}
-                        className="flex items-start gap-3 py-3.5"
+                        className={cn(
+                          "min-w-0",
+                          rowBorderClass,
+                          needsRightDivider && "md:border-e md:border-border",
+                          isFullRow && "md:col-span-2"
+                        )}
                       >
-                        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-background text-xs font-semibold text-muted-foreground">
-                          {toPersianDigits(lesson.order)}
-                        </span>
-                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span className="text-sm font-semibold text-muted-foreground">
-                            <BidiText text={lesson.title} />
-                          </span>
-                          <span className="text-xs leading-[1.75] [text-wrap:balance] text-muted-foreground">
-                            <BidiText text={lesson.summary} />
-                          </span>
-                        </div>
-                      </li>
-                    ) : (
-                      <li key={lesson.id} className="py-2">
-                        <Link
-                          href={`/learn/${lesson.slug}`}
-                          className="group flex min-h-[44px] items-start gap-3 rounded-lg py-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary">
-                            {toPersianDigits(lesson.order)}
-                          </span>
-                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
-                              <BidiText text={lesson.title} />
+                        {lesson.comingSoon ? (
+                          <div className="flex h-full items-start gap-3 px-5 py-3.5 sm:px-6">
+                            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-background text-xs font-semibold text-muted-foreground">
+                              {marker}
                             </span>
-                            <span className="text-xs leading-[1.75] [text-wrap:balance] text-muted-foreground">
-                              <BidiText text={lesson.summary} />
-                            </span>
+                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="text-sm font-semibold text-muted-foreground">
+                                <BidiText text={lesson.title} />
+                              </span>
+                              <span className="text-xs leading-[1.7] [text-wrap:balance] text-muted-foreground">
+                                <BidiText text={lesson.summary} />
+                              </span>
+                            </div>
                           </div>
-                        </Link>
+                        ) : (
+                          <Link
+                            href={`/learn/${lesson.slug}`}
+                            className="group flex h-full min-h-[56px] items-start gap-3 px-5 py-3.5 transition-colors outline-none hover:bg-muted/35 focus-visible:bg-muted/45 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6"
+                          >
+                            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-unit-surface text-xs font-bold text-unit-surface-ink transition-colors group-hover:bg-unit-solid group-hover:text-unit-on-solid">
+                              {marker}
+                            </span>
+                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="text-sm font-bold text-foreground transition-colors group-hover:text-unit-solid">
+                                <BidiText text={lesson.title} />
+                              </span>
+                              <span className="text-xs leading-[1.7] [text-wrap:balance] text-muted-foreground">
+                                <BidiText text={lesson.summary} />
+                              </span>
+                            </div>
+                          </Link>
+                        )}
                       </li>
-                    )
-                  )}
+                    );
+                  })}
                 </ol>
-
-                {!unit.comingSoon ? (
-                  <div className="border-t border-border bg-secondary/40 px-5 py-3.5 sm:px-6">
-                    <Button
-                      render={<Link href="/learn" />}
-                      nativeButton={false}
-                      className="w-full"
-                    >
-                      شروع فصل {toPersianDigits(unit.order)}
-                    </Button>
-                  </div>
-                ) : null}
               </div>
             );
           })}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-secondary/40 px-5 py-4 sm:px-6">
+            <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+              {toPersianDigits(units.length)} فصل آموزشی •{" "}
+              {toPersianDigits(totalPlayableCount)} درس و آزمون تعاملی
+            </span>
+            <Button
+              render={<Link href="/learn" />}
+              nativeButton={false}
+              className="gap-2 px-5"
+            >
+              <span>شروع مسیر یادگیری</span>
+              <ArrowLeft aria-hidden="true" strokeWidth={2} className="size-4" />
+            </Button>
+          </div>
         </div>
       </div>
     </section>

@@ -24,7 +24,7 @@ export function ApplicationsSection() {
 
         <ol className="min-w-0 divide-y divide-border border-t border-border lg:col-span-7 lg:border-t-0">
           {APPLICATIONS_SECTION.items.map((item) => {
-            const ordinal = toPersianDigits(String(item.order).padStart(2, "0"));
+            const ordinal = toPersianDigits(item.order);
             return (
               <li
                 key={item.id}
@@ -32,7 +32,7 @@ export function ApplicationsSection() {
               >
                 <span
                   aria-hidden="true"
-                  className="w-10 shrink-0 pt-0.5 text-2xl leading-none font-light tracking-tight text-primary select-none sm:w-12 sm:text-3xl"
+                  className="w-7 shrink-0 pt-0.5 text-2xl leading-none font-light tracking-tight text-primary select-none sm:w-9 sm:text-3xl"
                 >
                   {ordinal}
                 </span>

@@ -86,30 +86,6 @@ export function PathNode({
             isSelected && !hasBeacon && "ring-4 ring-ring/25"
           )}
         >
-          {state === "completed" ? (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden rounded-[50%]"
-            >
-              <svg
-                viewBox="0 0 70 60"
-                preserveAspectRatio="none"
-                className="size-full"
-              >
-                <path
-                  d="M 11.2 35.4 C 8.4 36.8 6.8 34.5 7.2 31.4 C 8.6 18.0 20.6 7.4 37.2 6.8 C 40.6 6.7 41.8 8.9 39.5 10.8 L 11.2 35.4 Z"
-                  fill="white"
-                  fillOpacity="0.22"
-                />
-                <path
-                  d="M 17.8 39.6 L 46.2 14.9 C 48.0 13.3 50.6 13.5 52.6 15.1 C 55.2 17.2 57.2 19.6 58.2 21.6 C 59.1 23.4 58.6 25.4 56.8 27.0 L 29.2 50.9 C 27.2 52.6 24.4 52.3 22.4 50.8 C 19.8 48.9 17.8 46.7 16.5 44.5 C 15.5 42.8 16.1 41.1 17.8 39.6 Z"
-                  fill="white"
-                  fillOpacity="0.18"
-                />
-              </svg>
-            </span>
-          ) : null}
-
           {state === "coming-soon" ? (
             <Clock
               aria-hidden="true"

@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { LeanCodeEditor } from "@/components/practice/lean-code-editor";
 import { PaneResizer } from "@/components/practice/pane-resizer";
+import { PracticeCompleteCard } from "@/components/practice/practice-complete-card";
 import { ProblemStatementPanel } from "@/components/practice/problem-statement-panel";
 import {
   ProofStatusPanel,
@@ -34,6 +35,13 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function formatDurationMMSS(totalSeconds: number): string {
+  const safe = Math.max(1, Math.round(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
 export interface CodeWorkspaceProps {
   mode: "daily" | "exercise";
   entityId: string;
@@ -54,14 +62,21 @@ export function CodeWorkspace({
   starterCode,
 }: CodeWorkspaceProps) {
   const { user } = useAuth();
-  const { refreshRemoteProgress } = useProgress();
+  const { effectiveStreak, refreshRemoteProgress } = useProgress();
   const [code, setCode] = useState(starterCode);
   const [mobileTab, setMobileTab] = useState<"statement" | "editor">("statement");
   const [statementPct, setStatementPct] = useState(DEFAULT_STATEMENT_PCT);
   const [editorPct, setEditorPct] = useState(DEFAULT_EDITOR_PCT);
+  const [showCompletionView, setShowCompletionView] = useState(false);
+  const [elapsedFormatted, setElapsedFormatted] = useState("0:01");
 
   const splitContainerRef = useRef<HTMLDivElement>(null);
   const editorColumnRef = useRef<HTMLDivElement>(null);
+  const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, [entityId]);
 
   const initialPreview = useMemo(() => {
     const withoutSorry = starterCode.replace(/\bsorry\b/g, "");
@@ -118,13 +133,18 @@ export function CodeWorkspace({
     const check = checkLeanProof(code, starterCode);
     setResult(check);
     if (check.ok && check.accomplished) {
+      const started = startedAtRef.current ?? Date.now();
+      setElapsedFormatted(formatDurationMMSS((Date.now() - started) / 1000));
       persistCompletion();
+      setShowCompletionView(true);
     }
   }, [code, starterCode, persistCompletion]);
 
   const handleReset = useCallback(() => {
     setCode(starterCode);
     setResult(initialPreview);
+    setShowCompletionView(false);
+    startedAtRef.current = Date.now();
   }, [starterCode, initialPreview]);
 
   const handleVerticalResize = useCallback((clientX: number) => {
@@ -160,111 +180,128 @@ export function CodeWorkspace({
         xpReward={xpReward}
       />
 
-      <div className="shrink-0 border-b border-border bg-card px-3 py-2 lg:hidden">
-        <div
-          role="tablist"
-          aria-label="نمای محیط تمرین"
-          className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-secondary/70 p-1"
-        >
-          {(["statement", "editor"] as const).map((tab) => {
-            const active = mobileTab === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setMobileTab(tab)}
-                className={cn(
-                  "min-h-[44px] rounded-lg text-sm font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "bg-card text-primary shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {tab === "statement"
-                  ? PRACTICE_COPY.workspace.tabStatement
-                  : PRACTICE_COPY.workspace.tabEditor}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div
-        ref={splitContainerRef}
-        className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-row"
-      >
-        <aside
-          style={{ ["--pane-statement" as string]: `${statementPct}%` }}
-          className={cn(
-            "min-h-0 flex-1 overflow-y-auto bg-background lg:block lg:w-[var(--pane-statement)] lg:flex-none",
-            mobileTab === "statement" ? "block" : "hidden"
-          )}
-        >
-          <ProblemStatementPanel
-            statement={statement}
-            accomplished={accomplished}
+      {showCompletionView ? (
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center overflow-y-auto px-4 py-6 sm:px-6 sm:py-8">
+          <PracticeCompleteCard
+            mode={mode}
+            title={title}
+            difficulty={difficulty}
             rewardState={rewardState}
+            elapsedFormatted={elapsedFormatted}
+            streak={effectiveStreak}
+            onInspectCode={() => setShowCompletionView(false)}
           />
-        </aside>
+        </main>
+      ) : (
+        <>
+          <div className="shrink-0 border-b border-border bg-card px-3 py-2 lg:hidden">
+            <div
+              role="tablist"
+              aria-label="نمای محیط تمرین"
+              className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-secondary/70 p-1"
+            >
+              {(["statement", "editor"] as const).map((tab) => {
+                const active = mobileTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setMobileTab(tab)}
+                    className={cn(
+                      "min-h-[44px] rounded-lg text-sm font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      active
+                        ? "bg-card text-primary shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {tab === "statement"
+                      ? PRACTICE_COPY.workspace.tabStatement
+                      : PRACTICE_COPY.workspace.tabEditor}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-        <PaneResizer
-          orientation="vertical"
-          ariaLabel="تغییر عرض ستون صورت مسئله و ویرایشگر"
-          valueNow={statementPct}
-          valueMin={MIN_STATEMENT_PCT}
-          valueMax={MAX_STATEMENT_PCT}
-          onResize={handleVerticalResize}
-          onStep={(delta) =>
-            setStatementPct((prev) =>
-              clamp(prev + delta, MIN_STATEMENT_PCT, MAX_STATEMENT_PCT)
-            )
-          }
-          onReset={() => setStatementPct(DEFAULT_STATEMENT_PCT)}
-          className="hidden lg:block"
-        />
-
-        <div
-          ref={editorColumnRef}
-          className={cn(
-            "min-h-0 min-w-0 flex-1 flex-col lg:flex",
-            mobileTab === "editor" ? "flex" : "hidden"
-          )}
-        >
           <div
-            style={{ height: `${editorPct}%` }}
-            className="flex min-h-0 shrink-0 flex-col"
+            ref={splitContainerRef}
+            className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-row"
           >
-            <LeanCodeEditor
-              value={code}
-              onChange={setCode}
-              onRun={handleRun}
-              onReset={handleReset}
-              errorLine={result?.error?.line}
+            <aside
+              style={{ ["--pane-statement" as string]: `${statementPct}%` }}
+              className={cn(
+                "min-h-0 flex-1 overflow-y-auto bg-background lg:block lg:w-[var(--pane-statement)] lg:flex-none",
+                mobileTab === "statement" ? "block" : "hidden"
+              )}
+            >
+              <ProblemStatementPanel statement={statement} />
+            </aside>
+
+            <PaneResizer
+              orientation="vertical"
+              ariaLabel="تغییر عرض ستون صورت مسئله و ویرایشگر"
+              valueNow={statementPct}
+              valueMin={MIN_STATEMENT_PCT}
+              valueMax={MAX_STATEMENT_PCT}
+              onResize={handleVerticalResize}
+              onStep={(delta) =>
+                setStatementPct((prev) =>
+                  clamp(prev + delta, MIN_STATEMENT_PCT, MAX_STATEMENT_PCT)
+                )
+              }
+              onReset={() => setStatementPct(DEFAULT_STATEMENT_PCT)}
+              className="hidden lg:block"
             />
-          </div>
 
-          <PaneResizer
-            orientation="horizontal"
-            ariaLabel="تغییر ارتفاع ویرایشگر کد و وضعیت اثبات"
-            valueNow={editorPct}
-            valueMin={MIN_EDITOR_PCT}
-            valueMax={MAX_EDITOR_PCT}
-            onResize={handleHorizontalResize}
-            onStep={(delta) =>
-              setEditorPct((prev) =>
-                clamp(prev + delta, MIN_EDITOR_PCT, MAX_EDITOR_PCT)
-              )
-            }
-            onReset={() => setEditorPct(DEFAULT_EDITOR_PCT)}
-          />
+            <div
+              ref={editorColumnRef}
+              className={cn(
+                "min-h-0 min-w-0 flex-1 flex-col lg:flex",
+                mobileTab === "editor" ? "flex" : "hidden"
+              )}
+            >
+              <div
+                style={{ height: `${editorPct}%` }}
+                className="flex min-h-0 shrink-0 flex-col"
+              >
+                <LeanCodeEditor
+                  value={code}
+                  onChange={setCode}
+                  onRun={handleRun}
+                  onReset={handleReset}
+                  errorLine={result?.error?.line}
+                />
+              </div>
 
-          <div className="flex min-h-0 flex-1 flex-col">
-            <ProofStatusPanel result={result} rewardState={rewardState} />
+              <PaneResizer
+                orientation="horizontal"
+                ariaLabel="تغییر ارتفاع ویرایشگر کد و وضعیت اثبات"
+                valueNow={editorPct}
+                valueMin={MIN_EDITOR_PCT}
+                valueMax={MAX_EDITOR_PCT}
+                onResize={handleHorizontalResize}
+                onStep={(delta) =>
+                  setEditorPct((prev) =>
+                    clamp(prev + delta, MIN_EDITOR_PCT, MAX_EDITOR_PCT)
+                  )
+                }
+                onReset={() => setEditorPct(DEFAULT_EDITOR_PCT)}
+              />
+
+              <div className="flex min-h-0 flex-1 flex-col">
+                <ProofStatusPanel
+                  result={result}
+                  onOpenCompletion={
+                    accomplished ? () => setShowCompletionView(true) : undefined
+                  }
+                />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }
