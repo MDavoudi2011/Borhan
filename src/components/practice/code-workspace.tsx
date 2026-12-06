@@ -45,6 +45,7 @@ function formatDurationMMSS(totalSeconds: number): string {
 export interface CodeWorkspaceProps {
   mode: "daily" | "exercise";
   entityId: string;
+  exerciseSlug?: string;
   title: string;
   statement: string;
   difficulty: PracticeDifficulty;
@@ -55,6 +56,7 @@ export interface CodeWorkspaceProps {
 export function CodeWorkspace({
   mode,
   entityId,
+  exerciseSlug,
   title,
   statement,
   difficulty,
@@ -236,7 +238,14 @@ export function CodeWorkspace({
                 mobileTab === "statement" ? "block" : "hidden"
               )}
             >
-              <ProblemStatementPanel statement={statement} />
+              <ProblemStatementPanel
+                statement={statement}
+                communityAskHref={
+                  exerciseSlug
+                    ? `/community/new?exercise=${encodeURIComponent(exerciseSlug)}`
+                    : undefined
+                }
+              />
             </aside>
 
             <PaneResizer

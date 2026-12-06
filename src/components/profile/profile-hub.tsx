@@ -30,6 +30,7 @@ export function ProfileHub({
     user,
     displayName,
     avatarUrl,
+    reputation,
     loading,
     signOut,
     setDisplayNameLocal,
@@ -48,6 +49,7 @@ export function ProfileHub({
     setSigningOut(true);
     clearAppCachePrefix("practice:");
     clearAppCachePrefix("leaderboard:");
+    clearAppCachePrefix("community:");
     await signOut();
     router.replace("/");
     router.refresh();
@@ -80,6 +82,7 @@ export function ProfileHub({
             streak={effectiveStreak}
             completedCount={masteredCount}
             totalPlayableCount={totalPlayableCount}
+            reputation={reputation}
           />
 
           <section

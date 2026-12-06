@@ -12,9 +12,10 @@ import {
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import type { ProfileRole } from "@/lib/supabase/types";
 
 const AVATAR_REMOVED_PREFIX = "borhan_avatar_removed_";
-const PROFILE_CACHE_KEY = "borhan_profile_cache_v1";
+const PROFILE_CACHE_KEY = "borhan_profile_cache_v2";
 
 interface CachedProfileSnapshot {
   readonly userId: string;
@@ -23,6 +24,8 @@ interface CachedProfileSnapshot {
   readonly onboardingCompleted: boolean | null;
   readonly skillLevel: number;
   readonly placementLessonSlug: string | null;
+  readonly reputation: number;
+  readonly role: ProfileRole;
 }
 
 export interface OnboardingLocalUpdate {
@@ -39,6 +42,8 @@ export interface AuthContextValue {
   readonly onboardingCompleted: boolean | null;
   readonly skillLevel: number;
   readonly placementLessonSlug: string | null;
+  readonly reputation: number;
+  readonly role: ProfileRole;
   readonly verified: boolean;
   readonly profileLoaded: boolean;
   readonly loading: boolean;
@@ -57,6 +62,8 @@ const AuthContext = createContext<AuthContextValue>({
   onboardingCompleted: null,
   skillLevel: 1,
   placementLessonSlug: null,
+  reputation: 0,
+  role: "user",
   verified: true,
   profileLoaded: false,
   loading: false,
@@ -127,6 +134,8 @@ function readProfileCache(userId: string): CachedProfileSnapshot | null {
         typeof parsed.placementLessonSlug === "string"
           ? parsed.placementLessonSlug
           : null,
+      reputation: typeof parsed.reputation === "number" ? parsed.reputation : 0,
+      role: parsed.role === "admin" ? "admin" : "user",
     };
   } catch {
     return null;
@@ -159,6 +168,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
   const [skillLevel, setSkillLevel] = useState<number>(1);
   const [placementLessonSlug, setPlacementLessonSlug] = useState<string | null>(null);
+  const [reputation, setReputation] = useState<number>(0);
+  const [role, setRole] = useState<ProfileRole>("user");
   const [verified, setVerified] = useState<boolean>(!isConfigured);
   const [profileLoaded, setProfileLoaded] = useState<boolean>(!isConfigured);
   const [loading, setLoading] = useState<boolean>(isConfigured);
@@ -174,6 +185,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOnboardingCompleted(null);
     setSkillLevel(1);
     setPlacementLessonSlug(null);
+    setReputation(0);
+    setRole("user");
     setVerified(true);
     setProfileLoaded(true);
     setLoading(false);
@@ -214,6 +227,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setOnboardingCompleted(cached.onboardingCompleted);
       setSkillLevel(cached.skillLevel);
       setPlacementLessonSlug(cached.placementLessonSlug);
+      setReputation(cached.reputation);
+      setRole(cached.role);
     } else {
       setDisplayName(fallbackName);
     }
@@ -224,7 +239,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       supabase
         .from("profiles")
         .select(
-          "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug"
+          "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug, reputation, role"
         )
         .eq("id", sessionUser.id)
         .maybeSingle(),
@@ -245,6 +260,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const resolvedOnboarding = data?.onboarding_completed ?? false;
     const resolvedSkillLevel = data?.skill_level ?? 1;
     const resolvedPlacementSlug = data?.placement_lesson_slug ?? null;
+    const resolvedReputation = data?.reputation ?? 0;
+    const resolvedRole: ProfileRole = data?.role === "admin" ? "admin" : "user";
     const resolvedName =
       data?.display_name || deriveFallbackDisplayName(verifiedUser);
 
@@ -269,6 +286,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOnboardingCompleted(resolvedOnboarding);
     setSkillLevel(resolvedSkillLevel);
     setPlacementLessonSlug(resolvedPlacementSlug);
+    setReputation(resolvedReputation);
+    setRole(resolvedRole);
     setVerified(true);
     setProfileLoaded(true);
     setLoading(false);
@@ -280,6 +299,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       onboardingCompleted: resolvedOnboarding,
       skillLevel: resolvedSkillLevel,
       placementLessonSlug: resolvedPlacementSlug,
+      reputation: resolvedReputation,
+      role: resolvedRole,
     });
   }, [isConfigured, resetSignedOutState]);
 
@@ -339,10 +360,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           skillLevel: cached?.skillLevel ?? skillLevel,
           placementLessonSlug:
             cached?.placementLessonSlug ?? placementLessonSlug,
+          reputation: cached?.reputation ?? reputation,
+          role: cached?.role ?? role,
         });
       }
     },
-    [user, avatarUrl, onboardingCompleted, skillLevel, placementLessonSlug]
+    [user, avatarUrl, onboardingCompleted, skillLevel, placementLessonSlug, reputation, role]
   );
 
   const setAvatarUrlLocal = useCallback(
@@ -359,10 +382,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           skillLevel: cached?.skillLevel ?? skillLevel,
           placementLessonSlug:
             cached?.placementLessonSlug ?? placementLessonSlug,
+          reputation: cached?.reputation ?? reputation,
+          role: cached?.role ?? role,
         });
       }
     },
-    [user, displayName, onboardingCompleted, skillLevel, placementLessonSlug]
+    [user, displayName, onboardingCompleted, skillLevel, placementLessonSlug, reputation, role]
   );
 
   const setPlacementLessonSlugLocal = useCallback(
@@ -377,10 +402,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           onboardingCompleted: cached?.onboardingCompleted ?? onboardingCompleted,
           skillLevel: cached?.skillLevel ?? skillLevel,
           placementLessonSlug: slug,
+          reputation: cached?.reputation ?? reputation,
+          role: cached?.role ?? role,
         });
       }
     },
-    [user, displayName, avatarUrl, onboardingCompleted, skillLevel]
+    [user, displayName, avatarUrl, onboardingCompleted, skillLevel, reputation, role]
   );
 
   const markOnboardingCompletedLocal = useCallback(
@@ -403,10 +430,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           onboardingCompleted: true,
           skillLevel: data.skillLevel,
           placementLessonSlug: data.placementLessonSlug,
+          reputation,
+          role,
         });
       }
     },
-    [user, avatarUrl]
+    [user, avatarUrl, reputation, role]
   );
 
   const value = useMemo<AuthContextValue>(
@@ -417,6 +446,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       onboardingCompleted,
       skillLevel,
       placementLessonSlug,
+      reputation,
+      role,
       verified,
       profileLoaded,
       loading,
@@ -434,6 +465,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       onboardingCompleted,
       skillLevel,
       placementLessonSlug,
+      reputation,
+      role,
       verified,
       profileLoaded,
       loading,

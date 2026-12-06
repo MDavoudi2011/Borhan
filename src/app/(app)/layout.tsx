@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AppBottomNav } from "@/components/layout/app-bottom-nav";
 import { OnboardingGuard } from "@/components/onboarding/onboarding-guard";
 
@@ -10,8 +11,16 @@ export default function AppShellLayout({
     <div className="flex min-h-dvh flex-col bg-background pb-[calc(4.75rem+env(safe-area-inset-bottom))]">
       <OnboardingGuard />
       {children}
-      <AppBottomNav />
+      <Suspense
+        fallback={
+          <div
+            aria-hidden="true"
+            className="fixed inset-x-0 bottom-0 z-40 h-[59px] border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)]"
+          />
+        }
+      >
+        <AppBottomNav />
+      </Suspense>
     </div>
   );
 }
-

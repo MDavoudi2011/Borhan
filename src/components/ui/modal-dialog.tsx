@@ -4,10 +4,12 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export interface ModalDialogProps {
   open: boolean;
   title: string;
+  size?: "md" | "lg";
   onClose: () => void;
   children: React.ReactNode;
 }
@@ -15,6 +17,7 @@ export interface ModalDialogProps {
 export function ModalDialog({
   open,
   title,
+  size = "md",
   onClose,
   children,
 }: ModalDialogProps) {
@@ -51,7 +54,12 @@ export function ModalDialog({
         className="animate-in fade-in fixed inset-0 bg-backdrop backdrop-blur-sm duration-150"
       />
 
-      <div className="animate-step-enter relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-lg sm:max-w-md sm:rounded-2xl">
+      <div
+        className={cn(
+          "animate-step-enter relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-lg sm:rounded-2xl",
+          size === "lg" ? "sm:max-w-2xl" : "sm:max-w-md"
+        )}
+      >
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
           <h2 className="text-base font-bold text-foreground">{title}</h2>
           <Button

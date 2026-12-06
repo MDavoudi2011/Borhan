@@ -26,6 +26,15 @@ function readQueryFlag(key: string, expected: string): boolean {
   return new URLSearchParams(window.location.search).get(key) === expected;
 }
 
+function readSafeNextPath(): string {
+  if (typeof window === "undefined") return "/learn";
+  const raw = new URLSearchParams(window.location.search).get("next")?.trim();
+  if (raw && raw.startsWith("/") && !raw.startsWith("//")) {
+    return raw;
+  }
+  return "/learn";
+}
+
 export function AuthCard({ defaultTab }: AuthCardProps) {
   const router = useRouter();
   const { user, loading, onboardingCompleted, profileLoaded } = useAuth();
@@ -50,7 +59,9 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
 
   useEffect(() => {
     if (!loading && user && profileLoaded) {
-      router.replace(onboardingCompleted === false ? "/onboarding" : "/learn");
+      router.replace(
+        onboardingCompleted === false ? "/onboarding" : readSafeNextPath()
+      );
     }
   }, [loading, user, profileLoaded, onboardingCompleted, router]);
 

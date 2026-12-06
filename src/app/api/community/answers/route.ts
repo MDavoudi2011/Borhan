@@ -1,0 +1,111 @@
+import { NextResponse } from "next/server";
+import {
+  createAnswerSchema,
+  sanitizeLeanCode,
+  verifyForumLeanProof,
+} from "@/engine/community-schema";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAuthenticatedUser } from "@/lib/supabase/server";
+import type { ForumAnswerDetailRow } from "@/lib/supabase/types";
+
+export async function POST(request: Request) {
+  try {
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "برای ارسال پاسخ باید وارد حساب کاربری خود شوید." },
+        { status: 401 }
+      );
+    }
+
+    const rawBody: unknown = await request.json().catch(() => null);
+    const parsed = createAnswerSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]?.message ?? "اطلاعات واردشده نامعتبر است.";
+      return NextResponse.json({ error: firstIssue }, { status: 400 });
+    }
+
+    const { postId, body } = parsed.data;
+    const leanCode = sanitizeLeanCode(parsed.data.leanCode);
+
+    // Authoritative server-side Lean 4 proof check (clients can never spoof this flag)
+    const isProofVerified = verifyForumLeanProof(leanCode);
+
+    const admin = createAdminClient();
+
+    const { data: postRow, error: postError } = await admin
+      .from("forum_posts")
+      .select("id, is_closed")
+      .eq("id", postId)
+      .maybeSingle();
+
+    if (postError || !postRow) {
+      return NextResponse.json(
+        { error: "گفتگوی مورد نظر یافت نشد." },
+        { status: 404 }
+      );
+    }
+
+    if (postRow.is_closed) {
+      return NextResponse.json(
+        { error: "این گفتگو بسته شده است و امکان ارسال پاسخ جدید ندارد." },
+        { status: 403 }
+      );
+    }
+
+    // Ensure profile exists for the authenticated user
+    await admin
+      .from("profiles")
+      .upsert({ id: user.id }, { onConflict: "id", ignoreDuplicates: true });
+
+    const { data: inserted, error: insertError } = await admin
+      .from("forum_answers")
+      .insert({
+        post_id: postId,
+        author_id: user.id,
+        body,
+        lean_code: leanCode,
+        is_proof_verified: isProofVerified,
+      })
+      .select("*")
+      .single();
+
+    if (insertError || !inserted) {
+      return NextResponse.json(
+        { error: "ثبت پاسخ ناموفق بود. لطفاً دوباره تلاش کنید." },
+        { status: 500 }
+      );
+    }
+
+    const { data: authorProfile } = await admin
+      .from("profiles")
+      .select("display_name, avatar_url, reputation, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const answer: ForumAnswerDetailRow = {
+      id: inserted.id,
+      post_id: inserted.post_id,
+      author_id: inserted.author_id,
+      author_name: authorProfile?.display_name ?? null,
+      author_avatar_url: authorProfile?.avatar_url ?? null,
+      author_reputation: authorProfile?.reputation ?? 0,
+      author_role: authorProfile?.role ?? "user",
+      body: inserted.body,
+      lean_code: inserted.lean_code,
+      is_proof_verified: inserted.is_proof_verified,
+      upvotes_count: inserted.upvotes_count,
+      viewer_voted: false,
+      created_at: inserted.created_at,
+      updated_at: inserted.updated_at,
+    };
+
+    return NextResponse.json({ answer }, { status: 201 });
+  } catch {
+    return NextResponse.json(
+      { error: "خطای غیرمنتظره در سرور رخ داد." },
+      { status: 500 }
+    );
+  }
+}
+

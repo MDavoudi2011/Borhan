@@ -65,6 +65,7 @@ export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
       closeHref="/learn"
       closeAriaLabel="خروج و بازگشت به مسیر یادگیری"
       finishLabel={isJumpMode ? "تایید و بازگشایی فصل" : "پایان درس"}
+      communityAskHref={`/community/new?lesson=${encodeURIComponent(lesson.slug)}`}
       onComplete={handleComplete}
       renderCompleted={({ summary, onRestart }) => (
         <LessonCompleteCard

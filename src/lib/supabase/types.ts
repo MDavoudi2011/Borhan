@@ -1,4 +1,93 @@
 export type PracticeDifficulty = "easy" | "medium" | "hard" | "expert";
+export type ProfileRole = "user" | "admin";
+export type ForumPostType = "question" | "theorem" | "discussion";
+export type ForumTagSlug =
+  | "basics"
+  | "tactics"
+  | "induction"
+  | "logic"
+  | "code-error"
+  | "free-theorem"
+  | "discussion";
+export type ForumTargetType = "post" | "answer";
+export type ForumFeedFilter = "latest" | "unanswered" | "popular" | "solved";
+
+export interface ForumFeedItemRow {
+  id: string;
+  author_id: string;
+  author_name: string | null;
+  author_avatar_url: string | null;
+  author_reputation: number;
+  author_role: ProfileRole;
+  title: string;
+  body: string;
+  has_lean_code: boolean;
+  post_type: ForumPostType;
+  tags: string[];
+  linked_lesson_slug: string | null;
+  linked_exercise_slug: string | null;
+  is_pinned: boolean;
+  is_closed: boolean;
+  accepted_answer_id: string | null;
+  has_verified_proof: boolean;
+  upvotes_count: number;
+  answers_count: number;
+  viewer_voted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ForumPostDetailRow {
+  id: string;
+  author_id: string;
+  author_name: string | null;
+  author_avatar_url: string | null;
+  author_reputation: number;
+  author_role: ProfileRole;
+  title: string;
+  body: string;
+  lean_code: string | null;
+  post_type: ForumPostType;
+  tags: string[];
+  linked_lesson_slug: string | null;
+  linked_exercise_slug: string | null;
+  is_pinned: boolean;
+  is_closed: boolean;
+  accepted_answer_id: string | null;
+  upvotes_count: number;
+  answers_count: number;
+  viewer_voted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ForumAnswerDetailRow {
+  id: string;
+  post_id: string;
+  author_id: string;
+  author_name: string | null;
+  author_avatar_url: string | null;
+  author_reputation: number;
+  author_role: ProfileRole;
+  body: string;
+  lean_code: string | null;
+  is_proof_verified: boolean;
+  upvotes_count: number;
+  viewer_voted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ForumVoteRpcRow {
+  voted: boolean;
+  upvotes_count: number;
+}
+
+export interface AcceptForumAnswerRpcRow {
+  accepted_answer_id: string | null;
+  xp_awarded: number;
+  reputation_delta: number;
+}
 
 export interface LeaderboardEntryRow {
   user_id: string;
@@ -111,6 +200,8 @@ export interface Database {
           onboarding_completed: boolean;
           skill_level: number;
           placement_lesson_slug: string | null;
+          reputation: number;
+          role: ProfileRole;
           created_at: string;
           updated_at: string;
         };
@@ -124,6 +215,8 @@ export interface Database {
           onboarding_completed?: boolean;
           skill_level?: number;
           placement_lesson_slug?: string | null;
+          reputation?: number;
+          role?: ProfileRole;
           created_at?: string;
           updated_at?: string;
         };
@@ -137,6 +230,8 @@ export interface Database {
           onboarding_completed?: boolean;
           skill_level?: number;
           placement_lesson_slug?: string | null;
+          reputation?: number;
+          role?: ProfileRole;
           created_at?: string;
           updated_at?: string;
         };
@@ -286,6 +381,150 @@ export interface Database {
         };
         Relationships: [];
       };
+      forum_posts: {
+        Row: {
+          id: string;
+          author_id: string;
+          title: string;
+          body: string;
+          lean_code: string | null;
+          post_type: ForumPostType;
+          tags: string[];
+          linked_lesson_slug: string | null;
+          linked_exercise_slug: string | null;
+          is_pinned: boolean;
+          is_closed: boolean;
+          accepted_answer_id: string | null;
+          upvotes_count: number;
+          answers_count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          author_id: string;
+          title: string;
+          body: string;
+          lean_code?: string | null;
+          post_type?: ForumPostType;
+          tags?: string[];
+          linked_lesson_slug?: string | null;
+          linked_exercise_slug?: string | null;
+          is_pinned?: boolean;
+          is_closed?: boolean;
+          accepted_answer_id?: string | null;
+          upvotes_count?: number;
+          answers_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          author_id?: string;
+          title?: string;
+          body?: string;
+          lean_code?: string | null;
+          post_type?: ForumPostType;
+          tags?: string[];
+          linked_lesson_slug?: string | null;
+          linked_exercise_slug?: string | null;
+          is_pinned?: boolean;
+          is_closed?: boolean;
+          accepted_answer_id?: string | null;
+          upvotes_count?: number;
+          answers_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      forum_answers: {
+        Row: {
+          id: string;
+          post_id: string;
+          author_id: string;
+          body: string;
+          lean_code: string | null;
+          is_proof_verified: boolean;
+          upvotes_count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          post_id: string;
+          author_id: string;
+          body: string;
+          lean_code?: string | null;
+          is_proof_verified?: boolean;
+          upvotes_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          post_id?: string;
+          author_id?: string;
+          body?: string;
+          lean_code?: string | null;
+          is_proof_verified?: boolean;
+          upvotes_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      forum_votes: {
+        Row: {
+          id: string;
+          user_id: string;
+          target_type: ForumTargetType;
+          target_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          target_type: ForumTargetType;
+          target_id: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          target_type?: ForumTargetType;
+          target_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      forum_reports: {
+        Row: {
+          id: string;
+          reporter_id: string;
+          target_type: ForumTargetType;
+          target_id: string;
+          reason: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          reporter_id: string;
+          target_type: ForumTargetType;
+          target_id: string;
+          reason: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          reporter_id?: string;
+          target_type?: ForumTargetType;
+          target_id?: string;
+          reason?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -337,6 +576,48 @@ export interface Database {
           p_target_lesson_slug: string;
         };
         Returns: string;
+      };
+      is_forum_admin: {
+        Args: {
+          p_user_id?: string;
+        };
+        Returns: boolean;
+      };
+      toggle_forum_vote: {
+        Args: {
+          p_target_type: ForumTargetType;
+          p_target_id: string;
+        };
+        Returns: ForumVoteRpcRow[];
+      };
+      accept_forum_answer: {
+        Args: {
+          p_post_id: string;
+          p_answer_id: string | null;
+        };
+        Returns: AcceptForumAnswerRpcRow[];
+      };
+      get_forum_feed: {
+        Args: {
+          p_tag?: string | null;
+          p_filter?: ForumFeedFilter;
+          p_search?: string | null;
+          p_limit?: number;
+          p_offset?: number;
+        };
+        Returns: ForumFeedItemRow[];
+      };
+      get_forum_post_by_id: {
+        Args: {
+          p_post_id: string;
+        };
+        Returns: ForumPostDetailRow[];
+      };
+      get_forum_answers_by_post: {
+        Args: {
+          p_post_id: string;
+        };
+        Returns: ForumAnswerDetailRow[];
       };
     };
     Enums: Record<string, never>;

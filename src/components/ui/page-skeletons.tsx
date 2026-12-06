@@ -46,12 +46,53 @@ export function ProfilePageSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-5">
       <div className="h-[176px] animate-pulse rounded-2xl bg-muted/60" />
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+        <div className="h-[96px] animate-pulse rounded-2xl bg-muted/60" />
         <div className="h-[96px] animate-pulse rounded-2xl bg-muted/60" />
         <div className="h-[96px] animate-pulse rounded-2xl bg-muted/60" />
         <div className="h-[96px] animate-pulse rounded-2xl bg-muted/60" />
       </div>
       <div className="h-[228px] animate-pulse rounded-2xl bg-muted/60" />
+    </div>
+  );
+}
+
+export function CommunityFeedCardsSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <div className="h-[136px] animate-pulse rounded-2xl bg-muted/60" />
+      <div className="h-[136px] animate-pulse rounded-2xl bg-muted/60" />
+      <div className="h-[136px] animate-pulse rounded-2xl bg-muted/60" />
+    </div>
+  );
+}
+
+export function CommunityPageSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="h-8 w-36 animate-pulse rounded-xl bg-muted/60" />
+        <div className="h-11 w-28 animate-pulse rounded-xl bg-muted/60" />
+      </div>
+      <div className="h-11 w-full animate-pulse rounded-xl bg-muted/60" />
+      <div className="flex gap-2 overflow-hidden">
+        <div className="h-9 w-16 shrink-0 animate-pulse rounded-full bg-muted/60" />
+        <div className="h-9 w-20 shrink-0 animate-pulse rounded-full bg-muted/60" />
+        <div className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-muted/60" />
+        <div className="h-9 w-16 shrink-0 animate-pulse rounded-full bg-muted/60" />
+      </div>
+      <CommunityFeedCardsSkeleton />
+    </div>
+  );
+}
+
+export function CommunityDetailSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-5">
+      <div className="h-9 w-36 animate-pulse rounded-xl bg-muted/60" />
+      <div className="h-[260px] animate-pulse rounded-2xl bg-muted/60" />
+      <div className="h-[160px] animate-pulse rounded-2xl bg-muted/60" />
+      <div className="h-[210px] animate-pulse rounded-2xl bg-muted/60" />
     </div>
   );
 }

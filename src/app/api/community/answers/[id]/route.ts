@@ -1,0 +1,123 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  sanitizeLeanCode,
+  updateAnswerSchema,
+  verifyForumLeanProof,
+} from "@/engine/community-schema";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAuthenticatedUser } from "@/lib/supabase/server";
+import type { ForumAnswerDetailRow } from "@/lib/supabase/types";
+
+const uuidSchema = z.string().uuid();
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+export async function PATCH(request: Request, context: RouteContext) {
+  try {
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "برای ویرایش پاسخ باید وارد حساب کاربری خود شوید." },
+        { status: 401 }
+      );
+    }
+
+    const { id } = await context.params;
+    if (!uuidSchema.safeParse(id).success) {
+      return NextResponse.json(
+        { error: "شناسهٔ پاسخ نامعتبر است." },
+        { status: 400 }
+      );
+    }
+
+    const rawBody: unknown = await request.json().catch(() => null);
+    const parsed = updateAnswerSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]?.message ?? "اطلاعات واردشده نامعتبر است.";
+      return NextResponse.json({ error: firstIssue }, { status: 400 });
+    }
+
+    const admin = createAdminClient();
+
+    const [existingRes, viewerProfileRes] = await Promise.all([
+      admin.from("forum_answers").select("*").eq("id", id).maybeSingle(),
+      admin
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
+
+    const existing = existingRes.data;
+    if (!existing) {
+      return NextResponse.json(
+        { error: "پاسخ مورد نظر یافت نشد." },
+        { status: 404 }
+      );
+    }
+
+    const isAdmin = viewerProfileRes.data?.role === "admin";
+    if (existing.author_id !== user.id && !isAdmin) {
+      return NextResponse.json(
+        { error: "شما اجازهٔ ویرایش این پاسخ را ندارید." },
+        { status: 403 }
+      );
+    }
+
+    const leanCode = sanitizeLeanCode(parsed.data.leanCode);
+    // Always recompute proof verification authoritatively on the server
+    const isProofVerified = verifyForumLeanProof(leanCode);
+
+    const { data: updated, error: updateError } = await admin
+      .from("forum_answers")
+      .update({
+        body: parsed.data.body,
+        lean_code: leanCode,
+        is_proof_verified: isProofVerified,
+      })
+      .eq("id", id)
+      .select("*")
+      .single();
+
+    if (updateError || !updated) {
+      return NextResponse.json(
+        { error: "ذخیرهٔ ویرایش پاسخ ناموفق بود." },
+        { status: 500 }
+      );
+    }
+
+    const { data: authorProfile } = await admin
+      .from("profiles")
+      .select("display_name, avatar_url, reputation, role")
+      .eq("id", updated.author_id)
+      .maybeSingle();
+
+    const answer: ForumAnswerDetailRow = {
+      id: updated.id,
+      post_id: updated.post_id,
+      author_id: updated.author_id,
+      author_name: authorProfile?.display_name ?? null,
+      author_avatar_url: authorProfile?.avatar_url ?? null,
+      author_reputation: authorProfile?.reputation ?? 0,
+      author_role: authorProfile?.role ?? "user",
+      body: updated.body,
+      lean_code: updated.lean_code,
+      is_proof_verified: updated.is_proof_verified,
+      upvotes_count: updated.upvotes_count,
+      viewer_voted: false,
+      created_at: updated.created_at,
+      updated_at: updated.updated_at,
+    };
+
+    return NextResponse.json({ answer }, { status: 200 });
+  } catch {
+    return NextResponse.json(
+      { error: "خطای غیرمنتظره در سرور رخ داد." },
+      { status: 500 }
+    );
+  }
+}
+

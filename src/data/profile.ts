@@ -7,6 +7,7 @@ export const PROFILE_COPY = {
     xpLabel: "امتیاز",
     streakLabel: "روز پیوسته",
     lessonsLabel: "مسلط‌شده",
+    reputationLabel: "اعتبار انجمن",
   },
   guest: {
     title: "پیشرفت خود را ذخیره کنید",

@@ -104,6 +104,7 @@ export function ExerciseLoader({ slug }: ExerciseLoaderProps) {
     <CodeWorkspace
       mode="exercise"
       entityId={exercise.id}
+      exerciseSlug={exercise.slug}
       title={exercise.title}
       statement={exercise.statement}
       difficulty={exercise.difficulty}

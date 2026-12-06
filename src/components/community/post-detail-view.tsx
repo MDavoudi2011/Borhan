@@ -1,0 +1,459 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, MessageSquare } from "lucide-react";
+import { useAuth } from "@/components/auth/auth-provider";
+import {
+  AnswerComposer,
+  type AnswerComposerHandle,
+} from "@/components/community/answer-composer";
+import { ForumAnswerCard } from "@/components/community/forum-answer-card";
+import { ForumQuestionCard } from "@/components/community/forum-question-card";
+import { PostEditModal } from "@/components/community/post-edit-modal";
+import { ReportModal } from "@/components/community/report-modal";
+import { Button } from "@/components/ui/button";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import { CommunityDetailSkeleton } from "@/components/ui/page-skeletons";
+import { RetryErrorCard } from "@/components/ui/retry-error-card";
+import { COMMUNITY_COPY } from "@/data/community";
+import { getAppCache, setAppCache } from "@/lib/app-cache";
+import {
+  acceptForumAnswer,
+  adminUpdateForumPostFlags,
+  deleteForumAnswer,
+  deleteForumPost,
+  fetchForumPostDetail,
+  sortForumAnswers,
+  toggleForumVote,
+  type ForumPostDetailBundle,
+} from "@/lib/community";
+import { toPersianDigits } from "@/lib/format";
+import type {
+  ForumAnswerDetailRow,
+  ForumPostDetailRow,
+  ForumTargetType,
+} from "@/lib/supabase/types";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface DeleteTarget {
+  readonly type: ForumTargetType;
+  readonly id: string;
+}
+
+interface ReportTarget {
+  readonly type: ForumTargetType;
+  readonly id: string;
+}
+
+export function PostDetailView({ postId }: { postId: string }) {
+  const router = useRouter();
+  const { user, role } = useAuth();
+  const isAdmin = role === "admin";
+  const isValidUuid = UUID_RE.test(postId);
+  const cacheKey = `community:post:${postId}`;
+  const cachedInitial = isValidUuid
+    ? getAppCache<ForumPostDetailBundle>(cacheKey)
+    : null;
+
+  const [post, setPost] = useState<ForumPostDetailRow | null>(
+    cachedInitial?.post ?? null
+  );
+  const [answers, setAnswers] = useState<ForumAnswerDetailRow[]>(
+    cachedInitial?.answers ?? []
+  );
+  const [loading, setLoading] = useState<boolean>(isValidUuid && !cachedInitial);
+  const [error, setError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const [votingKey, setVotingKey] = useState<string | null>(null);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [editPostOpen, setEditPostOpen] = useState(false);
+  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const composerRef = useRef<AnswerComposerHandle>(null);
+
+  useEffect(() => {
+    if (!isValidUuid) return;
+    let active = true;
+
+    async function load(): Promise<void> {
+      try {
+        const bundle = await fetchForumPostDetail(postId);
+        if (!active) return;
+        const sorted = bundle.post
+          ? sortForumAnswers(bundle.answers, bundle.post.accepted_answer_id)
+          : [];
+        setPost(bundle.post);
+        setAnswers(sorted);
+        setAppCache(cacheKey, { post: bundle.post, answers: sorted });
+        setError(false);
+        setLoading(false);
+      } catch {
+        if (!active) return;
+        if (!cachedInitial) setError(true);
+        setLoading(false);
+      }
+    }
+
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [postId, isValidUuid, cacheKey, reloadTick, cachedInitial]);
+
+  const handleCompleteInAnswer = useCallback((code: string) => {
+    composerRef.current?.prefillLeanCode(code);
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById("answer-composer")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, []);
+
+  async function handleVote(
+    targetType: ForumTargetType,
+    targetId: string
+  ): Promise<void> {
+    if (!user) {
+      setLoginPromptOpen(true);
+      return;
+    }
+    const key = `${targetType}:${targetId}`;
+    setVotingKey(key);
+    try {
+      const res = await toggleForumVote(targetType, targetId);
+      if (targetType === "post") {
+        setPost((prev) =>
+          prev
+            ? {
+                ...prev,
+                viewer_voted: res.voted,
+                upvotes_count: res.upvotes_count,
+              }
+            : prev
+        );
+      } else {
+        setAnswers((prev) =>
+          sortForumAnswers(
+            prev.map((a) =>
+              a.id === targetId
+                ? {
+                    ...a,
+                    viewer_voted: res.voted,
+                    upvotes_count: res.upvotes_count,
+                  }
+                : a
+            ),
+            post?.accepted_answer_id ?? null
+          )
+        );
+      }
+    } catch {
+      // Self-vote or network failure safely ignored
+    } finally {
+      setVotingKey(null);
+    }
+  }
+
+  async function handleToggleAccept(answerId: string): Promise<void> {
+    if (!post) return;
+    setAcceptingId(answerId);
+    try {
+      const nextTarget = post.accepted_answer_id === answerId ? null : answerId;
+      const res = await acceptForumAnswer(post.id, nextTarget);
+      const nextAcceptedId = res.accepted_answer_id;
+      setPost((prev) =>
+        prev ? { ...prev, accepted_answer_id: nextAcceptedId } : prev
+      );
+      setAnswers((prev) => sortForumAnswers(prev, nextAcceptedId));
+    } catch {
+      // Ignore unauthorized attempts
+    } finally {
+      setAcceptingId(null);
+    }
+  }
+
+  async function handleToggleAdminFlag(flag: "is_pinned" | "is_closed"): Promise<void> {
+    if (!post || !isAdmin) return;
+    setAdminBusy(true);
+    try {
+      const nextVal = !post[flag];
+      await adminUpdateForumPostFlags(post.id, { [flag]: nextVal });
+      setPost((prev) => (prev ? { ...prev, [flag]: nextVal } : prev));
+    } finally {
+      setAdminBusy(false);
+    }
+  }
+
+  async function handleConfirmDelete(): Promise<void> {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      if (deleteTarget.type === "post") {
+        await deleteForumPost(deleteTarget.id);
+        router.replace("/community");
+        return;
+      }
+      await deleteForumAnswer(deleteTarget.id);
+      setAnswers((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+      setPost((prev) =>
+        prev
+          ? {
+              ...prev,
+              answers_count: Math.max(0, prev.answers_count - 1),
+              accepted_answer_id:
+                prev.accepted_answer_id === deleteTarget.id
+                  ? null
+                  : prev.accepted_answer_id,
+            }
+          : prev
+      );
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function handleOpenReport(type: ForumTargetType, id: string): void {
+    if (!user) {
+      setLoginPromptOpen(true);
+      return;
+    }
+    setReportTarget({ type, id });
+  }
+
+  if (loading) {
+    return (
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-5 pb-10 sm:px-6 sm:pt-7">
+        <CommunityDetailSkeleton />
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 items-center justify-center px-4 py-10">
+        <RetryErrorCard
+          title={COMMUNITY_COPY.detail.loadErrorTitle}
+          description={COMMUNITY_COPY.detail.loadErrorDescription}
+          backHref="/community"
+          backLabel={COMMUNITY_COPY.detail.backToCommunity}
+          onRetry={() => {
+            setError(false);
+            setLoading(true);
+            setReloadTick((prev) => prev + 1);
+          }}
+        />
+      </main>
+    );
+  }
+
+  if (!post) {
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 py-16 text-center">
+        <h1 className="text-lg font-bold text-foreground">
+          {COMMUNITY_COPY.detail.notFoundTitle}
+        </h1>
+        <p className="text-xs leading-[1.85] text-muted-foreground sm:text-sm">
+          {COMMUNITY_COPY.detail.notFoundDescription}
+        </p>
+        <Button render={<Link href="/community" />} nativeButton={false}>
+          {COMMUNITY_COPY.detail.backToCommunity}
+        </Button>
+      </main>
+    );
+  }
+
+  const canAcceptAnswers = Boolean(
+    user && (user.id === post.author_id || isAdmin)
+  );
+
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pt-5 pb-10 sm:px-6 sm:pt-7">
+      <div>
+        <Link
+          href="/community"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ArrowRight aria-hidden="true" strokeWidth={2} className="size-4" />
+          <span>{COMMUNITY_COPY.detail.backToCommunity}</span>
+        </Link>
+      </div>
+
+      <ForumQuestionCard
+        post={post}
+        viewerId={user?.id ?? null}
+        isAdmin={isAdmin}
+        voting={votingKey === `post:${post.id}`}
+        adminBusy={adminBusy}
+        onVote={() => void handleVote("post", post.id)}
+        onEdit={() => setEditPostOpen(true)}
+        onDelete={() => setDeleteTarget({ type: "post", id: post.id })}
+        onReport={() => handleOpenReport("post", post.id)}
+        onTogglePin={() => void handleToggleAdminFlag("is_pinned")}
+        onToggleClose={() => void handleToggleAdminFlag("is_closed")}
+        onCompleteInAnswer={handleCompleteInAnswer}
+      />
+
+      <section aria-label={COMMUNITY_COPY.detail.answersHeading} className="flex flex-col gap-3.5">
+        <div className="flex items-center gap-2 px-1">
+          <MessageSquare
+            aria-hidden="true"
+            strokeWidth={1.85}
+            className="size-4 text-primary"
+          />
+          <h2 className="text-base font-bold text-foreground">
+            {COMMUNITY_COPY.detail.answersHeading} (
+            {toPersianDigits(answers.length)})
+          </h2>
+        </div>
+
+        {answers.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-card/60 px-5 py-7 text-center">
+            <p className="text-sm font-semibold text-foreground">
+              {COMMUNITY_COPY.detail.noAnswersTitle}
+            </p>
+            <p className="mt-1 text-xs leading-[1.8] text-muted-foreground">
+              {COMMUNITY_COPY.detail.noAnswersDescription}
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {answers.map((answer) => (
+              <ForumAnswerCard
+                key={answer.id}
+                answer={answer}
+                isAccepted={post.accepted_answer_id === answer.id}
+                canAccept={canAcceptAnswers}
+                viewerId={user?.id ?? null}
+                isAdmin={isAdmin}
+                voting={votingKey === `answer:${answer.id}`}
+                accepting={acceptingId === answer.id}
+                onVote={() => void handleVote("answer", answer.id)}
+                onToggleAccept={() => void handleToggleAccept(answer.id)}
+                onUpdated={(updated) =>
+                  setAnswers((prev) =>
+                    sortForumAnswers(
+                      prev.map((a) => (a.id === updated.id ? updated : a)),
+                      post.accepted_answer_id
+                    )
+                  )
+                }
+                onDelete={() =>
+                  setDeleteTarget({ type: "answer", id: answer.id })
+                }
+                onReport={() => handleOpenReport("answer", answer.id)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <AnswerComposer
+        ref={composerRef}
+        postId={post.id}
+        isClosed={post.is_closed}
+        defaultLeanTemplate={post.lean_code}
+        onAnswerCreated={(created) => {
+          setAnswers((prev) =>
+            sortForumAnswers([...prev, created], post.accepted_answer_id)
+          );
+          setPost((prev) =>
+            prev ? { ...prev, answers_count: prev.answers_count + 1 } : prev
+          );
+        }}
+      />
+
+      {editPostOpen ? (
+        <PostEditModal
+          open={editPostOpen}
+          post={post}
+          onClose={() => setEditPostOpen(false)}
+          onSaved={() => setReloadTick((prev) => prev + 1)}
+        />
+      ) : null}
+
+      <ModalDialog
+        open={loginPromptOpen}
+        title={COMMUNITY_COPY.detail.loginToVoteTitle}
+        onClose={() => setLoginPromptOpen(false)}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-xs leading-[1.85] text-muted-foreground sm:text-sm">
+            {COMMUNITY_COPY.detail.loginToInteractDescription}
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setLoginPromptOpen(false)}
+            >
+              {COMMUNITY_COPY.detail.cancelLabel}
+            </Button>
+            <Button
+              render={<Link href={`/login?next=/community/${post.id}`} />}
+              nativeButton={false}
+            >
+              {COMMUNITY_COPY.detail.loginCta}
+            </Button>
+          </div>
+        </div>
+      </ModalDialog>
+
+      <ModalDialog
+        open={deleteTarget !== null}
+        title={
+          deleteTarget?.type === "post"
+            ? COMMUNITY_COPY.detail.confirmDeletePostTitle
+            : COMMUNITY_COPY.detail.confirmDeleteAnswerTitle
+        }
+        onClose={() => setDeleteTarget(null)}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-xs leading-[1.85] text-muted-foreground sm:text-sm">
+            {deleteTarget?.type === "post"
+              ? COMMUNITY_COPY.detail.confirmDeletePostBody
+              : COMMUNITY_COPY.detail.confirmDeleteAnswerBody}
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={deleting}
+              onClick={() => setDeleteTarget(null)}
+            >
+              {COMMUNITY_COPY.detail.cancelLabel}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleting}
+              onClick={() => void handleConfirmDelete()}
+            >
+              {deleting
+                ? COMMUNITY_COPY.detail.deletingLabel
+                : COMMUNITY_COPY.detail.deleteLabel}
+            </Button>
+          </div>
+        </div>
+      </ModalDialog>
+
+      {reportTarget ? (
+        <ReportModal
+          open={true}
+          reporterId={user?.id ?? null}
+          targetType={reportTarget.type}
+          targetId={reportTarget.id}
+          onClose={() => setReportTarget(null)}
+        />
+      ) : null}
+    </main>
+  );
+}
