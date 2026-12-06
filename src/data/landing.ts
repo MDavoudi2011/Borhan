@@ -28,6 +28,7 @@ export const LANDING_NAV = {
     { href: "/#what-is-lean", label: "Lean 4 چیست؟" },
     { href: "/#applications", label: "کاربردها" },
     { href: "/#curriculum", label: "سرفصل‌ها" },
+    { href: "/community", label: "انجمن" },
   ],
   authLabel: "ورود / ثبت‌نام",
   authHref: "/login",

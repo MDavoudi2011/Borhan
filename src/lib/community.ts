@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/client";
 import type {
   AcceptForumAnswerRpcRow,
   ForumAnswerDetailRow,
+  ForumContributorRow,
   ForumFeedFilter,
   ForumFeedItemRow,
   ForumPostDetailRow,
@@ -63,6 +64,21 @@ export async function fetchForumPostDetail(
   const post = (postRes.data?.[0] as ForumPostDetailRow | undefined) ?? null;
   const answers = (answersRes.data ?? []) as ForumAnswerDetailRow[];
   return { post, answers };
+}
+
+export async function fetchForumTopContributors(
+  limit = 5
+): Promise<ForumContributorRow[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_forum_top_contributors", {
+    p_limit: limit,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return (data ?? []) as ForumContributorRow[];
 }
 
 export interface CreatePostInput {

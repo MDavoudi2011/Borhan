@@ -135,22 +135,27 @@ export function PostEditModal({
           onLeanCodeChange={setLeanCode}
         />
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {FORUM_TAGS.map((tag) => {
             const active = tags.includes(tag.slug);
+            const disabled = !active && tags.length >= 3;
             return (
               <button
                 key={tag.slug}
                 type="button"
+                disabled={disabled}
                 onClick={() => toggleTag(tag.slug)}
                 className={cn(
-                  "min-h-[36px] rounded-full border px-3 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-[38px] items-center gap-0.5 rounded-xl px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45",
                   active
-                    ? "border-primary-border bg-primary text-primary-foreground"
-                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/12 text-primary ring-1 ring-primary/30"
+                    : "bg-secondary/70 text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                {tag.label}
+                <span aria-hidden="true" className="opacity-60">
+                  #
+                </span>
+                <span>{tag.label}</span>
               </button>
             );
           })}

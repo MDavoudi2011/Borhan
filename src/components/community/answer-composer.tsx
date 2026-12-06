@@ -115,18 +115,18 @@ export function AnswerComposer({
   return (
     <section
       id="answer-composer"
-      className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 sm:p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
     >
       <h2 className="text-base font-bold text-foreground">
         {COMMUNITY_COPY.composer.answerHeading}
       </h2>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <MarkdownLeanEditor
           body={body}
           onBodyChange={setBody}
           bodyPlaceholder={COMMUNITY_COPY.composer.answerPlaceholder}
-          bodyMinRows={4}
+          bodyMinRows={5}
           leanCode={leanCode}
           codeEnabled={codeEnabled}
           onCodeEnabledChange={setCodeEnabled}

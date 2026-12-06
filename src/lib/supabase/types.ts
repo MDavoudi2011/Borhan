@@ -7,10 +7,20 @@ export type ForumTagSlug =
   | "induction"
   | "logic"
   | "code-error"
-  | "free-theorem"
-  | "discussion";
+  | "nat"
+  | "guide";
 export type ForumTargetType = "post" | "answer";
 export type ForumFeedFilter = "latest" | "unanswered" | "popular" | "solved";
+
+export interface ForumContributorRow {
+  user_id: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  reputation: number;
+  role: ProfileRole;
+  posts_count: number;
+  answers_count: number;
+}
 
 export interface ForumFeedItemRow {
   id: string;
@@ -618,6 +628,12 @@ export interface Database {
           p_post_id: string;
         };
         Returns: ForumAnswerDetailRow[];
+      };
+      get_forum_top_contributors: {
+        Args: {
+          p_limit?: number;
+        };
+        Returns: ForumContributorRow[];
       };
     };
     Enums: Record<string, never>;

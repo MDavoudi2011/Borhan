@@ -73,7 +73,7 @@ export function MarkdownLeanEditor({
   return (
     <div className="flex flex-col gap-3">
       <div className="overflow-hidden rounded-xl border border-input bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25">
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/45 px-2.5 py-1.5">
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/45 px-3 py-2">
           <div role="tablist" className="flex items-center gap-1">
             <button
               type="button"
@@ -142,10 +142,10 @@ export function MarkdownLeanEditor({
             onChange={(e) => onBodyChange(e.target.value)}
             rows={bodyMinRows}
             placeholder={bodyPlaceholder}
-            className="w-full resize-y bg-transparent px-3.5 py-3 text-sm leading-[1.85] text-foreground placeholder:text-muted-foreground focus:outline-none"
+            className="w-full resize-y bg-transparent px-4 py-3.5 text-sm leading-[1.9] text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
         ) : (
-          <div className="min-h-[136px] px-3.5 py-3">
+          <div className="min-h-[160px] px-4 py-3.5">
             {body.trim() ? (
               <MathText
                 text={body}

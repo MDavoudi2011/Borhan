@@ -11,6 +11,7 @@ import {
 } from "@/components/community/answer-composer";
 import { ForumAnswerCard } from "@/components/community/forum-answer-card";
 import { ForumQuestionCard } from "@/components/community/forum-question-card";
+import { PostDetailSidebar } from "@/components/community/post-detail-sidebar";
 import { PostEditModal } from "@/components/community/post-edit-modal";
 import { ReportModal } from "@/components/community/report-modal";
 import { Button } from "@/components/ui/button";
@@ -229,9 +230,15 @@ export function PostDetailView({ postId }: { postId: string }) {
     setReportTarget({ type, id });
   }
 
+  const handleScrollToComposer = useCallback(() => {
+    document
+      .getElementById("answer-composer")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   if (loading) {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-5 pb-10 sm:px-6 sm:pt-7">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-5 pb-12 sm:px-6 sm:pt-7">
         <CommunityDetailSkeleton />
       </main>
     );
@@ -276,8 +283,8 @@ export function PostDetailView({ postId }: { postId: string }) {
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pt-5 pb-10 sm:px-6 sm:pt-7">
-      <div>
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-5 pb-12 sm:px-6 sm:pt-7">
+      <div className="flex items-center justify-start">
         <Link
           href="/community"
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -287,89 +294,107 @@ export function PostDetailView({ postId }: { postId: string }) {
         </Link>
       </div>
 
-      <ForumQuestionCard
-        post={post}
-        viewerId={user?.id ?? null}
-        isAdmin={isAdmin}
-        voting={votingKey === `post:${post.id}`}
-        adminBusy={adminBusy}
-        onVote={() => void handleVote("post", post.id)}
-        onEdit={() => setEditPostOpen(true)}
-        onDelete={() => setDeleteTarget({ type: "post", id: post.id })}
-        onReport={() => handleOpenReport("post", post.id)}
-        onTogglePin={() => void handleToggleAdminFlag("is_pinned")}
-        onToggleClose={() => void handleToggleAdminFlag("is_closed")}
-        onCompleteInAnswer={handleCompleteInAnswer}
-      />
-
-      <section aria-label={COMMUNITY_COPY.detail.answersHeading} className="flex flex-col gap-3.5">
-        <div className="flex items-center gap-2 px-1">
-          <MessageSquare
-            aria-hidden="true"
-            strokeWidth={1.85}
-            className="size-4 text-primary"
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <ForumQuestionCard
+            post={post}
+            viewerId={user?.id ?? null}
+            isAdmin={isAdmin}
+            voting={votingKey === `post:${post.id}`}
+            adminBusy={adminBusy}
+            onVote={() => void handleVote("post", post.id)}
+            onEdit={() => setEditPostOpen(true)}
+            onDelete={() => setDeleteTarget({ type: "post", id: post.id })}
+            onReport={() => handleOpenReport("post", post.id)}
+            onTogglePin={() => void handleToggleAdminFlag("is_pinned")}
+            onToggleClose={() => void handleToggleAdminFlag("is_closed")}
+            onCompleteInAnswer={handleCompleteInAnswer}
           />
-          <h2 className="text-base font-bold text-foreground">
-            {COMMUNITY_COPY.detail.answersHeading} (
-            {toPersianDigits(answers.length)})
-          </h2>
+
+          <section
+            aria-label={COMMUNITY_COPY.detail.answersHeading}
+            className="flex flex-col gap-4"
+          >
+            <div className="flex items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-2">
+                <MessageSquare
+                  aria-hidden="true"
+                  strokeWidth={1.9}
+                  className="size-4 text-primary"
+                />
+                <h2 className="text-base font-bold text-foreground">
+                  {COMMUNITY_COPY.detail.answersHeading}
+                </h2>
+                <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-foreground">
+                  {toPersianDigits(answers.length)}
+                </span>
+              </div>
+            </div>
+
+            {answers.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-card/60 px-5 py-8 text-center">
+                <p className="text-sm font-semibold text-foreground">
+                  {COMMUNITY_COPY.detail.noAnswersTitle}
+                </p>
+                <p className="mt-1.5 text-xs leading-[1.85] text-muted-foreground">
+                  {COMMUNITY_COPY.detail.noAnswersDescription}
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3.5">
+                {answers.map((answer) => (
+                  <ForumAnswerCard
+                    key={answer.id}
+                    postId={post.id}
+                    answer={answer}
+                    isAccepted={post.accepted_answer_id === answer.id}
+                    canAccept={canAcceptAnswers}
+                    viewerId={user?.id ?? null}
+                    isAdmin={isAdmin}
+                    voting={votingKey === `answer:${answer.id}`}
+                    accepting={acceptingId === answer.id}
+                    onVote={() => void handleVote("answer", answer.id)}
+                    onToggleAccept={() => void handleToggleAccept(answer.id)}
+                    onUpdated={(updated) =>
+                      setAnswers((prev) =>
+                        sortForumAnswers(
+                          prev.map((a) => (a.id === updated.id ? updated : a)),
+                          post.accepted_answer_id
+                        )
+                      )
+                    }
+                    onDelete={() =>
+                      setDeleteTarget({ type: "answer", id: answer.id })
+                    }
+                    onReport={() => handleOpenReport("answer", answer.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <AnswerComposer
+            ref={composerRef}
+            postId={post.id}
+            isClosed={post.is_closed}
+            defaultLeanTemplate={post.lean_code}
+            onAnswerCreated={(created) => {
+              setAnswers((prev) =>
+                sortForumAnswers([...prev, created], post.accepted_answer_id)
+              );
+              setPost((prev) =>
+                prev ? { ...prev, answers_count: prev.answers_count + 1 } : prev
+              );
+            }}
+          />
         </div>
 
-        {answers.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card/60 px-5 py-7 text-center">
-            <p className="text-sm font-semibold text-foreground">
-              {COMMUNITY_COPY.detail.noAnswersTitle}
-            </p>
-            <p className="mt-1 text-xs leading-[1.8] text-muted-foreground">
-              {COMMUNITY_COPY.detail.noAnswersDescription}
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {answers.map((answer) => (
-              <ForumAnswerCard
-                key={answer.id}
-                answer={answer}
-                isAccepted={post.accepted_answer_id === answer.id}
-                canAccept={canAcceptAnswers}
-                viewerId={user?.id ?? null}
-                isAdmin={isAdmin}
-                voting={votingKey === `answer:${answer.id}`}
-                accepting={acceptingId === answer.id}
-                onVote={() => void handleVote("answer", answer.id)}
-                onToggleAccept={() => void handleToggleAccept(answer.id)}
-                onUpdated={(updated) =>
-                  setAnswers((prev) =>
-                    sortForumAnswers(
-                      prev.map((a) => (a.id === updated.id ? updated : a)),
-                      post.accepted_answer_id
-                    )
-                  )
-                }
-                onDelete={() =>
-                  setDeleteTarget({ type: "answer", id: answer.id })
-                }
-                onReport={() => handleOpenReport("answer", answer.id)}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <AnswerComposer
-        ref={composerRef}
-        postId={post.id}
-        isClosed={post.is_closed}
-        defaultLeanTemplate={post.lean_code}
-        onAnswerCreated={(created) => {
-          setAnswers((prev) =>
-            sortForumAnswers([...prev, created], post.accepted_answer_id)
-          );
-          setPost((prev) =>
-            prev ? { ...prev, answers_count: prev.answers_count + 1 } : prev
-          );
-        }}
-      />
+        <PostDetailSidebar
+          post={post}
+          answersCount={answers.length}
+          onScrollToComposer={handleScrollToComposer}
+        />
+      </div>
 
       {editPostOpen ? (
         <PostEditModal

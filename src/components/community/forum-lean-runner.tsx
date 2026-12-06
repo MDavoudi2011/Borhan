@@ -110,7 +110,7 @@ export function ForumLeanRunner({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {copied ? (
               <Check
@@ -132,7 +132,7 @@ export function ForumLeanRunner({
             <button
               type="button"
               onClick={() => onCompleteInAnswer(code)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-secondary/80 px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <CornerDownLeft
                 aria-hidden="true"
@@ -146,7 +146,7 @@ export function ForumLeanRunner({
           <button
             type="button"
             onClick={handleRun}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-primary-border bg-primary px-3 text-xs font-bold text-primary-foreground shadow-[1.5px_1.5px_0_0_var(--primary-border)] transition-[background-color,transform,box-shadow] duration-150 hover:bg-primary-hover active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5" />
             <span>

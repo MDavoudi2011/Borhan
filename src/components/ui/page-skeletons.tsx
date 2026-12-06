@@ -69,19 +69,40 @@ export function CommunityFeedCardsSkeleton() {
 
 export function CommunityPageSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-4">
+    <div aria-busy="true" className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <div className="h-8 w-36 animate-pulse rounded-xl bg-muted/60" />
         <div className="h-11 w-28 animate-pulse rounded-xl bg-muted/60" />
       </div>
-      <div className="h-11 w-full animate-pulse rounded-xl bg-muted/60" />
-      <div className="flex gap-2 overflow-hidden">
-        <div className="h-9 w-16 shrink-0 animate-pulse rounded-full bg-muted/60" />
-        <div className="h-9 w-20 shrink-0 animate-pulse rounded-full bg-muted/60" />
-        <div className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-muted/60" />
-        <div className="h-9 w-16 shrink-0 animate-pulse rounded-full bg-muted/60" />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_272px]">
+        <div className="flex flex-col gap-4">
+          <div className="flex gap-2.5">
+            <div className="h-11 flex-1 animate-pulse rounded-xl bg-muted/60" />
+            <div className="h-11 w-32 animate-pulse rounded-xl bg-muted/60 sm:w-44" />
+          </div>
+          <CommunityFeedCardsSkeleton />
+        </div>
+        <div className="hidden lg:flex lg:flex-col lg:gap-4">
+          <div className="h-[196px] animate-pulse rounded-2xl bg-muted/60" />
+          <div className="h-[132px] animate-pulse rounded-2xl bg-muted/60" />
+          <div className="h-[172px] animate-pulse rounded-2xl bg-muted/60" />
+        </div>
       </div>
-      <CommunityFeedCardsSkeleton />
+    </div>
+  );
+}
+
+export function CommunityComposerSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="h-8 w-36 animate-pulse rounded-xl bg-muted/60" />
+        <div className="h-10 w-32 animate-pulse rounded-xl bg-muted/60" />
+      </div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_288px]">
+        <div className="h-[480px] animate-pulse rounded-2xl bg-muted/60" />
+        <div className="hidden h-[250px] animate-pulse rounded-2xl bg-muted/60 lg:block" />
+      </div>
     </div>
   );
 }
@@ -89,10 +110,18 @@ export function CommunityPageSkeleton() {
 export function CommunityDetailSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-5">
-      <div className="h-9 w-36 animate-pulse rounded-xl bg-muted/60" />
-      <div className="h-[260px] animate-pulse rounded-2xl bg-muted/60" />
-      <div className="h-[160px] animate-pulse rounded-2xl bg-muted/60" />
-      <div className="h-[210px] animate-pulse rounded-2xl bg-muted/60" />
+      <div className="h-10 w-32 animate-pulse rounded-xl bg-muted/60" />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex flex-col gap-5">
+          <div className="h-[290px] animate-pulse rounded-2xl bg-muted/60" />
+          <div className="h-[190px] animate-pulse rounded-2xl bg-muted/60" />
+          <div className="h-[220px] animate-pulse rounded-2xl bg-muted/60" />
+        </div>
+        <div className="hidden lg:flex lg:flex-col lg:gap-4">
+          <div className="h-[168px] animate-pulse rounded-2xl bg-muted/60" />
+          <div className="h-[120px] animate-pulse rounded-2xl bg-muted/60" />
+        </div>
+      </div>
     </div>
   );
 }
