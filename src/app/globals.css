@@ -59,6 +59,10 @@
   --color-hint-border: var(--hint-border);
   --color-hint-foreground: var(--hint-foreground);
 
+  --color-like: var(--like);
+  --color-like-surface: var(--like-surface);
+  --color-like-border: var(--like-border);
+
   /* Per-Unit Roadmap Chapter Palette (scoped via .unit-theme-0..5) */
   --color-unit-solid: var(--unit-solid);
   --color-unit-hover: var(--unit-hover);
@@ -132,6 +136,10 @@
   --hint-border: #e2af48;
   --hint-foreground: #6e3f00;
 
+  --like: #e11d48;
+  --like-surface: #ffe4ea;
+  --like-border: #fda4af;
+
   /* Lean 4 Syntax Tokens */
   --code-keyword: #1a4ebf;
   --code-type: #0c7a50;
@@ -200,6 +208,10 @@
   --hint-surface: #2e220e;
   --hint-border: #8a621c;
   --hint-foreground: #fce3b4;
+
+  --like: #fb7185;
+  --like-surface: #2d141f;
+  --like-border: #882946;
 
   /* Lean 4 Syntax Tokens */
   --code-keyword: #7bb4ff;

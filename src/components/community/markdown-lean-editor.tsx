@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Code2,
   Eye,
-  PenLine,
   Trash2,
 } from "lucide-react";
 import { LeanCodeEditor } from "@/components/practice/lean-code-editor";
@@ -43,7 +42,7 @@ export function MarkdownLeanEditor({
   showVerifiedPreviewHint = false,
   bodyId,
 }: MarkdownLeanEditorProps) {
-  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [showPreview, setShowPreview] = useState(false);
   const [checkResult, setCheckResult] = useState<CheckResult | null>(null);
 
   function handleToggleCode(): void {
@@ -73,40 +72,21 @@ export function MarkdownLeanEditor({
   return (
     <div className="flex flex-col gap-3">
       <div className="overflow-hidden rounded-xl border border-input bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25">
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/45 px-3 py-2">
-          <div role="tablist" className="flex items-center gap-1">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "write"}
-              onClick={() => setTab("write")}
-              className={cn(
-                "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
-                tab === "write"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <PenLine aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
-              <span>{COMMUNITY_COPY.composer.tabWrite}</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "preview"}
-              onClick={() => setTab("preview")}
-              className={cn(
-                "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
-                tab === "preview"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Eye aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
-              <span>{COMMUNITY_COPY.composer.tabPreview}</span>
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/45 px-3 py-2">
+          <button
+            type="button"
+            aria-pressed={showPreview}
+            onClick={() => setShowPreview((prev) => !prev)}
+            className={cn(
+              "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              showPreview
+                ? "bg-primary/12 text-primary"
+                : "bg-card text-foreground hover:bg-muted"
+            )}
+          >
+            <Eye aria-hidden="true" strokeWidth={1.9} className="size-3.5" />
+            <span>{COMMUNITY_COPY.composer.livePreviewToggle}</span>
+          </button>
 
           <button
             type="button"
@@ -135,7 +115,12 @@ export function MarkdownLeanEditor({
           </button>
         </div>
 
-        {tab === "write" ? (
+        <div
+          className={cn(
+            showPreview &&
+              "grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-x-reverse md:divide-y-0"
+          )}
+        >
           <textarea
             id={bodyId}
             value={body}
@@ -144,20 +129,25 @@ export function MarkdownLeanEditor({
             placeholder={bodyPlaceholder}
             className="w-full resize-y bg-transparent px-4 py-3.5 text-sm leading-[1.9] text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
-        ) : (
-          <div className="min-h-[160px] px-4 py-3.5">
-            {body.trim() ? (
-              <MathText
-                text={body}
-                className="text-sm leading-[1.85] text-foreground"
-              />
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                {COMMUNITY_COPY.composer.previewEmpty}
-              </p>
-            )}
-          </div>
-        )}
+
+          {showPreview ? (
+            <div className="flex min-h-[140px] flex-col gap-2 bg-secondary/20 px-4 py-3.5">
+              <span className="text-[11px] font-semibold text-muted-foreground">
+                {COMMUNITY_COPY.composer.livePreviewHeading}
+              </span>
+              {body.trim() ? (
+                <MathText
+                  text={body}
+                  className="text-sm leading-[1.9] text-foreground"
+                />
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  {COMMUNITY_COPY.composer.previewEmpty}
+                </span>
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {codeEnabled ? (
@@ -242,4 +232,3 @@ export function MarkdownLeanEditor({
     </div>
   );
 }
-

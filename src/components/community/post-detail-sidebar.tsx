@@ -2,18 +2,15 @@
 
 import Link from "next/link";
 import {
-  Award,
   BookOpen,
   CheckCircle2,
-  ChevronUp,
   Clock,
+  Heart,
   MessageSquare,
   PenLine,
-  ShieldCheck,
   Target,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/ui/user-avatar";
 import { COMMUNITY_COPY } from "@/data/community";
 import { toPersianDigits } from "@/lib/format";
 import type { ForumPostDetailRow } from "@/lib/supabase/types";
@@ -31,13 +28,11 @@ export function PostDetailSidebar({
   onScrollToComposer,
 }: PostDetailSidebarProps) {
   const isSolved = Boolean(post.accepted_answer_id);
-  const authorName =
-    post.author_name?.trim() || COMMUNITY_COPY.feed.fallbackAuthor;
 
   return (
     <aside
       aria-label="جزئیات و وضعیت گفتگو"
-      className="hidden lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-4"
+      className="hidden lg:sticky lg:top-[84px] lg:flex lg:flex-col lg:gap-4"
     >
       <section className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-2">
@@ -86,8 +81,12 @@ export function PostDetailSidebar({
 
           <div className="flex items-center justify-between rounded-xl bg-secondary/55 px-3 py-2 text-xs">
             <span className="inline-flex items-center gap-1 text-muted-foreground">
-              <ChevronUp aria-hidden="true" strokeWidth={2.1} className="size-3.5" />
-              <span>{COMMUNITY_COPY.feed.upvotesUnit}</span>
+              <Heart
+                aria-hidden="true"
+                strokeWidth={2}
+                className="size-3.5 text-like"
+              />
+              <span>{COMMUNITY_COPY.feed.likesUnit}</span>
             </span>
             <span className="font-bold text-foreground">
               {toPersianDigits(post.upvotes_count)}
@@ -145,45 +144,6 @@ export function PostDetailSidebar({
           ) : null}
         </section>
       ) : null}
-
-      <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-        <h2 className="text-xs font-bold text-muted-foreground">
-          {COMMUNITY_COPY.detail.sidebarAuthorTitle}
-        </h2>
-
-        <div className="flex items-center gap-3">
-          <UserAvatar
-            src={post.author_avatar_url}
-            name={authorName}
-            size="md"
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-sm font-bold text-foreground">
-                {authorName}
-              </span>
-              {post.author_role === "admin" ? (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">
-                  <ShieldCheck aria-hidden="true" strokeWidth={2} className="size-3" />
-                  <span>{COMMUNITY_COPY.detail.adminBadge}</span>
-                </span>
-              ) : null}
-            </div>
-
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Award
-                aria-hidden="true"
-                strokeWidth={1.85}
-                className="size-3.5 text-primary"
-              />
-              <span>
-                {COMMUNITY_COPY.detail.reputationPrefix}:{" "}
-                {toPersianDigits(post.author_reputation)}
-              </span>
-            </span>
-          </div>
-        </div>
-      </section>
     </aside>
   );
 }

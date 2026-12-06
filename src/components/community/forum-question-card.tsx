@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { BookOpen, Target } from "lucide-react";
+import { BookOpen, Check, Flag, Share2, Target } from "lucide-react";
 import {
   AuthorMeta,
   ClosedBadge,
@@ -11,8 +12,8 @@ import {
   SolvedBadge,
 } from "@/components/community/forum-badges";
 import { ForumLeanRunner } from "@/components/community/forum-lean-runner";
+import { LikeButton } from "@/components/community/like-button";
 import { PostActionsMenu } from "@/components/community/post-actions-menu";
-import { UpvoteButton } from "@/components/community/upvote-button";
 import { BidiText } from "@/components/ui/bidi-text";
 import { MathText } from "@/components/ui/math-text";
 import { COMMUNITY_COPY, getVisiblePostTags } from "@/data/community";
@@ -51,28 +52,44 @@ export function ForumQuestionCard({
   const canModify = isAuthor || isAdmin;
   const isSolved = Boolean(post.accepted_answer_id);
   const visibleTags = getVisiblePostTags(post.tags, post.post_type);
+  const [shared, setShared] = useState(false);
+
+  async function handleShare(): Promise<void> {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}/community/${post.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+      window.setTimeout(() => setShared(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  }
 
   return (
     <article className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <PostTypeBadge type={post.post_type} />
-        {isSolved ? <SolvedBadge /> : null}
-        {post.is_pinned ? <PinnedBadge /> : null}
-        {post.is_closed ? <ClosedBadge /> : null}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <AuthorMeta
+          layout="stacked"
+          name={post.author_name}
+          avatarUrl={post.author_avatar_url}
+          reputation={post.author_reputation}
+          role={post.author_role}
+          createdAt={post.created_at}
+          showReputation
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          {post.is_pinned ? <PinnedBadge /> : null}
+          {isSolved ? <SolvedBadge /> : null}
+          {post.is_closed ? <ClosedBadge /> : null}
+          <PostTypeBadge type={post.post_type} />
+        </div>
       </div>
 
       <h1 className="text-lg leading-[1.55] font-bold text-foreground sm:text-2xl">
         <BidiText text={post.title} />
       </h1>
-
-      <AuthorMeta
-        name={post.author_name}
-        avatarUrl={post.author_avatar_url}
-        reputation={post.author_reputation}
-        role={post.author_role}
-        createdAt={post.created_at}
-        showReputation
-      />
 
       {post.linked_lesson_slug || post.linked_exercise_slug ? (
         <div className="flex flex-wrap items-center gap-2 lg:hidden">
@@ -112,7 +129,6 @@ export function ForumQuestionCard({
       {post.lean_code ? (
         <ForumLeanRunner
           code={post.lean_code}
-          mode="question"
           onCompleteInAnswer={!post.is_closed ? onCompleteInAnswer : undefined}
         />
       ) : null}
@@ -130,28 +146,63 @@ export function ForumQuestionCard({
       ) : null}
 
       <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-4">
-        <UpvoteButton
+        <LikeButton
+          size="md"
           count={post.upvotes_count}
-          voted={post.viewer_voted}
+          liked={post.viewer_voted}
           disabled={voting || isAuthor}
           title={isAuthor ? COMMUNITY_COPY.detail.ownVoteHint : undefined}
+          ariaLabel={COMMUNITY_COPY.detail.likeAriaLabel}
           onClick={onVote}
         />
 
-        <PostActionsMenu
-          copyUrl={`/community/${post.id}`}
-          canModify={canModify}
-          isAdmin={isAdmin}
-          isPinned={post.is_pinned}
-          isClosed={post.is_closed}
-          adminBusy={adminBusy}
-          showReport={!isAuthor}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onReport={onReport}
-          onTogglePin={onTogglePin}
-          onToggleClose={onToggleClose}
-        />
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => void handleShare()}
+            aria-label={
+              shared
+                ? COMMUNITY_COPY.detail.shareCopiedLabel
+                : COMMUNITY_COPY.detail.shareLabel
+            }
+            title={
+              shared
+                ? COMMUNITY_COPY.detail.shareCopiedLabel
+                : COMMUNITY_COPY.detail.shareLabel
+            }
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {shared ? (
+              <Check aria-hidden="true" strokeWidth={2.2} className="size-4 text-success" />
+            ) : (
+              <Share2 aria-hidden="true" strokeWidth={1.85} className="size-4" />
+            )}
+          </button>
+
+          {!isAuthor ? (
+            <button
+              type="button"
+              onClick={onReport}
+              aria-label={COMMUNITY_COPY.detail.reportActionLabel}
+              title={COMMUNITY_COPY.detail.reportActionLabel}
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Flag aria-hidden="true" strokeWidth={1.85} className="size-4" />
+            </button>
+          ) : null}
+
+          <PostActionsMenu
+            canModify={canModify}
+            isAdmin={isAdmin}
+            isPinned={post.is_pinned}
+            isClosed={post.is_closed}
+            adminBusy={adminBusy}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onTogglePin={onTogglePin}
+            onToggleClose={onToggleClose}
+          />
+        </div>
       </div>
     </article>
   );

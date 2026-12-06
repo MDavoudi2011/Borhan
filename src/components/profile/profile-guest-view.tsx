@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Sun } from "lucide-react";
+import { ChevronLeft, MessagesSquare, Sun } from "lucide-react";
 import { ProfileStatsGrid } from "@/components/profile/profile-stats-grid";
 import { ThemeSegmentedControl } from "@/components/profile/theme-segmented-control";
 import { Button } from "@/components/ui/button";
@@ -46,16 +46,37 @@ export function ProfileGuestView({
         </Button>
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 sm:px-5">
-        <span className="inline-flex items-center gap-2.5 text-sm font-medium text-foreground">
-          <Sun
+      <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+        <Link
+          href="/community"
+          className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted/50 sm:px-5"
+        >
+          <span className="inline-flex items-center gap-2.5">
+            <MessagesSquare
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="size-4 text-primary"
+            />
+            <span>{PROFILE_COPY.settings.communityRow}</span>
+          </span>
+          <ChevronLeft
             aria-hidden="true"
             strokeWidth={1.75}
             className="size-4 text-muted-foreground"
           />
-          <span>{PROFILE_COPY.settings.appearanceRow}</span>
-        </span>
-        <ThemeSegmentedControl />
+        </Link>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+          <span className="inline-flex items-center gap-2.5 text-sm font-medium text-foreground">
+            <Sun
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="size-4 text-muted-foreground"
+            />
+            <span>{PROFILE_COPY.settings.appearanceRow}</span>
+          </span>
+          <ThemeSegmentedControl />
+        </div>
       </div>
     </div>
   );

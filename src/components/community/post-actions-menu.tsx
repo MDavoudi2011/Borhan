@@ -2,9 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Check,
-  Flag,
-  Link2,
   Lock,
   MoreHorizontal,
   Pencil,
@@ -14,39 +11,31 @@ import {
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { COMMUNITY_COPY } from "@/data/community";
-import { cn } from "@/lib/utils";
 
 export interface PostActionsMenuProps {
-  copyUrl?: string;
   canModify: boolean;
   isAdmin?: boolean;
   isPinned?: boolean;
   isClosed?: boolean;
   adminBusy?: boolean;
-  showReport: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
-  onReport?: () => void;
   onTogglePin?: () => void;
   onToggleClose?: () => void;
 }
 
 export function PostActionsMenu({
-  copyUrl,
   canModify,
   isAdmin = false,
   isPinned = false,
   isClosed = false,
   adminBusy = false,
-  showReport,
   onEdit,
   onDelete,
-  onReport,
   onTogglePin,
   onToggleClose,
 }: PostActionsMenuProps) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,24 +62,7 @@ export function PostActionsMenu({
     };
   }, [open]);
 
-  async function handleCopyLink(): Promise<void> {
-    const targetUrl =
-      copyUrl && typeof window !== "undefined"
-        ? copyUrl.startsWith("http")
-          ? copyUrl
-          : `${window.location.origin}${copyUrl}`
-        : typeof window !== "undefined"
-          ? window.location.href
-          : "";
-    if (!targetUrl) return;
-    try {
-      await navigator.clipboard.writeText(targetUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard unavailable
-    }
-  }
+  if (!canModify && !isAdmin) return null;
 
   return (
     <div ref={containerRef} className="relative">
@@ -100,7 +72,7 @@ export function PostActionsMenu({
         aria-expanded={open}
         aria-label={COMMUNITY_COPY.detail.moreActionsLabel}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MoreHorizontal aria-hidden="true" strokeWidth={2} className="size-4" />
       </button>
@@ -109,33 +81,10 @@ export function PostActionsMenu({
         <div
           role="menu"
           dir="rtl"
-          className="animate-step-enter absolute end-0 top-full z-40 mt-1.5 w-48 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
+          className="animate-step-enter absolute end-0 top-full z-40 mt-1.5 w-44 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
         >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => void handleCopyLink()}
-            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {copied ? (
-              <Check aria-hidden="true" strokeWidth={2.1} className="size-3.5 text-success" />
-            ) : (
-              <Link2
-                aria-hidden="true"
-                strokeWidth={1.85}
-                className="size-3.5 text-muted-foreground"
-              />
-            )}
-            <span>
-              {copied
-                ? COMMUNITY_COPY.detail.linkCopiedLabel
-                : COMMUNITY_COPY.detail.copyLinkLabel}
-            </span>
-          </button>
-
           {isAdmin && onTogglePin && onToggleClose ? (
             <>
-              <Separator className="my-1" />
               <button
                 type="button"
                 role="menuitem"
@@ -187,6 +136,7 @@ export function PostActionsMenu({
                     : COMMUNITY_COPY.detail.closeLabel}
                 </span>
               </button>
+              <Separator className="my-1" />
             </>
           ) : null}
 
@@ -209,25 +159,6 @@ export function PostActionsMenu({
             </button>
           ) : null}
 
-          {showReport && onReport ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onReport();
-              }}
-              className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <Flag
-                aria-hidden="true"
-                strokeWidth={1.85}
-                className="size-3.5 text-muted-foreground"
-              />
-              <span>{COMMUNITY_COPY.detail.reportActionLabel}</span>
-            </button>
-          ) : null}
-
           {canModify && onDelete ? (
             <>
               <Separator className="my-1" />
@@ -238,9 +169,7 @@ export function PostActionsMenu({
                   setOpen(false);
                   onDelete();
                 }}
-                className={cn(
-                  "flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive-surface hover:text-destructive-foreground"
-                )}
+                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive-surface hover:text-destructive-foreground"
               >
                 <Trash2 aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
                 <span>{COMMUNITY_COPY.detail.deleteLabel}</span>

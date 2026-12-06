@@ -51,7 +51,7 @@ export function PostTypeBadge({ type }: { type: ForumPostType }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold",
         cfg.container
       )}
     >
@@ -78,7 +78,7 @@ export function ForumTagChip({
   const classes = cn(
     "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-medium transition-colors",
     active
-      ? "bg-primary/10 text-primary font-semibold"
+      ? "bg-primary/12 font-semibold text-primary"
       : "text-muted-foreground hover:text-primary"
   );
 
@@ -122,7 +122,7 @@ export function VerifiedProofBadge({ compact = false }: { compact?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-success-surface font-bold text-success-foreground",
+        "inline-flex shrink-0 items-center gap-1 rounded-full bg-success-surface font-bold text-success-foreground",
         compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-0.5 text-xs"
       )}
     >
@@ -136,7 +136,7 @@ export function VerifiedProofBadge({ compact = false }: { compact?: boolean }) {
 
 export function SolvedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-success-surface px-2.5 py-0.5 text-[11px] font-bold text-success-foreground">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-surface px-2.5 py-0.5 text-[11px] font-bold text-success-foreground">
       <CheckCircle2
         aria-hidden="true"
         strokeWidth={2.1}
@@ -149,7 +149,7 @@ export function SolvedBadge() {
 
 export function PinnedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-hint">
+    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-hint">
       <Pin aria-hidden="true" strokeWidth={2.1} className="size-3" />
       <span>{COMMUNITY_COPY.feed.pinnedBadge}</span>
     </span>
@@ -158,24 +158,21 @@ export function PinnedBadge() {
 
 export function ClosedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
       <Lock aria-hidden="true" strokeWidth={2} className="size-3" />
       <span>{COMMUNITY_COPY.feed.closedBadge}</span>
     </span>
   );
 }
 
-export function HasLeanBadge() {
+export function HasLeanIcon() {
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-      <Code2
-        aria-hidden="true"
-        strokeWidth={2}
-        className="size-3.5 text-primary"
-      />
-      <span dir="ltr" className="font-mono text-[11px]">
-        {COMMUNITY_COPY.feed.hasLeanLabel}
-      </span>
+    <span
+      title="دارای قطعه کد"
+      className="inline-flex shrink-0 items-center text-muted-foreground"
+    >
+      <Code2 aria-hidden="true" strokeWidth={2} className="size-3.5 text-primary" />
+      <span className="sr-only">دارای کد</span>
     </span>
   );
 }
@@ -188,6 +185,7 @@ export interface AuthorMetaProps {
   createdAt: string;
   showReputation?: boolean;
   compact?: boolean;
+  layout?: "inline" | "stacked";
 }
 
 export function AuthorMeta({
@@ -198,12 +196,64 @@ export function AuthorMeta({
   createdAt,
   showReputation = false,
   compact = false,
+  layout = "inline",
 }: AuthorMetaProps) {
   const displayName = name?.trim() || COMMUNITY_COPY.feed.fallbackAuthor;
   const relTime = formatRelativePersianTime(createdAt);
 
+  if (layout === "stacked") {
+    return (
+      <div className="flex min-w-0 items-center gap-3 text-start">
+        <UserAvatar src={avatarUrl} name={displayName} size="md" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="truncate text-sm font-bold text-foreground">
+              {displayName}
+            </span>
+            {role === "admin" ? (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">
+                <ShieldCheck aria-hidden="true" strokeWidth={2} className="size-3" />
+                <span>{COMMUNITY_COPY.detail.adminBadge}</span>
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground sm:text-xs">
+            {showReputation ? (
+              <span className="inline-flex items-center gap-1 font-medium text-muted-foreground">
+                <Award
+                  aria-hidden="true"
+                  strokeWidth={1.85}
+                  className="size-3.5 text-primary"
+                />
+                <span>
+                  {COMMUNITY_COPY.detail.reputationPrefix}{" "}
+                  {toPersianDigits(reputation)}
+                </span>
+              </span>
+            ) : null}
+
+            {relTime ? (
+              <time
+                dateTime={createdAt}
+                className="inline-flex items-center gap-1 text-muted-foreground"
+              >
+                <Clock
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="size-3.5 text-muted-foreground/75"
+                />
+                <span>{relTime}</span>
+              </time>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-start">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-start">
       <div className="flex min-w-0 items-center gap-2">
         <UserAvatar
           src={avatarUrl}

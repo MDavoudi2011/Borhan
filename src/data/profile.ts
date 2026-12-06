@@ -16,6 +16,7 @@ export const PROFILE_COPY = {
     cta: "ورود / ثبت‌نام",
   },
   settings: {
+    communityRow: "انجمن برهان",
     editProfileRow: "ویرایش پروفایل",
     setPasswordRow: "تعیین رمز عبور",
     changePasswordRow: "تغییر رمز عبور",

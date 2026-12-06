@@ -13,7 +13,6 @@ export interface ForumPostTypeItem {
   readonly value: ForumPostType;
   readonly label: string;
   readonly pluralLabel: string;
-  readonly hint: string;
 }
 
 export interface ForumFilterItem {
@@ -35,7 +34,6 @@ export const FORUM_TAG_SLUGS = FORUM_TAGS.map((t) => t.slug) as readonly ForumTa
 
 export const FORUM_TAG_LABELS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(FORUM_TAGS.map((t) => [t.slug, t.label])),
-  // Legacy tags preserved cleanly for backwards compatibility
   "free-theorem": "قضیهٔ آزاد",
   discussion: "گفتگو",
 };
@@ -59,19 +57,16 @@ export const FORUM_POST_TYPES: readonly ForumPostTypeItem[] = [
     value: "question",
     label: "پرسش",
     pluralLabel: "پرسش‌ها",
-    hint: "پرسش دربارهٔ تاکتیک، خطا یا گام اثبات",
   },
   {
     value: "theorem",
     label: "قضیهٔ آزاد",
     pluralLabel: "قضایای آزاد",
-    hint: "طرح یک قضیه یا چالش اثبات برای جامعه",
   },
   {
     value: "discussion",
     label: "گفتگو",
     pluralLabel: "گفتگوها",
-    hint: "تبادل نظر دربارهٔ منطق صوری و روش یادگیری",
   },
 ] as const;
 
@@ -104,33 +99,33 @@ export const COMMUNITY_COPY = {
     newDescription: "طرح پرسش، چالش قضیهٔ آزاد یا گفتگوی علمی در انجمن برهان.",
     detailTitle: "گفتگو | انجمن برهان",
   },
+  breadcrumb: {
+    homeLabel: "انجمن",
+  },
   feed: {
     title: "انجمن برهان",
     newPostCta: "پرسش جدید",
-    allTagsLabel: "همه",
-    allTypesLabel: "همه گفتگوها",
+    allTypesLabel: "همه",
     searchPlaceholder: "جستجو در عنوان یا متن پرسش‌ها...",
     searchClearLabel: "پاک کردن جستجو",
     sortAriaLabel: "مرتب‌سازی گفتگوها",
+    filtersButtonLabel: "فیلترها",
+    activeFiltersTitle: "فیلترهای فعال",
+    clearFiltersLabel: "پاکسازی فیلترها",
     sidebarTypesTitle: "نوع گفتگو",
     sidebarTagsTitle: "موضوعات",
-    sidebarContributorsTitle: "مشارکت‌کنندگان برتر",
-    contributorsEmpty: "هنوز مشارکتی ثبت نشده است.",
     pinnedBadge: "سنجاق‌شده",
     solvedBadge: "حل‌شده",
     closedBadge: "بسته‌شده",
     verifiedProofShort: "اثبات تأییدشده",
-    hasLeanLabel: "Lean 4",
-    emptyTitle: "هنوز گفتگویی با این فیلتر پیدا نشد",
-    emptyDescription:
-      "فیلتر یا عبارت جستجو را تغییر دهید یا اولین پرسش را در انجمن ثبت کنید.",
-    resetFilters: "پاک کردن فیلترها",
+    emptyTitle: "گفتگویی پیدا نشد",
     loadErrorTitle: "بارگذاری انجمن ناموفق بود",
     loadErrorDescription:
       "در دریافت فهرست گفتگوها خطایی رخ داد. لطفاً دوباره تلاش کنید.",
     fallbackAuthor: "کاربر برهان",
     answersUnit: "پاسخ",
-    upvotesUnit: "رأی",
+    likesUnit: "پسند",
+    loginToLikeTitle: "برای پسندیدن وارد شوید",
   },
   detail: {
     backToCommunity: "بازگشت به انجمن",
@@ -140,18 +135,18 @@ export const COMMUNITY_COPY = {
     loadErrorTitle: "خطا در بارگذاری گفتگو",
     loadErrorDescription:
       "اطلاعات این گفتگو دریافت نشد. لطفاً دوباره تلاش کنید.",
-    helpfulButton: "مفید بود",
-    ownVoteHint: "امکان رأی به محتوای خودتان وجود ندارد.",
-    loginToVoteTitle: "برای ثبت رأی وارد شوید",
+    likeAriaLabel: "پسندیدن",
+    ownVoteHint: "امکان پسندیدن محتوای خودتان وجود ندارد.",
+    loginToInteractTitle: "برای مشارکت وارد شوید",
     loginToInteractDescription:
-      "برای ثبت پرسش، ارسال پاسخ یا رأی دادن باید وارد حساب کاربری خود شوید.",
+      "برای ثبت پرسش، ارسال پاسخ یا پسندیدن مطالب باید وارد حساب کاربری خود شوید.",
     loginCta: "ورود / ثبت‌نام",
     reputationPrefix: "اعتبار",
     adminBadge: "مدیر",
-    linkedLessonPrefix: "مرتبط با درس",
-    linkedExercisePrefix: "مرتبط با تمرین",
-    copyLinkLabel: "کپی لینک",
-    linkCopiedLabel: "لینک کپی شد",
+    linkedLessonPrefix: "درس مرتبط",
+    linkedExercisePrefix: "تمرین مرتبط",
+    shareLabel: "اشتراک‌گذاری",
+    shareCopiedLabel: "لینک کپی شد",
     moreActionsLabel: "گزینه‌های بیشتر",
     reportActionLabel: "گزارش تخلف",
     editLabel: "ویرایش",
@@ -177,36 +172,36 @@ export const COMMUNITY_COPY = {
     noAnswersDescription:
       "اگر راه‌حل یا نکته‌ای دارید، اولین نفری باشید که به این گفتگو کمک می‌کند.",
     acceptedBadge: "پاسخ برگزیده",
-    verifiedProofBadge: "∎ اثبات تأییدشده",
     acceptButton: "انتخاب به‌عنوان پاسخ برگزیده",
     unacceptButton: "لغو انتخاب برگزیده",
     sidebarStatusTitle: "وضعیت گفتگو",
     statusWaiting: "در انتظار پاسخ",
     writeAnswerCta: "نوشتن پاسخ",
-    sidebarAuthorTitle: "نویسنده",
     sidebarContextTitle: "مرتبط با دوره",
   },
   leanRunner: {
-    codeHeaderTitle: "کد Lean 4 پیوست‌شده",
-    runAndCheck: "اجرا و بررسی وضعیت",
-    runAnswerCheck: "اجرا و بررسی",
-    rerunLabel: "بررسی مجدد",
-    completeInAnswer: "تکمیل این کد در پاسخ",
+    copyCodeAria: "کپی کد",
+    copiedLabel: "کپی شد",
+    replyLabel: "پاسخ",
+    runLabel: "اجرا",
+    rerunLabel: "اجرای مجدد",
     verifiedStatus: "اثبات کامل و بدون خطاست (واجد شرایط نشان ∎ اثبات تأییدشده)",
     openGoalsPrefix: "هدف‌های باز باقی‌مانده",
     errorLinePrefix: "خط",
-    copyLabel: "کپی",
-    copiedLabel: "کپی شد",
   },
   composer: {
     newPageTitle: "ایجاد گفتگو",
     guideTitle: "راهنمای نگارش",
+    guideButtonAria: "راهنمای نگارش و فرمول‌نویسی",
     guideMathTitle: "فرمول ریاضی با LaTeX",
     guideMathSyntax: "$P \\to Q$",
     guideMathPreview: "$P \\to Q$",
     guideCodeTitle: "کد درون‌خطی",
     guideCodeSyntax: "`rw [h]`",
     guideCodePreview: "rw [h]",
+    guideBoldTitle: "متن پررنگ",
+    guideBoldSyntax: "**نکتهٔ مهم**",
+    guideBoldPreview: "نکتهٔ مهم",
     guideLeanTitle: "پیوست کد Lean 4 و sorry",
     guideLeanBody:
       "اگر در گامی از اثبات گیر کرده‌اید، خط آخر را sorry بگذارید تا وضعیت هدف به شکل خودکار نمایش داده شود.",
@@ -216,13 +211,13 @@ export const COMMUNITY_COPY = {
       "مثلاً: چگونه در گام استقرا از فرض ih برای بازنویسی استفاده کنم؟",
     bodyLabel: "متن و توضیحات",
     bodyPlaceholder:
-      "توضیح دهید چه هدفی دارید یا کجا به خطا برخورده‌اید. پشتیبانی از پررنگ، کد درون‌خطی و فرمول ریاضی مثل $a + 0 = a$.",
+      "توضیح دهید چه هدفی دارید یا کجا به خطا برخورده‌اید. پشتیبانی از **پررنگ**، `کد` و فرمول ریاضی مثل $a + 0 = a$.",
     answerHeading: "پاسخ شما",
     answerPlaceholder:
-      "توضیح شفاف و گام‌به‌گام بنویسید. می‌توانید فرمول ریاضی $...$ و کد Lean 4 کامل پیوست کنید...",
-    tabWrite: "نوشتن",
-    tabPreview: "پیش‌نمایش",
-    previewEmpty: "هنوز متنی برای پیش‌نمایش نوشته نشده است.",
+      "توضیح شفاف و گام‌به‌گام بنویسید. می‌توانید فرمول ریاضی $...$ و کد Lean 4 پیوست کنید...",
+    livePreviewToggle: "پیش‌نمایش زنده",
+    livePreviewHeading: "پیش‌نمایش زنده",
+    previewEmpty: "متنی برای پیش‌نمایش وجود ندارد.",
     attachCodeLabel: "پیوست کد Lean 4",
     removeCodeLabel: "حذف کد Lean 4",
     starterLeanTemplate:

@@ -1,8 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, KeyRound, LogOut, Pencil, Sun } from "lucide-react";
+import {
+  ChevronLeft,
+  KeyRound,
+  LogOut,
+  MessagesSquare,
+  Pencil,
+  Sun,
+} from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { EditProfileModal } from "@/components/profile/edit-profile-modal";
 import { PasswordModal } from "@/components/profile/password-modal";
@@ -89,6 +97,23 @@ export function ProfileHub({
             aria-label="تنظیمات"
             className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card"
           >
+            <Link
+              href="/community"
+              className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-2.5 text-start text-sm font-medium text-foreground transition-colors duration-150 outline-none hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
+            >
+              <span className="inline-flex items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-accent-border/50 bg-accent text-primary">
+                  <MessagesSquare aria-hidden="true" strokeWidth={1.85} className="size-4" />
+                </span>
+                <span>{PROFILE_COPY.settings.communityRow}</span>
+              </span>
+              <ChevronLeft
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+            </Link>
+
             <button
               type="button"
               onClick={() => setEditOpen(true)}

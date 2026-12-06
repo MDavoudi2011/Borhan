@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import {
   AnswerComposer,
   type AnswerComposerHandle,
 } from "@/components/community/answer-composer";
+import { CommunityBreadcrumb } from "@/components/community/community-breadcrumb";
 import { ForumAnswerCard } from "@/components/community/forum-answer-card";
 import { ForumQuestionCard } from "@/components/community/forum-question-card";
 import { PostDetailSidebar } from "@/components/community/post-detail-sidebar";
@@ -18,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { CommunityDetailSkeleton } from "@/components/ui/page-skeletons";
 import { RetryErrorCard } from "@/components/ui/retry-error-card";
-import { COMMUNITY_COPY } from "@/data/community";
+import { COMMUNITY_COPY, FORUM_POST_TYPES } from "@/data/community";
 import { getAppCache, setAppCache } from "@/lib/app-cache";
 import {
   acceptForumAnswer,
@@ -281,18 +282,18 @@ export function PostDetailView({ postId }: { postId: string }) {
   const canAcceptAnswers = Boolean(
     user && (user.id === post.author_id || isAdmin)
   );
+  const typePlural =
+    FORUM_POST_TYPES.find((item) => item.value === post.post_type)
+      ?.pluralLabel ?? COMMUNITY_COPY.feed.title;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-5 pb-12 sm:px-6 sm:pt-7">
-      <div className="flex items-center justify-start">
-        <Link
-          href="/community"
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <ArrowRight aria-hidden="true" strokeWidth={2} className="size-4" />
-          <span>{COMMUNITY_COPY.detail.backToCommunity}</span>
-        </Link>
-      </div>
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8">
+      <CommunityBreadcrumb
+        items={[
+          { label: COMMUNITY_COPY.breadcrumb.homeLabel, href: "/community" },
+          { label: typePlural, href: `/community?type=${post.post_type}` },
+        ]}
+      />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -407,7 +408,7 @@ export function PostDetailView({ postId }: { postId: string }) {
 
       <ModalDialog
         open={loginPromptOpen}
-        title={COMMUNITY_COPY.detail.loginToVoteTitle}
+        title={COMMUNITY_COPY.detail.loginToInteractTitle}
         onClose={() => setLoginPromptOpen(false)}
       >
         <div className="flex flex-col gap-4">

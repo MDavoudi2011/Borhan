@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut, User, X } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -12,6 +12,7 @@ import { BorhanLogo } from "@/components/ui/borhan-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { LANDING_NAV } from "@/data/landing";
+import { cn } from "@/lib/utils";
 
 export interface MobileNavDrawerProps {
   open: boolean;
@@ -19,6 +20,7 @@ export interface MobileNavDrawerProps {
 }
 
 export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
+  const pathname = usePathname();
   const router = useRouter();
   const { user, displayName, loading, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -92,16 +94,26 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
           aria-label="ناوبری موبایل"
           className="flex flex-1 flex-col gap-1 overflow-y-auto p-4"
         >
-          {LANDING_NAV.links.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onClose}
-              className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <BidiText text={item.label} />
-            </Link>
-          ))}
+          {LANDING_NAV.links.map((item) => {
+            const isActive =
+              item.href === "/community" && pathname.startsWith("/community");
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onClose}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "flex min-h-[44px] items-center rounded-xl px-3 text-sm transition-colors",
+                  isActive
+                    ? "bg-primary/10 font-bold text-primary"
+                    : "font-medium text-foreground hover:bg-muted"
+                )}
+              >
+                <BidiText text={item.label} />
+              </Link>
+            );
+          })}
 
           {user ? (
             <Link

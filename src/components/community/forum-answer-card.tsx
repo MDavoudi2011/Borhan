@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2, Flag, Share2 } from "lucide-react";
 import {
   AuthorMeta,
   VerifiedProofBadge,
 } from "@/components/community/forum-badges";
 import { ForumLeanRunner } from "@/components/community/forum-lean-runner";
+import { LikeButton } from "@/components/community/like-button";
 import { MarkdownLeanEditor } from "@/components/community/markdown-lean-editor";
 import { PostActionsMenu } from "@/components/community/post-actions-menu";
-import { UpvoteButton } from "@/components/community/upvote-button";
 import { Button } from "@/components/ui/button";
 import { MathText } from "@/components/ui/math-text";
 import { COMMUNITY_COPY } from "@/data/community";
@@ -60,6 +60,19 @@ export function ForumAnswerCard({
   const [editCode, setEditCode] = useState(answer.lean_code ?? "");
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [shared, setShared] = useState(false);
+
+  async function handleShare(): Promise<void> {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}/community/${postId}#answer-${answer.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+      window.setTimeout(() => setShared(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  }
 
   async function handleSaveEdit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -111,8 +124,9 @@ export function ForumAnswerCard({
       ) : null}
 
       <div className="flex flex-col gap-4 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <AuthorMeta
+            layout="stacked"
             name={answer.author_name}
             avatarUrl={answer.author_avatar_url}
             reputation={answer.author_reputation}
@@ -172,16 +186,18 @@ export function ForumAnswerCard({
             />
 
             {answer.lean_code ? (
-              <ForumLeanRunner code={answer.lean_code} mode="answer" />
+              <ForumLeanRunner code={answer.lean_code} />
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3.5">
               <div className="flex flex-wrap items-center gap-2">
-                <UpvoteButton
+                <LikeButton
+                  size="md"
                   count={answer.upvotes_count}
-                  voted={answer.viewer_voted}
+                  liked={answer.viewer_voted}
                   disabled={voting || isAuthor}
                   title={isAuthor ? COMMUNITY_COPY.detail.ownVoteHint : undefined}
+                  ariaLabel={COMMUNITY_COPY.detail.likeAriaLabel}
                   onClick={onVote}
                 />
 
@@ -211,14 +227,59 @@ export function ForumAnswerCard({
                 ) : null}
               </div>
 
-              <PostActionsMenu
-                copyUrl={`/community/${postId}#answer-${answer.id}`}
-                canModify={canModify}
-                showReport={!isAuthor}
-                onEdit={() => setEditing(true)}
-                onDelete={onDelete}
-                onReport={onReport}
-              />
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void handleShare()}
+                  aria-label={
+                    shared
+                      ? COMMUNITY_COPY.detail.shareCopiedLabel
+                      : COMMUNITY_COPY.detail.shareLabel
+                  }
+                  title={
+                    shared
+                      ? COMMUNITY_COPY.detail.shareCopiedLabel
+                      : COMMUNITY_COPY.detail.shareLabel
+                  }
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {shared ? (
+                    <Check
+                      aria-hidden="true"
+                      strokeWidth={2.2}
+                      className="size-4 text-success"
+                    />
+                  ) : (
+                    <Share2
+                      aria-hidden="true"
+                      strokeWidth={1.85}
+                      className="size-4"
+                    />
+                  )}
+                </button>
+
+                {!isAuthor ? (
+                  <button
+                    type="button"
+                    onClick={onReport}
+                    aria-label={COMMUNITY_COPY.detail.reportActionLabel}
+                    title={COMMUNITY_COPY.detail.reportActionLabel}
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Flag
+                      aria-hidden="true"
+                      strokeWidth={1.85}
+                      className="size-4"
+                    />
+                  </button>
+                ) : null}
+
+                <PostActionsMenu
+                  canModify={canModify}
+                  onEdit={() => setEditing(true)}
+                  onDelete={onDelete}
+                />
+              </div>
             </div>
           </>
         )}

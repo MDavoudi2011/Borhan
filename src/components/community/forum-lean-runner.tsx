@@ -5,7 +5,6 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
-  Code2,
   Copy,
   CornerDownLeft,
   Play,
@@ -47,13 +46,11 @@ function groupHyps(
 
 export interface ForumLeanRunnerProps {
   code: string;
-  mode: "question" | "answer";
   onCompleteInAnswer?: (code: string) => void;
 }
 
 export function ForumLeanRunner({
   code,
-  mode,
   onCompleteInAnswer,
 }: ForumLeanRunnerProps) {
   const [result, setResult] = useState<CheckResult | null>(null);
@@ -88,73 +85,60 @@ export function ForumLeanRunner({
         isAccomplished ? "border-success-border" : "border-border"
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 sm:px-4">
-        <div className="flex items-center gap-2">
-          <Code2
-            aria-hidden="true"
-            strokeWidth={1.85}
-            className="size-4 text-primary"
-          />
-          <span className="text-xs font-semibold text-foreground">
-            {COMMUNITY_COPY.leanRunner.codeHeaderTitle}
-          </span>
-          <span
-            dir="ltr"
-            className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:inline"
-          >
-            Lean 4
-          </span>
-        </div>
+      {/* Header bar: copy icon on right (start in RTL), reply & run controls on left (end in RTL) */}
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-card/90 px-3 py-2">
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          aria-label={
+            copied
+              ? COMMUNITY_COPY.leanRunner.copiedLabel
+              : COMMUNITY_COPY.leanRunner.copyCodeAria
+          }
+          title={
+            copied
+              ? COMMUNITY_COPY.leanRunner.copiedLabel
+              : COMMUNITY_COPY.leanRunner.copyCodeAria
+          }
+          className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {copied ? (
+            <Check
+              aria-hidden="true"
+              strokeWidth={2.2}
+              className="size-4 text-success"
+            />
+          ) : (
+            <Copy aria-hidden="true" strokeWidth={1.85} className="size-4" />
+          )}
+        </button>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {copied ? (
-              <Check
-                aria-hidden="true"
-                strokeWidth={2}
-                className="size-3.5 text-success"
-              />
-            ) : (
-              <Copy aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
-            )}
-            <span>
-              {copied
-                ? COMMUNITY_COPY.leanRunner.copiedLabel
-                : COMMUNITY_COPY.leanRunner.copyLabel}
-            </span>
-          </button>
-
+        <div className="flex items-center gap-1.5">
           {onCompleteInAnswer ? (
             <button
               type="button"
               onClick={() => onCompleteInAnswer(code)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-secondary/80 px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-secondary/85 px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <CornerDownLeft
                 aria-hidden="true"
-                strokeWidth={1.85}
+                strokeWidth={1.95}
                 className="size-3.5 text-primary"
               />
-              <span>{COMMUNITY_COPY.leanRunner.completeInAnswer}</span>
+              <span>{COMMUNITY_COPY.leanRunner.replyLabel}</span>
             </button>
           ) : null}
 
           <button
             type="button"
             onClick={handleRun}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5" />
             <span>
               {result
                 ? COMMUNITY_COPY.leanRunner.rerunLabel
-                : mode === "question"
-                  ? COMMUNITY_COPY.leanRunner.runAndCheck
-                  : COMMUNITY_COPY.leanRunner.runAnswerCheck}
+                : COMMUNITY_COPY.leanRunner.runLabel}
             </span>
           </button>
         </div>
@@ -282,4 +266,3 @@ export function ForumLeanRunner({
     </div>
   );
 }
-
