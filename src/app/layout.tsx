@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Vazirmatn } from "next/font/google";
+import Script from "next/script";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { ThemeInitializer } from "@/components/theme-toggle";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("borhan_theme");if(t==="dark"){document.documentElement.classList.add("dark");}else if(t==="light"){document.documentElement.classList.remove("dark");}}catch(e){}})();`;
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
@@ -47,9 +50,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="fa"
       dir="rtl"
+      suppressHydrationWarning
       className={`${vazirmatn.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col overflow-x-clip bg-background text-foreground">
+        <Script id="borhan-theme-init" strategy="beforeInteractive">
+          {THEME_INIT_SCRIPT}
+        </Script>
         <ThemeInitializer />
         <AuthProvider>{children}</AuthProvider>
       </body>

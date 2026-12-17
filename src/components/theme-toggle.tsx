@@ -52,6 +52,16 @@ export function ThemeInitializer() {
     } catch {
       // Ignore storage errors safely.
     }
+
+    function handleStorage(event: StorageEvent): void {
+      if (event.key !== THEME_STORAGE_KEY) return;
+      if (event.newValue === "dark" || event.newValue === "light") {
+        setDocumentTheme(event.newValue, false);
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   return null;

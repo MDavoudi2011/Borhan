@@ -33,6 +33,7 @@ export async function submitEmailAuth(params: {
   email: string;
   password: string;
   displayName?: string;
+  nextPath?: string;
 }): Promise<EmailAuthOutcome> {
   const trimmedEmail = params.email.trim();
   const validationError = validateEmailPassword(
@@ -76,11 +77,17 @@ export async function submitEmailAuth(params: {
     }
 
     const trimmedName = params.displayName?.trim();
+    const safeNext =
+      params.nextPath &&
+      params.nextPath.startsWith("/") &&
+      !params.nextPath.startsWith("//")
+        ? params.nextPath
+        : "/learn";
     const { data, error } = await supabase.auth.signUp({
       email: trimmedEmail,
       password: params.password,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/learn`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
         data: trimmedName ? { full_name: trimmedName } : undefined,
       },
     });

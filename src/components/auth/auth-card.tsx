@@ -29,15 +29,30 @@ function readQueryFlag(key: string, expected: string): boolean {
 function readSafeNextPath(): string {
   if (typeof window === "undefined") return "/learn";
   const raw = new URLSearchParams(window.location.search).get("next")?.trim();
-  if (raw && raw.startsWith("/") && !raw.startsWith("//")) {
+  if (
+    raw &&
+    raw.startsWith("/") &&
+    !raw.startsWith("//") &&
+    !raw.includes("\\")
+  ) {
     return raw;
   }
   return "/learn";
 }
 
+function buildAuthPathWithNext(basePath: string, nextPath: string): string {
+  if (nextPath === "/learn") return basePath;
+  return `${basePath}?next=${encodeURIComponent(nextPath)}`;
+}
+
 export function AuthCard({ defaultTab }: AuthCardProps) {
   const router = useRouter();
   const { user, loading, onboardingCompleted, profileLoaded } = useAuth();
+  const nextPath = useSyncExternalStore(
+    subscribeNoop,
+    readSafeNextPath,
+    () => "/learn"
+  );
   const hasCallbackError = useSyncExternalStore(
     subscribeNoop,
     () => readQueryFlag("error", "auth_callback_failed"),
@@ -60,10 +75,10 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
   useEffect(() => {
     if (!loading && user && profileLoaded) {
       router.replace(
-        onboardingCompleted === false ? "/onboarding" : readSafeNextPath()
+        onboardingCompleted === false ? "/onboarding" : nextPath
       );
     }
-  }, [loading, user, profileLoaded, onboardingCompleted, router]);
+  }, [loading, user, profileLoaded, onboardingCompleted, nextPath, router]);
 
   function handleTabChange(nextTab: "login" | "signup"): void {
     if (nextTab === activeTab) return;
@@ -74,7 +89,7 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
     window.history.replaceState(
       null,
       "",
-      nextTab === "login" ? "/login" : "/signup"
+      buildAuthPathWithNext(nextTab === "login" ? "/login" : "/signup", nextPath)
     );
   }
 
@@ -101,7 +116,11 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
     setActiveTab("login");
     setStep("form");
     setErrorMessage("");
-    window.history.replaceState(null, "", "/login");
+    window.history.replaceState(
+      null,
+      "",
+      buildAuthPathWithNext("/login", nextPath)
+    );
   }
 
   function handleEditEmail(): void {
@@ -181,6 +200,7 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
                 key={activeTab}
                 mode={activeTab}
                 initialEmail={lastEmail}
+                nextPath={nextPath}
                 onError={handleSetError}
                 onRequireOtp={handleRequireOtp}
                 onForgotPassword={handleForgotPassword}
@@ -194,7 +214,7 @@ export function AuthCard({ defaultTab }: AuthCardProps) {
                 <span className="h-px flex-1 bg-border" />
               </div>
 
-              <GoogleAuthButton onError={handleSetError} />
+              <GoogleAuthButton nextPath={nextPath} onError={handleSetError} />
             </>
           )}
         </div>

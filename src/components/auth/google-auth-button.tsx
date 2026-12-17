@@ -9,10 +9,15 @@ import { createClient } from "@/lib/supabase/client";
 
 export interface GoogleAuthButtonProps {
   disabled?: boolean;
+  nextPath?: string;
   onError: (message: string) => void;
 }
 
-export function GoogleAuthButton({ disabled, onError }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({
+  disabled,
+  nextPath = "/learn",
+  onError,
+}: GoogleAuthButtonProps) {
   const [submitting, setSubmitting] = useState(false);
 
   async function handleGoogleLogin(): Promise<void> {
@@ -21,7 +26,11 @@ export function GoogleAuthButton({ disabled, onError }: GoogleAuthButtonProps) {
 
     try {
       const supabase = createClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=/learn`;
+      const safeNext =
+        nextPath.startsWith("/") && !nextPath.startsWith("//")
+          ? nextPath
+          : "/learn";
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo },

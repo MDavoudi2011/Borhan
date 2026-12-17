@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 export interface AuthEmailFormProps {
   mode: "login" | "signup";
   initialEmail: string;
+  nextPath?: string;
   onError: (message: string) => void;
   onRequireOtp: (email: string) => void;
   onForgotPassword: (email: string) => void;
@@ -20,6 +21,7 @@ export interface AuthEmailFormProps {
 export function AuthEmailForm({
   mode,
   initialEmail,
+  nextPath = "/learn",
   onError,
   onRequireOtp,
   onForgotPassword,
@@ -44,10 +46,11 @@ export function AuthEmailForm({
       mode,
       email,
       password,
+      nextPath,
     });
 
     if (outcome.kind === "authenticated") {
-      router.replace(outcome.needsOnboarding ? "/onboarding" : "/learn");
+      router.replace(outcome.needsOnboarding ? "/onboarding" : nextPath);
       router.refresh();
       return;
     }
