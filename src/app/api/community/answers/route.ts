@@ -101,7 +101,8 @@ export async function POST(request: Request) {
     };
 
     return NextResponse.json({ answer }, { status: 201 });
-  } catch {
+  } catch (err) {
+    console.error("[api/community/answers] POST error:", err);
     return NextResponse.json(
       { error: "خطای غیرمنتظره در سرور رخ داد." },
       { status: 500 }

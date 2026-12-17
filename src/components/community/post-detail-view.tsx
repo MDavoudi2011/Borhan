@@ -84,6 +84,7 @@ export function PostDetailView({ postId }: { postId: string }) {
   useEffect(() => {
     if (!isValidUuid) return;
     let active = true;
+    const hasCached = Boolean(getAppCache<ForumPostDetailBundle>(cacheKey));
 
     async function load(): Promise<void> {
       try {
@@ -99,7 +100,7 @@ export function PostDetailView({ postId }: { postId: string }) {
         setLoading(false);
       } catch {
         if (!active) return;
-        if (!cachedInitial) setError(true);
+        if (!hasCached) setError(true);
         setLoading(false);
       }
     }
@@ -108,7 +109,7 @@ export function PostDetailView({ postId }: { postId: string }) {
     return () => {
       active = false;
     };
-  }, [postId, isValidUuid, cacheKey, reloadTick, cachedInitial]);
+  }, [postId, isValidUuid, cacheKey, reloadTick]);
 
   const handleCompleteInAnswer = useCallback((code: string) => {
     composerRef.current?.prefillLeanCode(code);
@@ -132,18 +133,20 @@ export function PostDetailView({ postId }: { postId: string }) {
     try {
       const res = await toggleForumVote(targetType, targetId);
       if (targetType === "post") {
-        setPost((prev) =>
-          prev
+        setPost((prev) => {
+          const nextPost = prev
             ? {
                 ...prev,
                 viewer_voted: res.voted,
                 upvotes_count: res.upvotes_count,
               }
-            : prev
-        );
+            : prev;
+          if (nextPost) setAppCache(cacheKey, { post: nextPost, answers });
+          return nextPost;
+        });
       } else {
-        setAnswers((prev) =>
-          sortForumAnswers(
+        setAnswers((prev) => {
+          const nextAnswers = sortForumAnswers(
             prev.map((a) =>
               a.id === targetId
                 ? {
@@ -154,8 +157,10 @@ export function PostDetailView({ postId }: { postId: string }) {
                 : a
             ),
             post?.accepted_answer_id ?? null
-          )
-        );
+          );
+          if (post) setAppCache(cacheKey, { post, answers: nextAnswers });
+          return nextAnswers;
+        });
       }
     } catch {
       // Self-vote or network failure safely ignored
@@ -171,10 +176,11 @@ export function PostDetailView({ postId }: { postId: string }) {
       const nextTarget = post.accepted_answer_id === answerId ? null : answerId;
       const res = await acceptForumAnswer(post.id, nextTarget);
       const nextAcceptedId = res.accepted_answer_id;
-      setPost((prev) =>
-        prev ? { ...prev, accepted_answer_id: nextAcceptedId } : prev
-      );
-      setAnswers((prev) => sortForumAnswers(prev, nextAcceptedId));
+      const nextPost = { ...post, accepted_answer_id: nextAcceptedId };
+      const nextAnswers = sortForumAnswers(answers, nextAcceptedId);
+      setPost(nextPost);
+      setAnswers(nextAnswers);
+      setAppCache(cacheKey, { post: nextPost, answers: nextAnswers });
     } catch {
       // Ignore unauthorized attempts
     } finally {
@@ -204,19 +210,22 @@ export function PostDetailView({ postId }: { postId: string }) {
         return;
       }
       await deleteForumAnswer(deleteTarget.id);
-      setAnswers((prev) => prev.filter((a) => a.id !== deleteTarget.id));
-      setPost((prev) =>
-        prev
-          ? {
-              ...prev,
-              answers_count: Math.max(0, prev.answers_count - 1),
-              accepted_answer_id:
-                prev.accepted_answer_id === deleteTarget.id
-                  ? null
-                  : prev.accepted_answer_id,
-            }
-          : prev
-      );
+      const nextAnswers = answers.filter((a) => a.id !== deleteTarget.id);
+      const nextPost = post
+        ? {
+            ...post,
+            answers_count: Math.max(0, post.answers_count - 1),
+            accepted_answer_id:
+              post.accepted_answer_id === deleteTarget.id
+                ? null
+                : post.accepted_answer_id,
+          }
+        : null;
+      setAnswers(nextAnswers);
+      setPost(nextPost);
+      if (nextPost) {
+        setAppCache(cacheKey, { post: nextPost, answers: nextAnswers });
+      }
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -356,14 +365,14 @@ export function PostDetailView({ postId }: { postId: string }) {
                     accepting={acceptingId === answer.id}
                     onVote={() => void handleVote("answer", answer.id)}
                     onToggleAccept={() => void handleToggleAccept(answer.id)}
-                    onUpdated={(updated) =>
-                      setAnswers((prev) =>
-                        sortForumAnswers(
-                          prev.map((a) => (a.id === updated.id ? updated : a)),
-                          post.accepted_answer_id
-                        )
-                      )
-                    }
+                    onUpdated={(updated) => {
+                      const nextAnswers = sortForumAnswers(
+                        answers.map((a) => (a.id === updated.id ? updated : a)),
+                        post.accepted_answer_id
+                      );
+                      setAnswers(nextAnswers);
+                      setAppCache(cacheKey, { post, answers: nextAnswers });
+                    }}
                     onDelete={() =>
                       setDeleteTarget({ type: "answer", id: answer.id })
                     }
@@ -380,12 +389,17 @@ export function PostDetailView({ postId }: { postId: string }) {
             isClosed={post.is_closed}
             defaultLeanTemplate={post.lean_code}
             onAnswerCreated={(created) => {
-              setAnswers((prev) =>
-                sortForumAnswers([...prev, created], post.accepted_answer_id)
+              const nextAnswers = sortForumAnswers(
+                [...answers, created],
+                post.accepted_answer_id
               );
-              setPost((prev) =>
-                prev ? { ...prev, answers_count: prev.answers_count + 1 } : prev
-              );
+              const nextPost = {
+                ...post,
+                answers_count: post.answers_count + 1,
+              };
+              setAnswers(nextAnswers);
+              setPost(nextPost);
+              setAppCache(cacheKey, { post: nextPost, answers: nextAnswers });
             }}
           />
         </div>

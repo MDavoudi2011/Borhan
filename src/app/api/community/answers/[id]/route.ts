@@ -89,11 +89,22 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const { data: authorProfile } = await admin
-      .from("profiles")
-      .select("display_name, avatar_url, reputation, role")
-      .eq("id", updated.author_id)
-      .maybeSingle();
+    const [authorProfileRes, viewerVoteRes] = await Promise.all([
+      admin
+        .from("profiles")
+        .select("display_name, avatar_url, reputation, role")
+        .eq("id", updated.author_id)
+        .maybeSingle(),
+      admin
+        .from("forum_votes")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("target_type", "answer")
+        .eq("target_id", updated.id)
+        .maybeSingle(),
+    ]);
+
+    const authorProfile = authorProfileRes.data;
 
     const answer: ForumAnswerDetailRow = {
       id: updated.id,
@@ -107,13 +118,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       lean_code: updated.lean_code,
       is_proof_verified: updated.is_proof_verified,
       upvotes_count: updated.upvotes_count,
-      viewer_voted: false,
+      viewer_voted: Boolean(viewerVoteRes.data),
       created_at: updated.created_at,
       updated_at: updated.updated_at,
     };
 
     return NextResponse.json({ answer }, { status: 200 });
-  } catch {
+  } catch (err) {
+    console.error("[api/community/answers/[id]] PATCH error:", err);
     return NextResponse.json(
       { error: "خطای غیرمنتظره در سرور رخ داد." },
       { status: 500 }

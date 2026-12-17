@@ -23,11 +23,15 @@ import type {
   ForumTagSlug,
 } from "@/lib/supabase/types";
 
+const PAGE_SIZE = 40;
+
 function getFeedCacheKey(
   tag: ForumTagSlug | null,
-  filter: ForumFeedFilter
+  filter: ForumFeedFilter,
+  searchQuery = ""
 ): string {
-  return `community:feed:${tag ?? "all"}:${filter}`;
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  return `community:feed:${tag ?? "all"}:${filter}:${normalizedSearch}`;
 }
 
 function parseInitialTag(raw: string | null): ForumTagSlug | null {
@@ -58,11 +62,21 @@ export function CommunityFeed() {
     );
   const [filter, setFilter] = useState<ForumFeedFilter>("latest");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [reloadTick, setReloadTick] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [likingPostId, setLikingPostId] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
 
-  const cacheKey = getFeedCacheKey(selectedTag, filter);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const cacheKey = getFeedCacheKey(selectedTag, filter, debouncedSearch);
   const initialCached = getAppCache<ForumFeedItemRow[]>(cacheKey);
 
   const [posts, setPosts] = useState<ForumFeedItemRow[]>(initialCached ?? []);
@@ -75,23 +89,38 @@ export function CommunityFeed() {
     nextTag: ForumTagSlug | null,
     nextFilter: ForumFeedFilter
   ): void {
-    const nextKey = getFeedCacheKey(nextTag, nextFilter);
+    const nextKey = getFeedCacheKey(nextTag, nextFilter, debouncedSearch);
     const cached = getAppCache<ForumFeedItemRow[]>(nextKey);
     setSelectedTag(nextTag);
     setFilter(nextFilter);
     setError(false);
     if (cached) {
       setPosts(cached);
+      setHasMore(cached.length >= PAGE_SIZE);
       setLoading(false);
     } else {
+      setHasMore(false);
       setLoading(true);
     }
   }
 
   function handleClearAllFilters(): void {
     setSearch("");
+    setDebouncedSearch("");
     setSelectedPostType(null);
-    applyQuerySelection(null, "latest");
+    const nextKey = getFeedCacheKey(null, "latest", "");
+    const cached = getAppCache<ForumFeedItemRow[]>(nextKey);
+    setSelectedTag(null);
+    setFilter("latest");
+    setError(false);
+    if (cached) {
+      setPosts(cached);
+      setHasMore(cached.length >= PAGE_SIZE);
+      setLoading(false);
+    } else {
+      setHasMore(false);
+      setLoading(true);
+    }
   }
 
   async function handleTogglePostLike(postId: string): Promise<void> {
@@ -133,10 +162,13 @@ export function CommunityFeed() {
         const rows = await fetchForumFeed({
           tag: selectedTag,
           filter,
-          limit: 60,
+          search: debouncedSearch || undefined,
+          limit: PAGE_SIZE,
+          offset: 0,
         });
         if (!active) return;
         setPosts(rows);
+        setHasMore(rows.length >= PAGE_SIZE);
         setAppCache(cacheKey, rows);
         setError(false);
         setLoading(false);
@@ -151,7 +183,40 @@ export function CommunityFeed() {
     return () => {
       active = false;
     };
-  }, [isConfigured, cacheKey, selectedTag, filter, reloadTick, user?.id]);
+  }, [
+    isConfigured,
+    cacheKey,
+    selectedTag,
+    filter,
+    debouncedSearch,
+    reloadTick,
+    user?.id,
+  ]);
+
+  async function handleLoadMore(): Promise<void> {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const more = await fetchForumFeed({
+        tag: selectedTag,
+        filter,
+        search: debouncedSearch || undefined,
+        limit: PAGE_SIZE,
+        offset: posts.length,
+      });
+      setPosts((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const merged = [...prev, ...more.filter((item) => !seen.has(item.id))];
+        setAppCache(cacheKey, merged);
+        return merged;
+      });
+      setHasMore(more.length >= PAGE_SIZE);
+    } catch {
+      // Keep already-loaded rows safely
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const visiblePosts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -269,6 +334,20 @@ export function CommunityFeed() {
                   }
                 />
               ))}
+
+              {hasMore ? (
+                <div className="flex justify-center pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={loadingMore}
+                    onClick={() => void handleLoadMore()}
+                    className="min-w-[160px]"
+                  >
+                    {loadingMore ? "در حال بارگذاری..." : "نمایش گفتگوهای بیشتر"}
+                  </Button>
+                </div>
+              ) : null}
             </section>
           )}
         </div>

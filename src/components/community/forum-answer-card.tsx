@@ -62,6 +62,14 @@ export function ForumAnswerCard({
   const [editError, setEditError] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
 
+  function handleStartEdit(): void {
+    setEditBody(answer.body);
+    setEditCodeEnabled(Boolean(answer.lean_code));
+    setEditCode(answer.lean_code ?? "");
+    setEditError(null);
+    setEditing(true);
+  }
+
   async function handleShare(): Promise<void> {
     if (typeof window === "undefined") return;
     const url = `${window.location.origin}/community/${postId}#answer-${answer.id}`;
@@ -276,7 +284,7 @@ export function ForumAnswerCard({
 
                 <PostActionsMenu
                   canModify={canModify}
-                  onEdit={() => setEditing(true)}
+                  onEdit={handleStartEdit}
                   onDelete={onDelete}
                 />
               </div>
