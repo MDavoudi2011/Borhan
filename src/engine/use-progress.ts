@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import {
+  clearGuestPractice,
+  hasGuestPracticeData,
+  readGuestPractice,
+} from "@/engine/practice-storage";
+import {
   applyLessonCompletion,
   clearProgressFromStorage,
   DEFAULT_LESSON_XP,
@@ -27,6 +32,7 @@ import {
   persistLessonCompletionViaRpc,
   syncProgressOnLogin,
 } from "@/engine/progress-sync";
+import { clearAppCachePrefix } from "@/lib/app-cache";
 import { createClient } from "@/lib/supabase/client";
 
 interface ProgressStoreState {
@@ -159,20 +165,44 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
     const userId = user.id;
     inFlightSyncUserId = userId;
     const guestProgress = readProgressFromStorage();
+    const guestPractice = readGuestPractice();
+    const guestPlacement = readGuestPlacementFromStorage();
     const supabase = createClient();
 
-    void syncProgressOnLogin(supabase, userId, guestProgress)
-      .then((merged) => {
+    void syncProgressOnLogin(
+      supabase,
+      userId,
+      guestProgress,
+      guestPractice,
+      guestPlacement
+    )
+      .then(({ progress: merged, syncedPlacementSlug }) => {
         if (inFlightSyncUserId !== userId) return;
         inFlightSyncUserId = null;
+
+        if (syncedPlacementSlug) {
+          setPlacementLessonSlugLocal(syncedPlacementSlug);
+          writeGuestPlacementToStorage(null);
+        }
+        if (hasProgressData(guestProgress)) {
+          clearProgressFromStorage();
+        }
+        if (hasGuestPracticeData(guestPractice)) {
+          clearGuestPractice();
+          clearAppCachePrefix("practice:");
+        }
+        if (
+          hasProgressData(guestProgress) ||
+          hasGuestPracticeData(guestPractice)
+        ) {
+          clearAppCachePrefix("leaderboard:");
+        }
+
         setProgressStore({
           data: merged,
           syncedUserId: userId,
           guestPlacementSlug: readGuestPlacementFromStorage(),
         });
-        if (hasProgressData(guestProgress)) {
-          clearProgressFromStorage();
-        }
       })
       .catch(() => {
         if (inFlightSyncUserId === userId) {
@@ -183,7 +213,7 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
           });
         }
       });
-  }, [user, authLoading]);
+  }, [user, authLoading, setPlacementLessonSlugLocal]);
 
   const refreshRemoteProgress = useCallback(async (): Promise<void> => {
     if (!user) return;
@@ -223,7 +253,10 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
 
         const supabase = createClient();
         void persistLessonCompletionViaRpc(supabase, slug)
-          .then(() => refreshRemoteProgress())
+          .then(() => {
+            clearAppCachePrefix("leaderboard:");
+            return refreshRemoteProgress();
+          })
           .catch(() => {});
 
         return {

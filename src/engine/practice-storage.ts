@@ -57,3 +57,16 @@ export function markGuestExerciseCompleted(exerciseId: string): boolean {
   return true;
 }
 
+export function hasGuestPracticeData(state: GuestPracticeState): boolean {
+  return state.dailyIds.length > 0 || state.exerciseIds.length > 0;
+}
+
+export function clearGuestPractice(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(GUEST_PRACTICE_KEY);
+  } catch {
+    // Ignore storage errors safely.
+  }
+}
+

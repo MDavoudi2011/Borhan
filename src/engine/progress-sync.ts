@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { GuestPracticeState } from "@/engine/practice-storage";
 import {
   DEFAULT_PROGRESS,
   type CompletedLessonRecord,
@@ -9,6 +10,11 @@ import type { Database } from "@/lib/supabase/types";
 export interface LessonRpcOutcome {
   readonly newlyCompleted: boolean;
   readonly xpAwarded: number;
+}
+
+export interface LoginSyncResult {
+  readonly progress: ProgressData;
+  readonly syncedPlacementSlug: string | null;
 }
 
 export async function fetchRemoteProgress(
@@ -47,8 +53,10 @@ export async function fetchRemoteProgress(
 export async function syncProgressOnLogin(
   supabase: SupabaseClient<Database>,
   userId: string,
-  guestProgress: ProgressData
-): Promise<ProgressData> {
+  guestProgress: ProgressData,
+  guestPractice?: GuestPracticeState,
+  guestPlacementSlug?: string | null
+): Promise<LoginSyncResult> {
   const guestSlugs = Object.keys(guestProgress.completedLessons);
 
   if (guestSlugs.length > 0) {
@@ -57,7 +65,36 @@ export async function syncProgressOnLogin(
     });
   }
 
-  return fetchRemoteProgress(supabase, userId);
+  if (guestPractice) {
+    const practiceOps: PromiseLike<unknown>[] = [
+      ...guestPractice.dailyIds.map((challengeId) =>
+        supabase.rpc("complete_daily_challenge", {
+          p_challenge_id: challengeId,
+        })
+      ),
+      ...guestPractice.exerciseIds.map((exerciseId) =>
+        supabase.rpc("complete_practice_exercise", {
+          p_exercise_id: exerciseId,
+        })
+      ),
+    ];
+    if (practiceOps.length > 0) {
+      await Promise.allSettled(practiceOps);
+    }
+  }
+
+  let syncedPlacementSlug: string | null = null;
+  if (guestPlacementSlug) {
+    const { data, error } = await supabase.rpc("unlock_via_unit_exam", {
+      p_target_lesson_slug: guestPlacementSlug,
+    });
+    if (!error && data) {
+      syncedPlacementSlug = data;
+    }
+  }
+
+  const progress = await fetchRemoteProgress(supabase, userId);
+  return { progress, syncedPlacementSlug };
 }
 
 export async function persistLessonCompletionViaRpc(
@@ -69,6 +106,7 @@ export async function persistLessonCompletionViaRpc(
   });
 
   if (error) {
+    console.error("[progress-sync] complete_lesson RPC failed:", error);
     return { newlyCompleted: false, xpAwarded: 0 };
   }
 

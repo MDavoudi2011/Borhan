@@ -183,15 +183,12 @@ export function CurriculumRoadmap({
           const playableInUnit = unit.comingSoon
             ? []
             : unit.lessons.filter((item) => !item.comingSoon);
-          const completedInUnit = playableInUnit.filter((item) =>
-            isLessonCompleted(item.slug)
-          ).length;
           const masteredInUnit = playableInUnit.filter((item) =>
             isLessonMastered(item.slug)
           ).length;
-          const allCompletedInUnit =
+          const allMasteredInUnit =
             playableInUnit.length > 0 &&
-            completedInUnit === playableInUnit.length;
+            masteredInUnit === playableInUnit.length;
           const hasAnyUnlockedInUnit = playableInUnit.some((item) =>
             isLessonUnlocked(item.slug)
           );
@@ -204,7 +201,7 @@ export function CurriculumRoadmap({
             ? "coming-soon"
             : activeInUnit
               ? "active"
-              : allCompletedInUnit
+              : allMasteredInUnit
                 ? "completed"
                 : hasAnyUnlockedInUnit
                   ? "unlocked"
@@ -219,8 +216,7 @@ export function CurriculumRoadmap({
 
           const nextUnitLesson =
             activeInUnit ??
-            furthestUnlockedInUnit ??
-            (allCompletedInUnit ? playableInUnit[0] : undefined);
+            (allMasteredInUnit ? playableInUnit[0] : furthestUnlockedInUnit);
 
           const prevUnit = index > 0 ? units[index - 1] : null;
           const prevUnitExamSlug =

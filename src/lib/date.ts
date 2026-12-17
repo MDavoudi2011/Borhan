@@ -27,6 +27,14 @@ export function getTehranDateString(now: Date = new Date()): string {
   return tehranDateFormatter.format(now);
 }
 
+/** Returns yesterday's date in Asia/Tehran as YYYY-MM-DD (DST-safe). */
+export function getTehranPreviousDateString(now: Date = new Date()): string {
+  const todayKey = getTehranDateString(now);
+  const [year, month, day] = todayKey.split("-").map(Number);
+  const prevNoonUtc = new Date(Date.UTC(year, month - 1, day - 1, 12, 0, 0));
+  return prevNoonUtc.toISOString().slice(0, 10);
+}
+
 /** Formats a YYYY-MM-DD Tehran date string in readable Persian (e.g. ۱۲ آذر ۱۴۰۵). */
 export function formatPersianDate(isoDate: string): string {
   const safe = new Date(`${isoDate}T12:00:00+03:30`);
