@@ -33,7 +33,7 @@ export function freeVars(expr: Expr): Set<string> {
   return out;
 }
 
-function freshName(base: string, avoid: Set<string>): string {
+export function freshName(base: string, avoid: ReadonlySet<string>): string {
   if (!avoid.has(base)) return base;
   let i = 1;
   while (avoid.has(`${base}${i}`)) i++;
@@ -312,7 +312,13 @@ const OP_PREC: Record<BinOp, number> = {
   "∨": 3,
   "∧": 4,
   "=": 5,
+  "≠": 5,
+  "≤": 5,
+  "≥": 5,
+  "<": 5,
+  ">": 5,
   "+": 6,
+  "-": 6,
   "*": 7,
 };
 

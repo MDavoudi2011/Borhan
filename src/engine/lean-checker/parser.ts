@@ -26,7 +26,7 @@ export class ParseError extends Error {
 }
 
 const THREE_CHAR_SYMS = ["<->"] as const;
-const MULTI_CHAR_SYMS = [":=", "->", "<-", "/\\", "\\/"] as const;
+const MULTI_CHAR_SYMS = [":=", "->", "<-", "/\\", "\\/", "/=", "<=", ">="] as const;
 const SINGLE_CHAR_SYMS = new Set([
   "→",
   "←",
@@ -38,12 +38,20 @@ const SINGLE_CHAR_SYMS = new Set([
   "¬",
   "~",
   "=",
+  "≠",
+  "≤",
+  "≥",
+  "<",
+  ">",
   "+",
+  "-",
   "*",
   ":",
   ",",
   "(",
   ")",
+  "{",
+  "}",
   "[",
   "]",
   "⟨",
@@ -216,13 +224,34 @@ class ExprParser {
     if (this.matchSym("=")) {
       return { kind: "binop", op: "=", left, right: this.parseAdd() };
     }
+    if (this.matchSym("≠", "/=")) {
+      return { kind: "binop", op: "≠", left, right: this.parseAdd() };
+    }
+    if (this.matchSym("≤", "<=")) {
+      return { kind: "binop", op: "≤", left, right: this.parseAdd() };
+    }
+    if (this.matchSym("≥", ">=")) {
+      return { kind: "binop", op: "≥", left, right: this.parseAdd() };
+    }
+    if (this.matchSym("<")) {
+      return { kind: "binop", op: "<", left, right: this.parseAdd() };
+    }
+    if (this.matchSym(">")) {
+      return { kind: "binop", op: ">", left, right: this.parseAdd() };
+    }
     return left;
   }
 
   private parseAdd(): Expr {
     let left = this.parseMul();
-    while (this.matchSym("+")) {
-      left = { kind: "binop", op: "+", left, right: this.parseMul() };
+    while (true) {
+      if (this.matchSym("+")) {
+        left = { kind: "binop", op: "+", left, right: this.parseMul() };
+      } else if (this.matchSym("-")) {
+        left = { kind: "binop", op: "-", left, right: this.parseMul() };
+      } else {
+        break;
+      }
     }
     return left;
   }
@@ -275,15 +304,27 @@ class ExprParser {
       return inner;
     }
     if (this.matchSym("⟨")) {
-      const first = this.parseExpr();
-      this.expectSym(",");
-      const second = this.parseExpr();
+      const elements: Expr[] = [this.parseExpr()];
+      while (this.matchSym(",")) {
+        elements.push(this.parseExpr());
+      }
       this.expectSym("⟩");
-      return {
-        kind: "app",
-        fn: { kind: "app", fn: { kind: "var", name: "And.intro" }, arg: first },
-        arg: second,
-      };
+      if (elements.length < 2) {
+        throw new ParseError("ساختار ⟨...⟩ دست‌کم به دو عضو نیاز دارد.");
+      }
+      let acc = elements[elements.length - 1];
+      for (let i = elements.length - 2; i >= 0; i--) {
+        acc = {
+          kind: "app",
+          fn: {
+            kind: "app",
+            fn: { kind: "var", name: "And.intro" },
+            arg: elements[i],
+          },
+          arg: acc,
+        };
+      }
+      return acc;
     }
     throw new ParseError("عبارت ناقص یا نامعتبر است.");
   }
@@ -307,9 +348,40 @@ export function parseExpr(input: string, line = 1): Expr {
   }
 }
 
-function stripLineComment(line: string): string {
-  const idx = line.indexOf("--");
-  return idx === -1 ? line : line.slice(0, idx);
+function stripCommentsPreservingLines(source: string): string {
+  let out = "";
+  let i = 0;
+  let blockDepth = 0;
+  while (i < source.length) {
+    if (blockDepth > 0) {
+      if (source[i] === "/" && source[i + 1] === "-") {
+        blockDepth++;
+        i += 2;
+      } else if (source[i] === "-" && source[i + 1] === "/") {
+        blockDepth--;
+        i += 2;
+      } else {
+        if (source[i] === "\n") out += "\n";
+        i++;
+      }
+      continue;
+    }
+
+    if (source[i] === "/" && source[i + 1] === "-") {
+      blockDepth = 1;
+      i += 2;
+      continue;
+    }
+
+    if (source[i] === "-" && source[i + 1] === "-") {
+      while (i < source.length && source[i] !== "\n") i++;
+      continue;
+    }
+
+    out += source[i];
+    i++;
+  }
+  return out;
 }
 
 function buildStatementType(params: readonly Hypothesis[], target: Expr): Expr {
@@ -353,10 +425,36 @@ function parseHeaderText(headerText: string): TheoremHeader {
   }
 
   const params: Hypothesis[] = [];
-  while (peek().kind === "sym" && peek().value === "(") {
-    consume();
+  const binderClose: Record<string, string> = {
+    "(": ")",
+    "{": "}",
+    "[": "]",
+  };
+  while (
+    peek().kind === "sym" &&
+    (peek().value === "(" || peek().value === "{" || peek().value === "[")
+  ) {
+    const openSym = consume().value;
+    const closeSym = binderClose[openSym];
     const names: string[] = [];
     while (peek().kind === "ident") names.push(consume().value);
+    if (openSym === "[" && names.length === 0) {
+      // Skip anonymous instance binder `[Type]` cleanly
+      let depth = 0;
+      while (peek().kind !== "eof") {
+        if (peek().kind === "sym" && peek().value === "[") depth++;
+        if (peek().kind === "sym" && peek().value === "]") {
+          if (depth === 0) break;
+          depth--;
+        }
+        consume();
+      }
+      if (!(peek().kind === "sym" && peek().value === "]")) {
+        throw new ParseError("کروشهٔ تعریف پارامتر بسته نشده است.", 1);
+      }
+      consume();
+      continue;
+    }
     if (names.length === 0) {
       throw new ParseError("نام متغیر در پرانتز خالی است.", 1);
     }
@@ -367,14 +465,14 @@ function parseHeaderText(headerText: string): TheoremHeader {
     let depth = 0;
     const typeTokens: Token[] = [];
     while (peek().kind !== "eof") {
-      if (peek().kind === "sym" && peek().value === "(") depth++;
-      if (peek().kind === "sym" && peek().value === ")") {
+      if (peek().kind === "sym" && peek().value === openSym) depth++;
+      if (peek().kind === "sym" && peek().value === closeSym) {
         if (depth === 0) break;
         depth--;
       }
       typeTokens.push(consume());
     }
-    if (!(peek().kind === "sym" && peek().value === ")")) {
+    if (!(peek().kind === "sym" && peek().value === closeSym)) {
       throw new ParseError("پرانتز تعریف پارامتر بسته نشده است.", 1);
     }
     consume();
@@ -407,6 +505,7 @@ function parseHeaderText(headerText: string): TheoremHeader {
 interface RawTacticLine {
   readonly line: number;
   readonly indent: number;
+  readonly bulletIndent: number | null;
   readonly text: string;
 }
 
@@ -489,6 +588,34 @@ function parseTacticNodes(lines: readonly RawTacticLine[]): TacticNode[] {
 
   while (i < lines.length) {
     const cur = lines[i];
+
+    // 0. Focus bullet `· <tactic>`
+    if (cur.bulletIndent !== null) {
+      const bulletCol = cur.bulletIndent;
+      const inlineBody = cur.text.trim();
+      i++;
+
+      const subLines: RawTacticLine[] = [];
+      while (i < lines.length) {
+        const next = lines[i];
+        if (next.bulletIndent !== null && next.bulletIndent <= bulletCol) break;
+        if (next.indent <= bulletCol) break;
+        subLines.push(next);
+        i++;
+      }
+
+      const body: TacticNode[] = [
+        ...(inlineBody ? parseSimpleLine(cur.line, inlineBody) : []),
+        ...parseTacticNodes(subLines),
+      ];
+
+      nodes.push({
+        kind: "focus",
+        line: cur.line,
+        body,
+      });
+      continue;
+    }
 
     // 1. `induction n with ...`
     const indWithMatch =
@@ -636,10 +763,8 @@ function parseTacticNodes(lines: readonly RawTacticLine[]): TacticNode[] {
 
 export function parseLeanProof(code: string): ParsedProof {
   const normalized = normalizeLeanUnicode(code.replace(/\r\n/g, "\n"));
-  const rawLines = normalized.split("\n");
-  const stripped = rawLines.map(stripLineComment);
-  const full = stripped.join("\n");
-  const byMatch = /:=[ \t]*\bby\b/.exec(full);
+  const full = stripCommentsPreservingLines(normalized);
+  const byMatch = /:=[ \t\n]*\bby\b/.exec(full);
 
   if (!byMatch || byMatch.index === undefined) {
     throw new ParseError(
@@ -660,13 +785,16 @@ export function parseLeanProof(code: string): ParsedProof {
   const rawTacticLines: RawTacticLine[] = [];
   remainderLines.forEach((rawLine, idx) => {
     const expanded = rawLine.replace(/\t/g, "  ");
-    const indentMatch = /^(\s*(?:·\s*)?)(.*)$/.exec(expanded);
+    const indentMatch = /^(\s*)(?:(·)\s*)?(.*)$/.exec(expanded);
     if (!indentMatch) return;
-    const text = indentMatch[2].trim();
+    const leadingSpaces = indentMatch[1].length;
+    const hasBullet = Boolean(indentMatch[2]);
+    const text = indentMatch[3].trim();
     if (!text) return;
     rawTacticLines.push({
       line: byLineNumber + idx,
-      indent: indentMatch[1].length,
+      indent: hasBullet ? leadingSpaces + 2 : leadingSpaces,
+      bulletIndent: hasBullet ? leadingSpaces : null,
       text,
     });
   });

@@ -8,8 +8,10 @@ import type {
 import {
   defEqual,
   formatExpr,
+  freshName,
   normalizeDef,
   substitute,
+  substituteMany,
 } from "@/engine/lean-checker/expr";
 import {
   resolveRewriteRules,
@@ -17,6 +19,7 @@ import {
 } from "@/engine/lean-checker/lemmas";
 import { parseExpr, ParseError } from "@/engine/lean-checker/parser";
 import {
+  matchPattern,
   rewriteFirst,
   simplifyExpr,
   type RewriteRule,
@@ -105,14 +108,24 @@ function handleIntro(
       (target.kind === "binop" && target.op === "→")
     ) {
       if (target.kind === "forall") {
+        const avoid = new Set(hyps.map((h) => h.name));
+        const safeName = freshName(target.binder, avoid);
         hyps = addOrReplaceHyp(hyps, {
-          name: target.binder,
+          name: safeName,
           type: target.binderType,
         });
-        target = target.body;
+        target =
+          safeName === target.binder
+            ? target.body
+            : substitute(target.body, target.binder, {
+                kind: "var",
+                name: safeName,
+              });
       } else {
         const unfolded = unfoldNegation(target);
         if (unfolded.kind === "binop" && unfolded.op === "→") {
+          const avoid = new Set(hyps.map((h) => h.name));
+          while (avoid.has(`h${idx}`)) idx++;
           const name = `h${idx++}`;
           hyps = addOrReplaceHyp(hyps, { name, type: unfolded.left });
           target = unfolded.right;
@@ -162,10 +175,7 @@ function handleRewrite(goal: Goal, rest: string, line: number): Goal[] {
     throw new TacticError(line, "ساختار دستور rw باید به‌شکل rw [rule] باشد.");
   }
 
-  const rawRules = match[1]
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const rawRules = splitTopLevelCommas(match[1]);
   const atHypName = match[2];
 
   if (rawRules.length === 0) {
@@ -251,15 +261,46 @@ function handleApply(goal: Goal, termStr: string, line: number): Goal[] {
     );
   }
 
+  const forallVars: string[] = [];
   const premises: Expr[] = [];
   let cur: Expr = unfoldNegation(type);
-  while (cur.kind === "binop" && cur.op === "→") {
-    if (defEqual(cur, goal.target)) break;
+
+  while (
+    cur.kind === "forall" ||
+    (cur.kind === "binop" && cur.op === "→")
+  ) {
+    if (cur.kind === "forall") {
+      forallVars.push(cur.binder);
+      cur = unfoldNegation(cur.body);
+      continue;
+    }
+    if (forallVars.length === 0 && defEqual(cur, goal.target)) {
+      break;
+    }
     premises.push(cur.left);
     cur = unfoldNegation(cur.right);
   }
 
-  if (!defEqual(cur, goal.target)) {
+  if (forallVars.length === 0) {
+    if (!defEqual(cur, goal.target)) {
+      throw new TacticError(
+        line,
+        `نتیجهٔ «${termStr}» با هدف فعلی تطابق ندارد.`,
+        `apply mismatch: expected ${formatExpr(goal.target)}`
+      );
+    }
+    return premises.map((p) => ({ hypotheses: goal.hypotheses, target: p }));
+  }
+
+  const varSet = new Set(forallVars);
+  const bindings = new Map<string, Expr>();
+  const matched = matchPattern(
+    normalizeDef(cur),
+    normalizeDef(goal.target),
+    varSet,
+    bindings
+  );
+  if (!matched || forallVars.some((v) => !bindings.has(v))) {
     throw new TacticError(
       line,
       `نتیجهٔ «${termStr}» با هدف فعلی تطابق ندارد.`,
@@ -267,7 +308,10 @@ function handleApply(goal: Goal, termStr: string, line: number): Goal[] {
     );
   }
 
-  return premises.map((p) => ({ hypotheses: goal.hypotheses, target: p }));
+  return premises.map((p) => ({
+    hypotheses: goal.hypotheses,
+    target: substituteMany(p, bindings),
+  }));
 }
 
 function handleCases(goal: Goal, rest: string, line: number): Goal[] {
@@ -431,10 +475,7 @@ function handleSimp(goal: Goal, rest: string, line: number): Goal[] {
 
   const extraRules: RewriteRule[] = [];
   if (match[1]?.trim()) {
-    for (const rawRule of match[1]
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)) {
+    for (const rawRule of splitTopLevelCommas(match[1])) {
       let reverse = false;
       let ruleText = rawRule;
       if (ruleText.startsWith("←")) {
@@ -662,6 +703,9 @@ function applySimpleTactic(goal: Goal, text: string, line: number): Goal[] {
   if (trimmed === "intros") {
     return [handleIntro(goal, "", line, true)];
   }
+  if (/^intros\s+/.test(trimmed)) {
+    return [handleIntro(goal, trimmed.slice(6), line, false)];
+  }
   if (/^intro\b/.test(trimmed)) {
     return [handleIntro(goal, trimmed.slice(5), line, false)];
   }
@@ -724,6 +768,23 @@ function evaluateNode(
 ): { readonly goals: Goal[]; readonly error?: ProofError } {
   if (node.kind === "simple") {
     return { goals: applySimpleTactic(goal, node.text, node.line) };
+  }
+
+  if (node.kind === "focus") {
+    const subRes = evaluateTacticList([goal], node.body);
+    if (subRes.error) {
+      return { goals: subRes.goals, error: subRes.error };
+    }
+    if (subRes.goals.length > 0 && hasMoreTactics) {
+      return {
+        goals: subRes.goals,
+        error: {
+          line: node.line,
+          messageFa: "هدف متمرکزشده با «·» هنوز کامل بسته نشده است.",
+        },
+      };
+    }
+    return { goals: subRes.goals };
   }
 
   if (node.kind === "have-by") {

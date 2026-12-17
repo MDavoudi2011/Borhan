@@ -1,4 +1,17 @@
-export type BinOp = "=" | "+" | "*" | "→" | "↔" | "∧" | "∨";
+export type BinOp =
+  | "="
+  | "+"
+  | "-"
+  | "*"
+  | "≠"
+  | "≤"
+  | "≥"
+  | "<"
+  | ">"
+  | "→"
+  | "↔"
+  | "∧"
+  | "∨";
 
 export type Expr =
   | { readonly kind: "var"; readonly name: string }
@@ -72,6 +85,11 @@ export type TacticNode =
       readonly line: number;
       readonly name: string;
       readonly typeText: string;
+      readonly body: readonly TacticNode[];
+    }
+  | {
+      readonly kind: "focus";
+      readonly line: number;
       readonly body: readonly TacticNode[];
     };
 

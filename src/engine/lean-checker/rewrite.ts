@@ -11,7 +11,7 @@ export interface RewriteRule {
   readonly rhs: Expr;
 }
 
-function matchPattern(
+export function matchPattern(
   pattern: Expr,
   target: Expr,
   patternVars: ReadonlySet<string>,

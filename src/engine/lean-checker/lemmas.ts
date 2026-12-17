@@ -1,5 +1,9 @@
 import type { Expr, Hypothesis } from "@/engine/lean-checker/ast";
-import { substituteMany } from "@/engine/lean-checker/expr";
+import {
+  freeVars,
+  freshName,
+  substituteMany,
+} from "@/engine/lean-checker/expr";
 import { parseExpr } from "@/engine/lean-checker/parser";
 import type { RewriteRule } from "@/engine/lean-checker/rewrite";
 
@@ -95,15 +99,39 @@ export function flattenApp(expr: Expr): { head: Expr; args: Expr[] } {
 
 function instantiateRule(rule: RewriteRule, args: readonly Expr[]): RewriteRule {
   const replacements = new Map<string, Expr>();
-  const remainingVars: string[] = [];
+  const rawRemaining: string[] = [];
 
   rule.vars.forEach((v, idx) => {
     if (idx < args.length) {
       replacements.set(v, args[idx]);
     } else {
-      remainingVars.push(v);
+      rawRemaining.push(v);
     }
   });
+
+  const argFreeVars = new Set<string>();
+  for (const arg of args) {
+    for (const v of freeVars(arg)) argFreeVars.add(v);
+  }
+
+  const avoid = new Set<string>([
+    ...argFreeVars,
+    ...freeVars(rule.lhs),
+    ...freeVars(rule.rhs),
+    ...rawRemaining,
+  ]);
+
+  const remainingVars: string[] = [];
+  for (const v of rawRemaining) {
+    if (argFreeVars.has(v)) {
+      const safe = freshName(v, avoid);
+      avoid.add(safe);
+      replacements.set(v, { kind: "var", name: safe });
+      remainingVars.push(safe);
+    } else {
+      remainingVars.push(v);
+    }
+  }
 
   return {
     vars: remainingVars,
