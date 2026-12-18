@@ -81,6 +81,65 @@ export async function fetchForumTopContributors(
   return (data ?? []) as ForumContributorRow[];
 }
 
+export async function fetchRelatedForumPosts(input: {
+  readonly currentPostId: string;
+  readonly tags: readonly string[];
+  readonly postType: ForumPostType;
+  readonly limit?: number;
+}): Promise<ForumFeedItemRow[]> {
+  const rows = await fetchForumFeed({ filter: "latest", limit: 30 });
+  const tagSet = new Set(input.tags);
+  const scored = rows
+    .filter((row) => row.id !== input.currentPostId)
+    .map((row) => {
+      let score = 0;
+      for (const t of row.tags) {
+        if (tagSet.has(t)) score += 3;
+      }
+      if (row.post_type === input.postType) score += 1;
+      return { row, score };
+    })
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return (
+        new Date(b.row.created_at).getTime() -
+        new Date(a.row.created_at).getTime()
+      );
+    });
+
+  return scored.slice(0, input.limit ?? 4).map((item) => item.row);
+}
+
+export async function shareCommunityUrl(input: {
+  readonly title: string;
+  readonly url: string;
+}): Promise<"shared" | "copied" | "cancelled"> {
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function"
+  ) {
+    try {
+      await navigator.share({ title: input.title, url: input.url });
+      return "shared";
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return "cancelled";
+      }
+    }
+  }
+
+  if (typeof navigator !== "undefined" && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(input.url);
+      return "copied";
+    } catch {
+      return "cancelled";
+    }
+  }
+
+  return "cancelled";
+}
+
 export interface CreatePostInput {
   readonly authorId: string;
   readonly title: string;

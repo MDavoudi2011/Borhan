@@ -27,6 +27,7 @@ import {
   deleteForumAnswer,
   deleteForumPost,
   fetchForumPostDetail,
+  fetchRelatedForumPosts,
   sortForumAnswers,
   toggleForumVote,
   type ForumPostDetailBundle,
@@ -34,6 +35,7 @@ import {
 import { toPersianDigits } from "@/lib/format";
 import type {
   ForumAnswerDetailRow,
+  ForumFeedItemRow,
   ForumPostDetailRow,
   ForumTargetType,
 } from "@/lib/supabase/types";
@@ -79,6 +81,8 @@ export function PostDetailView({ postId }: { postId: string }) {
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [relatedPosts, setRelatedPosts] = useState<ForumFeedItemRow[]>([]);
+  const [loadingRelated, setLoadingRelated] = useState(true);
   const composerRef = useRef<AnswerComposerHandle>(null);
 
   useEffect(() => {
@@ -110,6 +114,34 @@ export function PostDetailView({ postId }: { postId: string }) {
       active = false;
     };
   }, [postId, isValidUuid, cacheKey, reloadTick]);
+
+  useEffect(() => {
+    if (!post) return;
+    let active = true;
+
+    async function loadRelated(): Promise<void> {
+      if (!post) return;
+      try {
+        const items = await fetchRelatedForumPosts({
+          currentPostId: post.id,
+          tags: post.tags,
+          postType: post.post_type,
+          limit: 4,
+        });
+        if (!active) return;
+        setRelatedPosts(items);
+      } catch {
+        // Non-critical sidebar data
+      } finally {
+        if (active) setLoadingRelated(false);
+      }
+    }
+
+    void loadRelated();
+    return () => {
+      active = false;
+    };
+  }, [post]);
 
   const handleCompleteInAnswer = useCallback((code: string) => {
     composerRef.current?.prefillLeanCode(code);
@@ -248,7 +280,7 @@ export function PostDetailView({ postId }: { postId: string }) {
 
   if (loading) {
     return (
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-5 pb-12 sm:px-6 sm:pt-7">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
         <CommunityDetailSkeleton />
       </main>
     );
@@ -296,7 +328,7 @@ export function PostDetailView({ postId }: { postId: string }) {
       ?.pluralLabel ?? COMMUNITY_COPY.feed.title;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
       <CommunityBreadcrumb
         items={[
           { label: COMMUNITY_COPY.breadcrumb.homeLabel, href: "/community" },
@@ -304,7 +336,7 @@ export function PostDetailView({ postId }: { postId: string }) {
         ]}
       />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_316px]">
         <div className="flex min-w-0 flex-col gap-6">
           <ForumQuestionCard
             post={post}
@@ -407,6 +439,8 @@ export function PostDetailView({ postId }: { postId: string }) {
         <PostDetailSidebar
           post={post}
           answersCount={answers.length}
+          relatedPosts={relatedPosts}
+          loadingRelated={loadingRelated}
           onScrollToComposer={handleScrollToComposer}
         />
       </div>

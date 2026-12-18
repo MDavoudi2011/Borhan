@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MessagesSquare, Plus } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CommunityFilters } from "@/components/community/community-filters";
 import { CommunitySidebar } from "@/components/community/community-sidebar";
@@ -236,20 +236,11 @@ export function CommunityFeed() {
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-foreground sm:text-2xl">
           {COMMUNITY_COPY.feed.title}
         </h1>
-
-        <Button
-          render={<Link href="/community/new" />}
-          nativeButton={false}
-          className="shrink-0 px-3.5 sm:px-4"
-        >
-          <Plus aria-hidden="true" strokeWidth={2.2} data-icon="inline-start" />
-          <span>{COMMUNITY_COPY.feed.newPostCta}</span>
-        </Button>
       </header>
 
       {/* First column renders on the RIGHT (start) side in RTL desktop layout */}
@@ -257,6 +248,10 @@ export function CommunityFeed() {
         <CommunitySidebar
           search={search}
           onClearSearch={() => setSearch("")}
+          filter={filter}
+          onSelectFilter={(nextFilter) =>
+            applyQuerySelection(selectedTag, nextFilter)
+          }
           selectedPostType={selectedPostType}
           onSelectPostType={setSelectedPostType}
           selectedTag={selectedTag}

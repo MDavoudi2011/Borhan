@@ -9,6 +9,7 @@ import {
   CornerDownLeft,
   Play,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { ProofTokenKind } from "@/components/ui/proof-block";
 import { COMMUNITY_COPY } from "@/data/community";
 import { checkLeanProof, type CheckResult } from "@/engine/lean-checker";
@@ -113,26 +114,30 @@ export function ForumLeanRunner({
           )}
         </button>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {onCompleteInAnswer ? (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => onCompleteInAnswer(code)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-secondary/85 px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-[36px] px-3 text-xs font-semibold"
             >
               <CornerDownLeft
                 aria-hidden="true"
-                strokeWidth={1.95}
+                strokeWidth={2}
                 className="size-3.5 text-primary"
               />
               <span>{COMMUNITY_COPY.leanRunner.replyLabel}</span>
-            </button>
+            </Button>
           ) : null}
 
-          <button
+          <Button
             type="button"
+            variant="default"
+            size="sm"
             onClick={handleRun}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-[36px] px-3.5 text-xs font-bold"
           >
             <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5" />
             <span>
@@ -140,7 +145,7 @@ export function ForumLeanRunner({
                 ? COMMUNITY_COPY.leanRunner.rerunLabel
                 : COMMUNITY_COPY.leanRunner.runLabel}
             </span>
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -135,7 +135,7 @@ export function PostEditModal({
           onLeanCodeChange={setLeanCode}
         />
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {FORUM_TAGS.map((tag) => {
             const active = tags.includes(tag.slug);
             const disabled = !active && tags.length >= 3;
@@ -146,7 +146,7 @@ export function PostEditModal({
                 disabled={disabled}
                 onClick={() => toggleTag(tag.slug)}
                 className={cn(
-                  "inline-flex min-h-[38px] items-center gap-0.5 rounded-xl px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45",
+                  "inline-flex h-8 items-center gap-0.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45",
                   active
                     ? "bg-primary/12 text-primary ring-1 ring-primary/30"
                     : "bg-secondary/70 text-muted-foreground hover:bg-secondary hover:text-foreground"

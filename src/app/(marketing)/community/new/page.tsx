@@ -13,7 +13,7 @@ export default function NewCommunityPostPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pt-6 pb-14 sm:px-6 sm:pt-8">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
           <CommunityComposerSkeleton />
         </main>
       }

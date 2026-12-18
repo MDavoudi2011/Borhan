@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import Link from "next/link";
+import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { CommunityFilterPanelContent } from "@/components/community/community-sidebar";
-import { CustomSelect } from "@/components/ui/custom-select";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { COMMUNITY_COPY, FORUM_FILTERS } from "@/data/community";
+import { COMMUNITY_COPY } from "@/data/community";
 import { toPersianDigits } from "@/lib/format";
 import type {
   ForumFeedFilter,
@@ -40,16 +41,18 @@ export function CommunityFilters({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const activeFacetCount =
-    (selectedPostType ? 1 : 0) + (selectedTag ? 1 : 0);
+    (filter !== "latest" ? 1 : 0) +
+    (selectedPostType ? 1 : 0) +
+    (selectedTag ? 1 : 0);
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         <div className="relative min-w-0 flex-1">
           <Search
             aria-hidden="true"
             strokeWidth={1.75}
-            className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground"
+            className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-muted-foreground"
           />
           <Input
             type="text"
@@ -58,7 +61,7 @@ export function CommunityFilters({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={COMMUNITY_COPY.feed.searchPlaceholder}
             aria-label={COMMUNITY_COPY.feed.searchPlaceholder}
-            className="ps-9 pe-9"
+            className="ps-10 pe-10"
           />
           {search ? (
             <button
@@ -71,14 +74,6 @@ export function CommunityFilters({
             </button>
           ) : null}
         </div>
-
-        <CustomSelect
-          value={filter}
-          options={FORUM_FILTERS}
-          onChange={onSelectFilter}
-          ariaLabel={COMMUNITY_COPY.feed.sortAriaLabel}
-          className="w-[118px] shrink-0 sm:w-44"
-        />
 
         <button
           type="button"
@@ -93,7 +88,7 @@ export function CommunityFilters({
           )}
         >
           <SlidersHorizontal aria-hidden="true" strokeWidth={1.9} className="size-4" />
-          <span className="hidden xs:inline sm:inline">
+          <span className="hidden sm:inline">
             {COMMUNITY_COPY.feed.filtersButtonLabel}
           </span>
           {activeFacetCount > 0 ? (
@@ -102,6 +97,15 @@ export function CommunityFilters({
             </span>
           ) : null}
         </button>
+
+        <Button
+          render={<Link href="/community/new" />}
+          nativeButton={false}
+          className="shrink-0 px-3.5 sm:px-4"
+        >
+          <Plus aria-hidden="true" strokeWidth={2.2} data-icon="inline-start" />
+          <span>{COMMUNITY_COPY.feed.newPostCta}</span>
+        </Button>
       </div>
 
       {mobileOpen ? (
@@ -109,14 +113,12 @@ export function CommunityFilters({
           <CommunityFilterPanelContent
             search={search}
             onClearSearch={() => onSearchChange("")}
+            filter={filter}
+            onSelectFilter={onSelectFilter}
             selectedPostType={selectedPostType}
-            onSelectPostType={(next) => {
-              onSelectPostType(next);
-            }}
+            onSelectPostType={onSelectPostType}
             selectedTag={selectedTag}
-            onSelectTag={(next) => {
-              onSelectTag(next);
-            }}
+            onSelectTag={onSelectTag}
             onClearAllFilters={() => {
               onClearAllFilters();
               setMobileOpen(false);

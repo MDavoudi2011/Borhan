@@ -17,6 +17,7 @@ import { PostActionsMenu } from "@/components/community/post-actions-menu";
 import { BidiText } from "@/components/ui/bidi-text";
 import { MathText } from "@/components/ui/math-text";
 import { COMMUNITY_COPY, getVisiblePostTags } from "@/data/community";
+import { shareCommunityUrl } from "@/lib/community";
 import type { ForumPostDetailRow } from "@/lib/supabase/types";
 
 export interface ForumQuestionCardProps {
@@ -57,18 +58,17 @@ export function ForumQuestionCard({
   async function handleShare(): Promise<void> {
     if (typeof window === "undefined") return;
     const url = `${window.location.origin}/community/${post.id}`;
-    try {
-      await navigator.clipboard.writeText(url);
+    const outcome = await shareCommunityUrl({ title: post.title, url });
+    if (outcome === "shared" || outcome === "copied") {
       setShared(true);
       window.setTimeout(() => setShared(false), 1800);
-    } catch {
-      // Ignore clipboard failure
     }
   }
 
   return (
     <article className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Compact mobile meta (desktop displays full metadata cleanly in the sidebar) */}
+      <div className="flex flex-wrap items-start justify-between gap-3 lg:hidden">
         <AuthorMeta
           layout="stacked"
           name={post.author_name}
@@ -134,7 +134,7 @@ export function ForumQuestionCard({
       ) : null}
 
       {visibleTags.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 lg:hidden">
           {visibleTags.map((slug) => (
             <ForumTagChip
               key={slug}

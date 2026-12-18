@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { MathText } from "@/components/ui/math-text";
 import { COMMUNITY_COPY } from "@/data/community";
 import { sanitizeLeanCode, updateAnswerSchema } from "@/engine/community-schema";
-import { editForumAnswer } from "@/lib/community";
+import { editForumAnswer, shareCommunityUrl } from "@/lib/community";
 import type { ForumAnswerDetailRow } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
@@ -73,12 +73,13 @@ export function ForumAnswerCard({
   async function handleShare(): Promise<void> {
     if (typeof window === "undefined") return;
     const url = `${window.location.origin}/community/${postId}#answer-${answer.id}`;
-    try {
-      await navigator.clipboard.writeText(url);
+    const outcome = await shareCommunityUrl({
+      title: COMMUNITY_COPY.meta.detailTitle,
+      url,
+    });
+    if (outcome === "shared" || outcome === "copied") {
       setShared(true);
       window.setTimeout(() => setShared(false), 1800);
-    } catch {
-      // Ignore clipboard failure
     }
   }
 
