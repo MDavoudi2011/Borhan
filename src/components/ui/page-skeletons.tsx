@@ -105,23 +105,21 @@ export function LeaderboardPageSkeleton({
 }) {
   const listContent = (
     <div className="flex flex-col gap-4">
-      <div className="overflow-hidden rounded-2xl border border-border bg-card pt-7">
-        <div className="grid grid-cols-3 items-end gap-2 px-3 sm:gap-4 sm:px-6">
-          <div className="flex flex-col items-center gap-2.5">
-            <div className="size-12 animate-pulse rounded-full bg-muted/65 sm:size-14" />
-            <div className="h-3.5 w-16 animate-pulse rounded bg-muted/60" />
-            <div className="h-16 w-full animate-pulse rounded-t-xl bg-muted/50 sm:h-[76px]" />
-          </div>
-          <div className="flex flex-col items-center gap-2.5">
-            <div className="size-16 animate-pulse rounded-full bg-muted/70 sm:size-[72px]" />
-            <div className="h-4 w-20 animate-pulse rounded bg-muted/65" />
-            <div className="h-24 w-full animate-pulse rounded-t-xl bg-muted/60 sm:h-[108px]" />
-          </div>
-          <div className="flex flex-col items-center gap-2.5">
-            <div className="size-12 animate-pulse rounded-full bg-muted/65 sm:size-14" />
-            <div className="h-3.5 w-16 animate-pulse rounded bg-muted/60" />
-            <div className="h-12 w-full animate-pulse rounded-t-xl bg-muted/45 sm:h-[56px]" />
-          </div>
+      <div className="grid grid-cols-3 items-end gap-2.5 pt-2 sm:gap-3">
+        <div className="flex flex-col items-center gap-2.5">
+          <div className="size-12 animate-pulse rounded-full bg-muted/65 sm:size-14" />
+          <div className="h-3.5 w-16 animate-pulse rounded bg-muted/60" />
+          <div className="h-16 w-full animate-pulse rounded-t-2xl rounded-b-lg bg-muted/50 sm:h-[78px]" />
+        </div>
+        <div className="flex flex-col items-center gap-2.5">
+          <div className="size-16 animate-pulse rounded-full bg-muted/70 sm:size-[72px]" />
+          <div className="h-4 w-20 animate-pulse rounded bg-muted/65" />
+          <div className="h-24 w-full animate-pulse rounded-t-2xl rounded-b-lg bg-muted/60 sm:h-[110px]" />
+        </div>
+        <div className="flex flex-col items-center gap-2.5">
+          <div className="size-12 animate-pulse rounded-full bg-muted/65 sm:size-14" />
+          <div className="h-3.5 w-16 animate-pulse rounded bg-muted/60" />
+          <div className="h-12 w-full animate-pulse rounded-t-2xl rounded-b-lg bg-muted/45 sm:h-[58px]" />
         </div>
       </div>
       <div className="flex flex-col gap-2">

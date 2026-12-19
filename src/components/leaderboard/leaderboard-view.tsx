@@ -181,21 +181,23 @@ export function LeaderboardView() {
             onChange={handleSelectCategory}
           />
 
-          <section className="hidden rounded-2xl border border-hint-border/75 bg-hint-surface/55 p-4 lg:block">
+          <section className="hidden rounded-2xl border border-border border-s-[3px] border-s-hint bg-card p-4 lg:block">
             <div className="mb-2.5 flex items-center gap-2">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-hint/15 text-hint">
-                <Info aria-hidden="true" strokeWidth={2} className="size-4" />
-              </span>
-              <h2 className="text-xs font-bold text-hint-foreground">
+              <Info
+                aria-hidden="true"
+                strokeWidth={2}
+                className="size-4 shrink-0 text-hint"
+              />
+              <h2 className="text-xs font-bold text-foreground">
                 {activeTab.tipTitle}
               </h2>
             </div>
-            <ul className="flex flex-col gap-1.5 text-xs leading-[1.85] text-hint-foreground/90">
+            <ul className="flex flex-col gap-1.5 text-xs leading-[1.85] text-muted-foreground">
               {activeTab.tipItems.map((tip) => (
                 <li key={tip} className="flex items-start gap-2">
                   <span
                     aria-hidden="true"
-                    className="mt-2 size-1.5 shrink-0 rounded-full bg-hint/75"
+                    className="mt-2 size-1.5 shrink-0 rounded-full bg-hint/70"
                   />
                   <span>{tip}</span>
                 </li>

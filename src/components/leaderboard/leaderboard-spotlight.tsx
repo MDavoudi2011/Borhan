@@ -90,7 +90,7 @@ export function LeaderboardSpotlight({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end rounded-xl bg-primary-foreground/15 px-3.5 py-2 text-end">
+        <div className="flex min-w-[64px] shrink-0 flex-col items-center justify-center rounded-xl bg-primary-foreground/15 px-3 py-2 text-center">
           <span className="text-[11px] font-medium opacity-85">
             {LEADERBOARD_COPY.rankPrefix}
           </span>
@@ -100,7 +100,7 @@ export function LeaderboardSpotlight({
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 divide-x divide-x-reverse divide-primary-foreground/20 border-t border-primary-foreground/20 pt-3.5 text-center">
+      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-primary-foreground/15 pt-3.5 text-center">
         <div className="flex flex-col items-center gap-1 px-1">
           <span className="inline-flex items-center gap-1 text-base leading-none font-extrabold sm:text-lg">
             <Zap aria-hidden="true" strokeWidth={2.1} className="size-4" />
