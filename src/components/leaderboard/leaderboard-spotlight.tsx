@@ -1,18 +1,20 @@
 import Link from "next/link";
-import { Flame, Trophy, Zap } from "lucide-react";
+import { Award, Flame, Trophy, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HeroBanner } from "@/components/ui/hero-banner";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { LEADERBOARD_COPY } from "@/data/leaderboard";
 import { toPersianDigits } from "@/lib/format";
-import type { LeaderboardEntryRow } from "@/lib/supabase/types";
+import type { LeaderboardCategoryEntryRow } from "@/lib/supabase/types";
 
 export interface LeaderboardSpotlightProps {
   isAuthenticated: boolean;
-  entry: LeaderboardEntryRow | null;
+  entry: LeaderboardCategoryEntryRow | null;
   fallbackName: string | null;
   fallbackAvatar: string | null;
   fallbackXp: number;
   fallbackStreak: number;
+  fallbackReputation: number;
 }
 
 export function LeaderboardSpotlight({
@@ -22,10 +24,11 @@ export function LeaderboardSpotlight({
   fallbackAvatar,
   fallbackXp,
   fallbackStreak,
+  fallbackReputation,
 }: LeaderboardSpotlightProps) {
   if (!isAuthenticated) {
     return (
-      <div className="flex flex-col gap-3.5 rounded-2xl border border-primary/30 bg-accent/55 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3.5 rounded-2xl border border-primary/30 bg-accent/55 p-5 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
         <div className="flex min-w-0 items-center gap-3.5">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <Trophy aria-hidden="true" strokeWidth={1.85} className="size-5" />
@@ -44,7 +47,7 @@ export function LeaderboardSpotlight({
           size="sm"
           render={<Link href="/login" />}
           nativeButton={false}
-          className="w-full shrink-0 px-4 sm:w-auto"
+          className="w-full shrink-0 px-4 sm:w-auto lg:w-full"
         >
           {LEADERBOARD_COPY.guestCta}
         </Button>
@@ -59,12 +62,15 @@ export function LeaderboardSpotlight({
   const avatar = entry?.avatar_url ?? fallbackAvatar;
   const xp = entry ? entry.xp : fallbackXp;
   const streak = entry ? entry.streak : fallbackStreak;
+  const reputation = entry ? entry.reputation : fallbackReputation;
   const rank = entry ? Number(entry.rank) : null;
 
   return (
-    <section
-      aria-label={LEADERBOARD_COPY.spotlightLabel}
-      className="bg-math-dots relative overflow-hidden rounded-2xl border border-primary-border bg-primary p-5 text-primary-foreground shadow-[3px_3px_0_0_var(--primary-border)]"
+    <HeroBanner
+      as="section"
+      variant="primary"
+      ariaLabel={LEADERBOARD_COPY.spotlightLabel}
+      className="p-5"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3.5">
@@ -94,22 +100,37 @@ export function LeaderboardSpotlight({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-5 border-t border-primary-foreground/20 pt-3 text-xs font-semibold sm:text-sm">
-        <span className="inline-flex items-center gap-1.5">
-          <Zap aria-hidden="true" strokeWidth={2} className="size-4" />
-          <span>
-            {toPersianDigits(xp)} {LEADERBOARD_COPY.xpUnit}
+      <div className="mt-4 grid grid-cols-3 divide-x divide-x-reverse divide-primary-foreground/20 border-t border-primary-foreground/20 pt-3.5 text-center">
+        <div className="flex flex-col items-center gap-1 px-1">
+          <span className="inline-flex items-center gap-1 text-base leading-none font-extrabold sm:text-lg">
+            <Zap aria-hidden="true" strokeWidth={2.1} className="size-4" />
+            <span>{toPersianDigits(xp)}</span>
           </span>
-        </span>
+          <span className="text-[11px] font-medium opacity-90">
+            {LEADERBOARD_COPY.xpUnit}
+          </span>
+        </div>
 
-        <span className="inline-flex items-center gap-1.5">
-          <Flame aria-hidden="true" strokeWidth={2} className="size-4" />
-          <span>
-            {toPersianDigits(streak)} {LEADERBOARD_COPY.streakUnit}
+        <div className="flex flex-col items-center gap-1 px-1">
+          <span className="inline-flex items-center gap-1 text-base leading-none font-extrabold sm:text-lg">
+            <Flame aria-hidden="true" strokeWidth={2.1} className="size-4" />
+            <span>{toPersianDigits(streak)}</span>
           </span>
-        </span>
+          <span className="text-[11px] font-medium opacity-90">
+            {LEADERBOARD_COPY.streakUnit}
+          </span>
+        </div>
+
+        <div className="flex flex-col items-center gap-1 px-1">
+          <span className="inline-flex items-center gap-1 text-base leading-none font-extrabold sm:text-lg">
+            <Award aria-hidden="true" strokeWidth={2.1} className="size-4" />
+            <span>{toPersianDigits(reputation)}</span>
+          </span>
+          <span className="text-[11px] font-medium opacity-90">
+            {LEADERBOARD_COPY.reputationUnit}
+          </span>
+        </div>
       </div>
-    </section>
+    </HeroBanner>
   );
 }
-

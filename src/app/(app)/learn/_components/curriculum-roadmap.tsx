@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import { RoadmapSidebar, type RoadmapSidebarUnitItem } from "@/app/(app)/learn/_components/roadmap-sidebar";
 import { RoadmapTopBar } from "@/app/(app)/learn/_components/roadmap-top-bar";
 import type {
   LessonNodeState,
@@ -169,6 +170,27 @@ export function CurriculumRoadmap({
     return <LearnPageSkeleton />;
   }
 
+  const sidebarUnits: RoadmapSidebarUnitItem[] = units.map((unit) => {
+    const playable = unit.comingSoon
+      ? []
+      : unit.lessons.filter((item) => !item.comingSoon);
+    const mastered = playable.filter((item) => isLessonMastered(item.slug)).length;
+    const active = Boolean(
+      activeLessonSlug && playable.some((item) => item.slug === activeLessonSlug)
+    );
+    const unlocked = playable.some((item) => isLessonUnlocked(item.slug));
+    return {
+      id: unit.id,
+      order: unit.order,
+      title: unit.title,
+      comingSoon: unit.comingSoon,
+      masteredCount: mastered,
+      totalCount: playable.length,
+      active,
+      locked: !unit.comingSoon && !unlocked,
+    };
+  });
+
   return (
     <div className="bg-roadmap-canvas flex flex-1 flex-col">
       <RoadmapTopBar
@@ -178,7 +200,23 @@ export function CurriculumRoadmap({
         xp={progress.xp}
       />
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+      <main className="animate-page-enter mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-8 px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:grid-cols-[324px_minmax(0,1fr)] lg:px-8">
+        <RoadmapSidebar
+          completedCount={masteredCount}
+          totalPlayableCount={totalPlayableCount}
+          streak={effectiveStreak}
+          xp={progress.xp}
+          activeLessonSlug={activeLessonSlug}
+          units={sidebarUnits}
+          onJumpToUnit={(unitId) => {
+            unitRefs.current[unitId]?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }}
+        />
+
+        <div className="flex w-full min-w-0 flex-col gap-8">
         {units.map((unit, index) => {
           const playableInUnit = unit.comingSoon
             ? []
@@ -266,13 +304,14 @@ export function CurriculumRoadmap({
             </section>
           );
         })}
+        </div>
       </main>
 
       {offscreenDir ? (
         <button
           type="button"
           onClick={handleJumpToActive}
-          className="animate-step-enter fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 rounded-full border border-primary/45 bg-card/95 px-4 text-xs font-semibold text-primary shadow-md backdrop-blur-sm transition-[color,background-color,transform] duration-150 outline-none hover:bg-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring"
+          className="animate-step-enter fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 rounded-full border border-primary/45 bg-card/95 px-4 text-xs font-semibold text-primary shadow-md backdrop-blur-sm transition-[color,background-color,transform] duration-150 outline-none hover:bg-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring lg:bottom-6"
         >
           {offscreenDir === "above" ? (
             <ArrowUp aria-hidden="true" strokeWidth={2} className="size-3.5" />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   Lock,
   MoreHorizontal,
@@ -35,14 +36,16 @@ export function PostActionsMenu({
   onTogglePin,
   onToggleClose,
 }: PostActionsMenuProps) {
-  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const open = openMenuPath === pathname;
 
   useEffect(() => {
     if (!open) return;
 
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setOpenMenuPath(null);
     }
 
     function handlePointerDown(event: PointerEvent): void {
@@ -50,7 +53,7 @@ export function PostActionsMenu({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setOpen(false);
+        setOpenMenuPath(null);
       }
     }
 
@@ -71,7 +74,7 @@ export function PostActionsMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={COMMUNITY_COPY.detail.moreActionsLabel}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => setOpenMenuPath((prev) => (prev === pathname ? null : pathname))}
         className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MoreHorizontal aria-hidden="true" strokeWidth={2} className="size-4" />
@@ -90,7 +93,7 @@ export function PostActionsMenu({
                 role="menuitem"
                 disabled={adminBusy}
                 onClick={() => {
-                  setOpen(false);
+                  setOpenMenuPath(null);
                   onTogglePin();
                 }}
                 className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
@@ -112,7 +115,7 @@ export function PostActionsMenu({
                 role="menuitem"
                 disabled={adminBusy}
                 onClick={() => {
-                  setOpen(false);
+                  setOpenMenuPath(null);
                   onToggleClose();
                 }}
                 className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
@@ -145,7 +148,7 @@ export function PostActionsMenu({
               type="button"
               role="menuitem"
               onClick={() => {
-                setOpen(false);
+                setOpenMenuPath(null);
                 onEdit();
               }}
               className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
@@ -166,7 +169,7 @@ export function PostActionsMenu({
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  setOpen(false);
+                  setOpenMenuPath(null);
                   onDelete();
                 }}
                 className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive-surface hover:text-destructive-foreground"

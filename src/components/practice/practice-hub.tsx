@@ -167,7 +167,7 @@ export function PracticeHub() {
       : new Set(cached?.completedExerciseIds ?? []);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-6 pb-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-12 sm:px-6 sm:pt-8 lg:px-8">
       {loading ? (
         <PracticePageSkeleton />
       ) : error ? (
@@ -182,17 +182,18 @@ export function PracticeHub() {
           />
         </div>
       ) : (
-        <div className="animate-step-enter flex flex-col gap-6">
-          <DailyChallengeCard
-            challenge={effectiveDaily}
-            completed={Boolean(
-              effectiveDaily && effectiveDailySet.has(effectiveDaily.id)
-            )}
-          />
-
+        <div className="animate-page-enter">
           <ExerciseBank
             exercises={effectiveExercises}
             completedIds={effectiveExerciseSet}
+            dailyCard={
+              <DailyChallengeCard
+                challenge={effectiveDaily}
+                completed={Boolean(
+                  effectiveDaily && effectiveDailySet.has(effectiveDaily.id)
+                )}
+              />
+            }
           />
         </div>
       )}

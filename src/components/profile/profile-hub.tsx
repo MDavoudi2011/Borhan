@@ -64,7 +64,7 @@ export function ProfileHub({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-6 pb-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-12 sm:px-6 sm:pt-8 lg:px-8">
       {loading || !isHydrated ? (
         <ProfilePageSkeleton />
       ) : !user ? (
@@ -75,28 +75,32 @@ export function ProfileHub({
           totalPlayableCount={totalPlayableCount}
         />
       ) : (
-        <div className="animate-step-enter flex flex-col gap-5">
-          <ProfileIdentityCard
-            userId={user.id}
-            displayName={displayName}
-            avatarUrl={avatarUrl}
-            email={user.email}
-            createdAt={user.created_at}
-            onAvatarUpdated={(nextUrl) => setAvatarUrlLocal(nextUrl, false)}
-          />
+        <div className="animate-page-enter grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[84px]">
+            <ProfileIdentityCard
+              userId={user.id}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              email={user.email}
+              createdAt={user.created_at}
+              onAvatarUpdated={(nextUrl) => setAvatarUrlLocal(nextUrl, false)}
+            />
 
-          <ProfileStatsGrid
-            xp={progress.xp}
-            streak={effectiveStreak}
-            completedCount={masteredCount}
-            totalPlayableCount={totalPlayableCount}
-            reputation={reputation}
-          />
+            <ProfileStatsGrid
+              layout="2x2"
+              xp={progress.xp}
+              streak={effectiveStreak}
+              completedCount={masteredCount}
+              totalPlayableCount={totalPlayableCount}
+              reputation={reputation}
+            />
+          </div>
 
-          <section
-            aria-label="تنظیمات"
-            className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card"
-          >
+          <div className="flex min-w-0 flex-col gap-5">
+            <section
+              aria-label="تنظیمات"
+              className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card"
+            >
             <Link
               href="/community"
               className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-2.5 text-start text-sm font-medium text-foreground transition-colors duration-150 outline-none hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
@@ -205,6 +209,7 @@ export function ProfileHub({
               onUpdated={refreshUser}
             />
           ) : null}
+          </div>
         </div>
       )}
     </main>

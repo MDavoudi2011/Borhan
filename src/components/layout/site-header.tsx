@@ -1,38 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { HeaderShell } from "@/components/layout/header-shell";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import { UserProfileMenu } from "@/components/layout/user-profile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BidiText } from "@/components/ui/bidi-text";
-import { BorhanLogo } from "@/components/ui/borhan-logo";
 import { Button } from "@/components/ui/button";
 import { LANDING_NAV } from "@/data/landing";
 import { cn } from "@/lib/utils";
 
+const emptySubscribe = () => () => {};
+
+function useIsHydrated(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const { user, loading } = useAuth();
+  const hydrated = useIsHydrated();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const ctaLabel = user ? "ادامهٔ یادگیری" : LANDING_NAV.ctaLabel;
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-xl font-bold tracking-tight text-foreground transition-colors hover:text-primary"
-          >
-            <BorhanLogo className="size-7 text-primary" />
-            <span>{LANDING_NAV.brand}</span>
-          </Link>
-
+      <HeaderShell
+        brandHref="/"
+        brandLabel={LANDING_NAV.brand}
+        center={
           <nav
             aria-label="ناوبری اصلی"
             className="hidden items-center gap-1 md:flex"
@@ -57,73 +62,76 @@ export function SiteHeader() {
               );
             })}
           </nav>
+        }
+        actions={
+          <>
+            <div className="hidden items-center gap-2 md:flex">
+              <ThemeToggle iconOnly />
+              {!hydrated || loading ? (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="h-10 w-24 animate-pulse rounded-lg bg-muted/70"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="h-10 w-28 animate-pulse rounded-lg bg-muted/70"
+                  />
+                </>
+              ) : (
+                <>
+                  {user ? (
+                    <UserProfileMenu />
+                  ) : (
+                    <Button
+                      variant="outline"
+                      render={<Link href={LANDING_NAV.authHref} />}
+                      nativeButton={false}
+                      className="px-3.5"
+                    >
+                      {LANDING_NAV.authLabel}
+                    </Button>
+                  )}
+                  <Button
+                    render={<Link href={LANDING_NAV.ctaHref} />}
+                    nativeButton={false}
+                    className="px-4"
+                  >
+                    {ctaLabel}
+                  </Button>
+                </>
+              )}
+            </div>
 
-          <div className="hidden items-center gap-2 md:flex">
-            <ThemeToggle iconOnly />
-            {loading ? (
-              <>
+            <div className="flex items-center gap-2 md:hidden">
+              {!hydrated || loading ? (
                 <div
                   aria-hidden="true"
                   className="h-10 w-24 animate-pulse rounded-lg bg-muted/70"
                 />
-                <div
-                  aria-hidden="true"
-                  className="h-10 w-28 animate-pulse rounded-lg bg-muted/70"
-                />
-              </>
-            ) : (
-              <>
-                {user ? (
-                  <UserProfileMenu />
-                ) : (
-                  <Button
-                    variant="outline"
-                    render={<Link href={LANDING_NAV.authHref} />}
-                    nativeButton={false}
-                    className="px-3.5"
-                  >
-                    {LANDING_NAV.authLabel}
-                  </Button>
-                )}
+              ) : (
                 <Button
                   render={<Link href={LANDING_NAV.ctaHref} />}
                   nativeButton={false}
-                  className="px-4"
+                  className="px-3.5"
                 >
                   {ctaLabel}
                 </Button>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 md:hidden">
-            {loading ? (
-              <div
-                aria-hidden="true"
-                className="h-10 w-24 animate-pulse rounded-lg bg-muted/70"
-              />
-            ) : (
+              )}
               <Button
-                render={<Link href={LANDING_NAV.ctaHref} />}
-                nativeButton={false}
-                className="px-3.5"
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="باز کردن منو"
+                aria-expanded={drawerOpen}
+                onClick={() => setDrawerOpen(true)}
               >
-                {ctaLabel}
+                <Menu strokeWidth={1.75} />
               </Button>
-            )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="باز کردن منو"
-              aria-expanded={drawerOpen}
-              onClick={() => setDrawerOpen(true)}
-            >
-              <Menu strokeWidth={1.75} />
-            </Button>
-          </div>
-        </div>
-      </header>
+            </div>
+          </>
+        }
+      />
 
       <MobileNavDrawer
         open={drawerOpen}

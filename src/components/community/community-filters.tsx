@@ -101,7 +101,7 @@ export function CommunityFilters({
         <Button
           render={<Link href="/community/new" />}
           nativeButton={false}
-          className="shrink-0 px-3.5 sm:px-4"
+          className="hidden shrink-0 px-4 sm:inline-flex"
         >
           <Plus aria-hidden="true" strokeWidth={2.2} data-icon="inline-start" />
           <span>{COMMUNITY_COPY.feed.newPostCta}</span>

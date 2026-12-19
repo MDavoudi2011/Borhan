@@ -11,6 +11,19 @@ export type ForumTagSlug =
   | "guide";
 export type ForumTargetType = "post" | "answer";
 export type ForumFeedFilter = "latest" | "unanswered" | "popular" | "solved";
+export type LeaderboardCategory = "xp" | "streak" | "community";
+
+export interface LeaderboardCategoryEntryRow {
+  user_id: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  xp: number;
+  streak: number;
+  reputation: number;
+  posts_count: number;
+  answers_count: number;
+  rank: number;
+}
 
 export interface ForumContributorRow {
   user_id: string;

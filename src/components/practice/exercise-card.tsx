@@ -43,7 +43,7 @@ export function ExerciseCard({ exercise, completed }: ExerciseCardProps) {
     <Link
       href={`/practice/${exercise.slug}`}
       className={cn(
-        "group relative flex min-h-[76px] min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border bg-card ps-5 pe-4 py-3.5 transition-[color,background-color,border-color,transform] duration-150 outline-none hover:border-primary/50 hover:bg-muted/35 active:scale-[0.995] focus-visible:ring-2 focus-visible:ring-ring",
+        "surface-interactive group relative flex min-h-[76px] min-w-0 items-center justify-between gap-3 overflow-hidden rounded-2xl border bg-card ps-5 pe-4 py-3.5 outline-none hover:border-primary/50 hover:bg-muted/35 focus-visible:ring-2 focus-visible:ring-ring",
         completed ? "border-success-border/80" : "border-border"
       )}
     >

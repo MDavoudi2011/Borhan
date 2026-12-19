@@ -81,8 +81,13 @@ export function PostDetailView({ postId }: { postId: string }) {
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
-  const [relatedPosts, setRelatedPosts] = useState<ForumFeedItemRow[]>([]);
-  const [loadingRelated, setLoadingRelated] = useState(true);
+  const initialRelated = isValidUuid
+    ? getAppCache<ForumFeedItemRow[]>(`community:related:${postId}`)
+    : null;
+  const [relatedPosts, setRelatedPosts] = useState<ForumFeedItemRow[]>(
+    initialRelated ?? []
+  );
+  const [loadingRelated, setLoadingRelated] = useState(!initialRelated);
   const composerRef = useRef<AnswerComposerHandle>(null);
 
   useEffect(() => {
@@ -115,20 +120,26 @@ export function PostDetailView({ postId }: { postId: string }) {
     };
   }, [postId, isValidUuid, cacheKey, reloadTick]);
 
+  const postIdForRelated = post?.id ?? null;
+  const postTypeForRelated = post?.post_type ?? null;
+  const postTagsKey = post?.tags.join(",") ?? "";
+
   useEffect(() => {
-    if (!post) return;
+    if (!postIdForRelated || !postTypeForRelated) return;
+    const relatedCacheKey = `community:related:${postIdForRelated}`;
     let active = true;
 
     async function loadRelated(): Promise<void> {
-      if (!post) return;
+      if (!postIdForRelated || !postTypeForRelated) return;
       try {
         const items = await fetchRelatedForumPosts({
-          currentPostId: post.id,
-          tags: post.tags,
-          postType: post.post_type,
+          currentPostId: postIdForRelated,
+          tags: postTagsKey ? postTagsKey.split(",") : [],
+          postType: postTypeForRelated,
           limit: 4,
         });
         if (!active) return;
+        setAppCache(relatedCacheKey, items);
         setRelatedPosts(items);
       } catch {
         // Non-critical sidebar data
@@ -141,7 +152,7 @@ export function PostDetailView({ postId }: { postId: string }) {
     return () => {
       active = false;
     };
-  }, [post]);
+  }, [postIdForRelated, postTypeForRelated, postTagsKey]);
 
   const handleCompleteInAnswer = useCallback((code: string) => {
     composerRef.current?.prefillLeanCode(code);
@@ -336,7 +347,7 @@ export function PostDetailView({ postId }: { postId: string }) {
         ]}
       />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[316px_minmax(0,1fr)]">
+      <div className="animate-page-enter grid grid-cols-1 items-start gap-6 lg:grid-cols-[316px_minmax(0,1fr)]">
         <PostDetailSidebar
           post={post}
           answersCount={answers.length}

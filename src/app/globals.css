@@ -7,7 +7,8 @@
 @theme inline {
   /* Typography */
   --font-sans: var(--font-vazirmatn), "Vazirmatn", system-ui, sans-serif;
-  --font-heading: var(--font-vazirmatn), "Vazirmatn", system-ui, sans-serif;
+  /* To pair a Persian display font (e.g. Peyda, IRANSansX, Estedad), define --font-display on :root */
+  --font-heading: var(--font-display, var(--font-vazirmatn)), "Vazirmatn", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), "KaTeX_Main", var(--font-vazirmatn), ui-monospace, monospace;
 
   /* 60% Surfaces */
@@ -439,7 +440,8 @@
   box-shadow: 0 0 0 0 var(--border);
 }
 
-.bg-math-dots {
+.bg-math-dots,
+.pattern-math-dots {
   background-image: radial-gradient(
     color-mix(in srgb, var(--primary-foreground) 18%, transparent) 1.25px,
     transparent 1.25px
@@ -464,8 +466,55 @@
   }
 }
 
+@keyframes borhan-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes borhan-tab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-nav-progress {
   animation: borhan-nav-progress 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-page-enter {
+  animation: borhan-page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tab-enter {
+  animation: borhan-tab-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.surface-interactive {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+.surface-interactive:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.surface-interactive:active {
+  transform: translateY(0);
 }
 
 .pagination-mobile {
@@ -553,6 +602,13 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
   }
 
   code,

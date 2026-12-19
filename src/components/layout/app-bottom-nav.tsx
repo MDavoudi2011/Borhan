@@ -1,26 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, MessagesSquare, Target, Trophy, User } from "lucide-react";
+import { APP_NAV_TABS, isAppTabActive } from "@/data/navigation";
 import { cn } from "@/lib/utils";
-
-const NAV_TABS = [
-  { href: "/learn", label: "خانه", icon: Home },
-  { href: "/practice", label: "تمرین", icon: Target },
-  { href: "/community", label: "انجمن", icon: MessagesSquare },
-  { href: "/leaderboard", label: "رتبه‌بندی", icon: Trophy },
-  { href: "/profile", label: "پروفایل", icon: User },
-] as const;
 
 interface PendingNavigation {
   readonly href: string;
   readonly from: string;
-}
-
-function isTabActive(currentPath: string, tabHref: string): boolean {
-  return currentPath === tabHref || currentPath.startsWith(`${tabHref}/`);
 }
 
 export function AppBottomNav() {
@@ -33,25 +21,33 @@ export function AppBottomNav() {
     pendingNav.href !== pathname;
   const activePath = isNavigating ? pendingNav.href : pathname;
 
+  useEffect(() => {
+    if (!isNavigating) return;
+    const timer = window.setTimeout(() => {
+      setPendingNav(null);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [isNavigating]);
+
   return (
     <>
       {isNavigating ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] overflow-hidden bg-primary/15"
+          className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] overflow-hidden bg-primary/15 lg:hidden"
         >
           <div className="animate-nav-progress h-full w-2/5 rounded-full bg-primary" />
         </div>
       ) : null}
 
       <nav
-        aria-label="ناوبری اپلیکیشن"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
+        aria-label="ناوبری پایین اپلیکیشن"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
       >
         <div className="mx-auto grid w-full max-w-2xl grid-cols-5">
-          {NAV_TABS.map((tab) => {
-            const active = isTabActive(activePath, tab.href);
-            const isExactCurrent = isTabActive(pathname, tab.href);
+          {APP_NAV_TABS.map((tab) => {
+            const active = isAppTabActive(activePath, tab.href);
+            const isExactCurrent = isAppTabActive(pathname, tab.href);
             const Icon = tab.icon;
 
             return (

@@ -197,111 +197,119 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const seq = ++requestSeqRef.current;
     const supabase = createClient();
 
-    // Fast cookie read (~2ms) so UI chrome recognizes signed-in vs guest immediately.
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    try {
+      // Fast cookie read (~2ms) so UI chrome recognizes signed-in vs guest immediately.
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-    if (seq !== requestSeqRef.current) return;
+      if (seq !== requestSeqRef.current) return;
 
-    if (!session?.user) {
-      resetSignedOutState();
-      return;
+      if (!session?.user) {
+        resetSignedOutState();
+        return;
+      }
+
+      const sessionUser = session.user;
+      if (verifiedUserIdRef.current !== sessionUser.id) {
+        setVerified(false);
+        setProfileLoaded(false);
+      }
+
+      setUser(sessionUser);
+      setLoading(false);
+
+      const cached = readProfileCache(sessionUser.id);
+      const fallbackName = deriveFallbackDisplayName(sessionUser);
+
+      if (cached) {
+        setDisplayName(cached.displayName ?? fallbackName);
+        setAvatarUrl(cached.avatarUrl);
+        setOnboardingCompleted(cached.onboardingCompleted);
+        setSkillLevel(cached.skillLevel);
+        setPlacementLessonSlug(cached.placementLessonSlug);
+        setReputation(cached.reputation);
+        setRole(cached.role);
+      } else {
+        setDisplayName(fallbackName);
+      }
+
+      // Verify JWT with Auth server AND load profile row in parallel (single round-trip).
+      const [userRes, profileRes] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase
+          .from("profiles")
+          .select(
+            "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug, reputation, role"
+          )
+          .eq("id", sessionUser.id)
+          .maybeSingle(),
+      ]);
+
+      if (seq !== requestSeqRef.current) return;
+
+      const verifiedUser = userRes.data.user;
+      if (!verifiedUser) {
+        resetSignedOutState();
+        return;
+      }
+
+      verifiedUserIdRef.current = verifiedUser.id;
+      setUser(verifiedUser);
+
+      const data = profileRes.data;
+      const resolvedOnboarding = data?.onboarding_completed ?? false;
+      const resolvedSkillLevel = data?.skill_level ?? 1;
+      const resolvedPlacementSlug = data?.placement_lesson_slug ?? null;
+      const resolvedReputation = data?.reputation ?? 0;
+      const resolvedRole: ProfileRole = data?.role === "admin" ? "admin" : "user";
+      const resolvedName =
+        data?.display_name || deriveFallbackDisplayName(verifiedUser);
+
+      let resolvedAvatar: string | null = data?.avatar_url ?? null;
+      const metaAvatar = deriveMetadataAvatar(verifiedUser);
+      if (
+        !resolvedAvatar &&
+        metaAvatar &&
+        !isAvatarRemovalMarked(verifiedUser.id)
+      ) {
+        resolvedAvatar = metaAvatar;
+        void supabase
+          .from("profiles")
+          .upsert(
+            { id: verifiedUser.id, avatar_url: metaAvatar },
+            { onConflict: "id" }
+          );
+      }
+
+      setDisplayName(resolvedName);
+      setAvatarUrl(resolvedAvatar);
+      setOnboardingCompleted(resolvedOnboarding);
+      setSkillLevel(resolvedSkillLevel);
+      setPlacementLessonSlug(resolvedPlacementSlug);
+      setReputation(resolvedReputation);
+      setRole(resolvedRole);
+      setVerified(true);
+      setProfileLoaded(true);
+      setLoading(false);
+
+      writeProfileCache({
+        userId: verifiedUser.id,
+        displayName: resolvedName,
+        avatarUrl: resolvedAvatar,
+        onboardingCompleted: resolvedOnboarding,
+        skillLevel: resolvedSkillLevel,
+        placementLessonSlug: resolvedPlacementSlug,
+        reputation: resolvedReputation,
+        role: resolvedRole,
+      });
+    } catch {
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+        setProfileLoaded(true);
+        setVerified(true);
+      }
     }
-
-    const sessionUser = session.user;
-    if (verifiedUserIdRef.current !== sessionUser.id) {
-      setVerified(false);
-      setProfileLoaded(false);
-    }
-
-    setUser(sessionUser);
-    setLoading(false);
-
-    const cached = readProfileCache(sessionUser.id);
-    const fallbackName = deriveFallbackDisplayName(sessionUser);
-
-    if (cached) {
-      setDisplayName(cached.displayName ?? fallbackName);
-      setAvatarUrl(cached.avatarUrl);
-      setOnboardingCompleted(cached.onboardingCompleted);
-      setSkillLevel(cached.skillLevel);
-      setPlacementLessonSlug(cached.placementLessonSlug);
-      setReputation(cached.reputation);
-      setRole(cached.role);
-    } else {
-      setDisplayName(fallbackName);
-    }
-
-    // Verify JWT with Auth server AND load profile row in parallel (single round-trip).
-    const [userRes, profileRes] = await Promise.all([
-      supabase.auth.getUser(),
-      supabase
-        .from("profiles")
-        .select(
-          "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug, reputation, role"
-        )
-        .eq("id", sessionUser.id)
-        .maybeSingle(),
-    ]);
-
-    if (seq !== requestSeqRef.current) return;
-
-    const verifiedUser = userRes.data.user;
-    if (!verifiedUser) {
-      resetSignedOutState();
-      return;
-    }
-
-    verifiedUserIdRef.current = verifiedUser.id;
-    setUser(verifiedUser);
-
-    const data = profileRes.data;
-    const resolvedOnboarding = data?.onboarding_completed ?? false;
-    const resolvedSkillLevel = data?.skill_level ?? 1;
-    const resolvedPlacementSlug = data?.placement_lesson_slug ?? null;
-    const resolvedReputation = data?.reputation ?? 0;
-    const resolvedRole: ProfileRole = data?.role === "admin" ? "admin" : "user";
-    const resolvedName =
-      data?.display_name || deriveFallbackDisplayName(verifiedUser);
-
-    let resolvedAvatar: string | null = data?.avatar_url ?? null;
-    const metaAvatar = deriveMetadataAvatar(verifiedUser);
-    if (
-      !resolvedAvatar &&
-      metaAvatar &&
-      !isAvatarRemovalMarked(verifiedUser.id)
-    ) {
-      resolvedAvatar = metaAvatar;
-      void supabase
-        .from("profiles")
-        .upsert(
-          { id: verifiedUser.id, avatar_url: metaAvatar },
-          { onConflict: "id" }
-        );
-    }
-
-    setDisplayName(resolvedName);
-    setAvatarUrl(resolvedAvatar);
-    setOnboardingCompleted(resolvedOnboarding);
-    setSkillLevel(resolvedSkillLevel);
-    setPlacementLessonSlug(resolvedPlacementSlug);
-    setReputation(resolvedReputation);
-    setRole(resolvedRole);
-    setVerified(true);
-    setProfileLoaded(true);
-    setLoading(false);
-
-    writeProfileCache({
-      userId: verifiedUser.id,
-      displayName: resolvedName,
-      avatarUrl: resolvedAvatar,
-      onboardingCompleted: resolvedOnboarding,
-      skillLevel: resolvedSkillLevel,
-      placementLessonSlug: resolvedPlacementSlug,
-      reputation: resolvedReputation,
-      role: resolvedRole,
-    });
   }, [isConfigured, resetSignedOutState]);
 
   useEffect(() => {

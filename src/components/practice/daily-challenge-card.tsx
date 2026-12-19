@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Calendar, CheckCircle2, Clock, Target } from "lucide-react";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
+import { HeroBanner } from "@/components/ui/hero-banner";
 import { XpAmount } from "@/components/ui/xp-amount";
 import { PRACTICE_COPY } from "@/data/practice";
 import type { DailyChallengeItem } from "@/engine/practice-schema";
@@ -68,14 +69,11 @@ export function DailyChallengeCard({
     : "bg-primary-foreground/15 text-primary-foreground";
 
   return (
-    <section
-      aria-label={PRACTICE_COPY.daily.badge}
-      className={cn(
-        "relative overflow-hidden rounded-2xl border p-5 sm:p-6",
-        completed
-          ? "border-success-border bg-success-surface text-foreground"
-          : "bg-math-dots border-primary-border bg-primary text-primary-foreground shadow-[0_4px_0_0_var(--primary-border)]"
-      )}
+    <HeroBanner
+      as="section"
+      ariaLabel={PRACTICE_COPY.daily.badge}
+      variant={completed ? "success" : "primary"}
+      className="p-5 sm:p-6"
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs font-semibold">
@@ -181,6 +179,6 @@ export function DailyChallengeCard({
           </Button>
         </div>
       </div>
-    </section>
+    </HeroBanner>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CommunityFilters } from "@/components/community/community-filters";
 import { CommunitySidebar } from "@/components/community/community-sidebar";
@@ -241,10 +241,18 @@ export function CommunityFeed() {
         <h1 className="text-xl font-bold text-foreground sm:text-2xl">
           {COMMUNITY_COPY.feed.title}
         </h1>
+        <Button
+          render={<Link href="/community/new" />}
+          nativeButton={false}
+          className="shrink-0 px-3.5 sm:hidden"
+        >
+          <Plus aria-hidden="true" strokeWidth={2.2} data-icon="inline-start" />
+          <span>{COMMUNITY_COPY.feed.newPostCta}</span>
+        </Button>
       </header>
 
       {/* First column renders on the RIGHT (start) side in RTL desktop layout */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
+      <div className="animate-page-enter grid grid-cols-1 items-start gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
         <CommunitySidebar
           search={search}
           onClearSearch={() => setSearch("")}

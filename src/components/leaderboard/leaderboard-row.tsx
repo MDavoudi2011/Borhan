@@ -1,12 +1,16 @@
-import { Crown, Flame, Medal, Zap } from "lucide-react";
+import { Award, Crown, Flame, Medal, MessageSquare, Zap } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { LEADERBOARD_COPY } from "@/data/leaderboard";
 import { toPersianDigits } from "@/lib/format";
-import type { LeaderboardEntryRow } from "@/lib/supabase/types";
+import type {
+  LeaderboardCategory,
+  LeaderboardCategoryEntryRow,
+} from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
 export interface LeaderboardRowProps {
-  entry: LeaderboardEntryRow;
+  entry: LeaderboardCategoryEntryRow;
+  category: LeaderboardCategory;
   isCurrentUser: boolean;
 }
 
@@ -49,17 +53,46 @@ function RankMarker({ rank }: { rank: number }) {
   );
 }
 
-export function LeaderboardRow({ entry, isCurrentUser }: LeaderboardRowProps) {
+export function LeaderboardRow({
+  entry,
+  category,
+  isCurrentUser,
+}: LeaderboardRowProps) {
   const rank = Number(entry.rank);
   const name = entry.display_name?.trim() || LEADERBOARD_COPY.fallbackUserName;
+  const totalContributions = entry.answers_count + entry.posts_count;
+
+  const primaryMetric =
+    category === "streak"
+      ? {
+          value: entry.streak,
+          title: `${toPersianDigits(entry.streak)} ${LEADERBOARD_COPY.streakUnit}`,
+          Icon: Flame,
+          iconClass: "text-hint",
+        }
+      : category === "community"
+        ? {
+            value: entry.reputation,
+            title: `${toPersianDigits(entry.reputation)} ${LEADERBOARD_COPY.reputationUnit}`,
+            Icon: Award,
+            iconClass: "text-primary",
+          }
+        : {
+            value: entry.xp,
+            title: `${toPersianDigits(entry.xp)} ${LEADERBOARD_COPY.xpUnit}`,
+            Icon: Zap,
+            iconClass: "text-primary",
+          };
+
+  const PrimaryIcon = primaryMetric.Icon;
 
   return (
     <li
       className={cn(
-        "flex min-w-0 items-center gap-3 rounded-xl border px-3 py-3 transition-colors sm:px-4",
+        "surface-interactive flex min-w-0 items-center gap-3 rounded-xl border bg-card px-3 py-3 sm:px-4",
         isCurrentUser
-          ? "border-primary/45 bg-accent/45"
-          : "border-border bg-card"
+          ? "border-primary/45 border-s-[3px] border-s-primary"
+          : "border-border"
       )}
     >
       <RankMarker rank={rank} />
@@ -83,22 +116,46 @@ export function LeaderboardRow({ entry, isCurrentUser }: LeaderboardRowProps) {
           ) : null}
         </div>
 
-        {entry.streak > 0 ? (
+        {category === "xp" && entry.streak > 0 ? (
           <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
             <Flame aria-hidden="true" strokeWidth={2} className="size-3 text-hint" />
             <span>
               {toPersianDigits(entry.streak)} {LEADERBOARD_COPY.streakUnit}
             </span>
           </span>
+        ) : category === "streak" && entry.xp > 0 ? (
+          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+            <Zap aria-hidden="true" strokeWidth={2} className="size-3 text-primary" />
+            <span>
+              {toPersianDigits(entry.xp)} {LEADERBOARD_COPY.xpUnit}
+            </span>
+          </span>
+        ) : category === "community" && totalContributions > 0 ? (
+          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+            <MessageSquare
+              aria-hidden="true"
+              strokeWidth={1.9}
+              className="size-3 text-muted-foreground"
+            />
+            <span>
+              {toPersianDigits(entry.answers_count)} {LEADERBOARD_COPY.answersUnit}
+              {" · "}
+              {toPersianDigits(entry.posts_count)} {LEADERBOARD_COPY.postsUnit}
+            </span>
+          </span>
         ) : null}
       </div>
 
       <div
-        title={`${toPersianDigits(entry.xp)} ${LEADERBOARD_COPY.xpUnit}`}
+        title={primaryMetric.title}
         className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-foreground"
       >
-        <Zap aria-hidden="true" strokeWidth={2} className="size-4 text-primary" />
-        <span>{toPersianDigits(entry.xp)}</span>
+        <PrimaryIcon
+          aria-hidden="true"
+          strokeWidth={2}
+          className={cn("size-4", primaryMetric.iconClass)}
+        />
+        <span>{toPersianDigits(primaryMetric.value)}</span>
       </div>
     </li>
   );

@@ -1,6 +1,7 @@
 import type { PracticeDifficulty } from "@/lib/supabase/types";
 
 export type DifficultyFilter = "all" | PracticeDifficulty;
+export type CompletionFilter = "all" | "pending" | "completed";
 export type ExerciseSort = "oldest" | "newest" | "easiest" | "hardest";
 
 export const DIFFICULTY_LABELS: Record<PracticeDifficulty, string> = {
@@ -33,6 +34,11 @@ export const PRACTICE_COPY = {
     searchPlaceholder: "جست‌وجو در تمرین‌ها...",
     searchClearAria: "پاک کردن جست‌وجو",
     sortAriaLabel: "مرتب‌سازی تمرین‌ها",
+    sortTitle: "مرتب‌سازی",
+    difficultyTitle: "سطح دشواری",
+    statusTitle: "وضعیت حل",
+    activeFiltersTitle: "فیلترهای فعال",
+    filtersButtonLabel: "فیلترها",
     filters: [
       { id: "all", label: "همه" },
       { id: "easy", label: "مقدماتی" },
@@ -40,15 +46,22 @@ export const PRACTICE_COPY = {
       { id: "hard", label: "چالشی" },
       { id: "expert", label: "پیشرفته" },
     ] as readonly { readonly id: DifficultyFilter; readonly label: string }[],
+    statusFilters: [
+      { id: "all", label: "همه" },
+      { id: "pending", label: "حل‌نشده" },
+      { id: "completed", label: "حل‌شده" },
+    ] as readonly { readonly id: CompletionFilter; readonly label: string }[],
     sorts: [
-      { value: "oldest", label: "قدیمی‌ترین" },
       { value: "newest", label: "جدیدترین" },
+      { value: "oldest", label: "قدیمی‌ترین" },
       { value: "easiest", label: "ساده‌ترین" },
       { value: "hardest", label: "سخت‌ترین" },
     ] as readonly { readonly value: ExerciseSort; readonly label: string }[],
     emptyTitle: "تمرینی با این فیلتر پیدا نشد",
     emptyDescription: "عبارت جست‌وجو یا سطح دشواری را تغییر دهید.",
     clearFilters: "پاک کردن فیلترها",
+    pickRandomCta: "یکی بردار!",
+    pickRandomAria: "انتخاب تصادفی یک تمرین از نتایج فیلترشده",
   },
   workspace: {
     backAriaLabel: "بازگشت به بخش تمرین",

@@ -3,6 +3,7 @@ import { ArrowLeft, Clock, Lock } from "lucide-react";
 import type { RoadmapUnitItem } from "@/app/(app)/learn/_components/roadmap-types";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
+import { HeroBanner } from "@/components/ui/hero-banner";
 import { toPersianDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ export function UnitBanner({
 
   if (status === "coming-soon") {
     return (
-      <div className="rounded-2xl border border-dashed border-border bg-card/75 px-3.5 py-3 sm:px-5 sm:py-4">
+      <HeroBanner variant="dashed" className="px-3.5 py-3 sm:px-5 sm:py-4">
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1.5 sm:gap-x-3.5 sm:gap-y-0.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-black text-muted-foreground sm:row-span-2 sm:size-[52px] sm:rounded-xl sm:text-2xl">
             {toPersianDigits(unit.order)}
@@ -50,7 +51,7 @@ export function UnitBanner({
             <BidiText text={unit.summary} />
           </p>
         </div>
-      </div>
+      </HeroBanner>
     );
   }
 
@@ -68,13 +69,9 @@ export function UnitBanner({
         : "ورود به فصل";
 
   return (
-    <div
-      className={cn(
-        "relative overflow-hidden rounded-2xl border px-3.5 py-3 sm:px-5 sm:py-4",
-        isOpen &&
-          "bg-math-dots border-unit-edge bg-unit-solid text-unit-on-solid shadow-[0_4px_0_0_var(--unit-edge)]",
-        isLocked && "border-border/85 bg-card/92 text-foreground"
-      )}
+    <HeroBanner
+      variant={isOpen ? "unit" : "locked"}
+      className="px-3.5 py-3 sm:px-5 sm:py-4"
     >
       <div className="flex flex-col gap-2.5 sm:gap-3">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -151,6 +148,6 @@ export function UnitBanner({
           />
         </div>
       </div>
-    </div>
+    </HeroBanner>
   );
 }

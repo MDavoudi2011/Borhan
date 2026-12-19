@@ -177,7 +177,7 @@ export function PostComposer() {
       </div>
 
       {/* 2-column desktop layout: detailed writing guide on RIGHT (start), main form on LEFT (end) */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="animate-page-enter grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <ComposerGuideSidebar />
 
         {!loading && !user ? (

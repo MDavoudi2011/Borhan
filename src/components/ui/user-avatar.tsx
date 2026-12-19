@@ -55,26 +55,26 @@ export function UserAvatar({
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold select-none",
         dims.box,
-        !showImage && VARIANT_MAP[variant],
+        VARIANT_MAP[variant],
         className
       )}
     >
+      {initial ? (
+        <span aria-hidden="true">{initial}</span>
+      ) : (
+        <User aria-hidden="true" strokeWidth={1.75} className={dims.icon} />
+      )}
       {showImage && safeSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={safeSrc}
           alt={name?.trim() || "تصویر کاربر"}
           referrerPolicy="no-referrer"
-          loading="lazy"
           decoding="async"
           onError={() => setFailedSrc(safeSrc)}
-          className="size-full object-cover"
+          className="absolute inset-0 size-full object-cover"
         />
-      ) : initial ? (
-        <span aria-hidden="true">{initial}</span>
-      ) : (
-        <User aria-hidden="true" strokeWidth={1.75} className={dims.icon} />
-      )}
+      ) : null}
     </span>
   );
 }

@@ -77,7 +77,7 @@ export function ForumPostCard({
   return (
     <article
       className={cn(
-        "group relative flex flex-col gap-3 rounded-2xl border bg-card p-4 transition-[border-color,background-color] duration-150 hover:border-primary/45 sm:p-5",
+        "surface-interactive group relative flex flex-col gap-3 rounded-2xl border bg-card p-4 hover:border-primary/45 sm:p-5",
         post.is_pinned ? "border-hint-border/60" : "border-border"
       )}
     >

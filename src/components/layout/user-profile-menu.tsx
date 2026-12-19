@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LogOut, User } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Separator } from "@/components/ui/separator";
@@ -10,17 +10,21 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/lib/utils";
 
 export function UserProfileMenu() {
+  const pathname = usePathname();
   const router = useRouter();
   const { user, displayName, avatarUrl, profileLoaded, signOut } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Derived so changing pathname automatically closes any open popover without an effect
+  const open = openMenuPath === pathname;
 
   useEffect(() => {
     if (!open) return;
 
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setOpenMenuPath(null);
     }
 
     function handlePointerDown(event: PointerEvent): void {
@@ -28,7 +32,7 @@ export function UserProfileMenu() {
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setOpen(false);
+        setOpenMenuPath(null);
       }
     }
 
@@ -57,9 +61,12 @@ export function UserProfileMenu() {
     setSigningOut(true);
     await signOut();
     setSigningOut(false);
-    setOpen(false);
+    setOpenMenuPath(null);
     router.refresh();
   }
+
+  const isProfileActive =
+    pathname === "/profile" || pathname.startsWith("/profile/");
 
   return (
     <div ref={containerRef} className="relative">
@@ -68,8 +75,13 @@ export function UserProfileMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="منوی حساب کاربری"
-        onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-background px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => setOpenMenuPath((prev) => (prev === pathname ? null : pathname))}
+        className={cn(
+          "inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isProfileActive
+            ? "border-primary/45 bg-primary/10 text-primary"
+            : "border-border bg-background text-foreground hover:bg-muted"
+        )}
       >
         <UserAvatar src={avatarUrl} name={label} size="xs" />
 
@@ -112,7 +124,7 @@ export function UserProfileMenu() {
           <Link
             role="menuitem"
             href="/profile"
-            onClick={() => setOpen(false)}
+            onClick={() => setOpenMenuPath(null)}
             className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <User

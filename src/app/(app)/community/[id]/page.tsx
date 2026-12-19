@@ -22,7 +22,7 @@ export default function CommunityPostPage({ params }: CommunityPostPageProps) {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-5 pb-10 sm:px-6 sm:pt-7">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
           <CommunityDetailSkeleton />
         </main>
       }

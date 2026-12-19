@@ -17,7 +17,7 @@ export function RoadmapTopBar({
   xp,
 }: RoadmapTopBarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm lg:hidden">
       <div
         aria-label="خلاصهٔ پیشرفت"
         className="mx-auto grid w-full max-w-2xl grid-cols-3 items-center px-4 py-1.5 sm:px-6"
