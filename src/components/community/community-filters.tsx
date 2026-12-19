@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
-import { CommunityFilterPanelContent } from "@/components/community/community-sidebar";
+import { Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
-import { COMMUNITY_COPY } from "@/data/community";
-import { toPersianDigits } from "@/lib/format";
+import {
+  COMMUNITY_COPY,
+  FORUM_FILTERS,
+  FORUM_POST_TYPES,
+  FORUM_TAG_LABELS,
+} from "@/data/community";
 import type {
   ForumFeedFilter,
   ForumPostType,
@@ -27,6 +30,17 @@ export interface CommunityFiltersProps {
   onClearAllFilters: () => void;
 }
 
+const MOBILE_TYPE_TABS: readonly {
+  readonly value: ForumPostType | null;
+  readonly label: string;
+}[] = [
+  { value: null, label: COMMUNITY_COPY.feed.allTypesLabel },
+  ...FORUM_POST_TYPES.map((item) => ({
+    value: item.value,
+    label: item.label,
+  })),
+];
+
 export function CommunityFilters({
   search,
   onSearchChange,
@@ -36,17 +50,9 @@ export function CommunityFilters({
   onSelectPostType,
   selectedTag,
   onSelectTag,
-  onClearAllFilters,
 }: CommunityFiltersProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const activeFacetCount =
-    (filter !== "latest" ? 1 : 0) +
-    (selectedPostType ? 1 : 0) +
-    (selectedTag ? 1 : 0);
-
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <div className="flex items-center gap-2.5">
         <div className="relative min-w-0 flex-1">
           <Search
@@ -75,28 +81,13 @@ export function CommunityFilters({
           ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-expanded={mobileOpen}
-          aria-label={COMMUNITY_COPY.feed.filtersButtonLabel}
-          className={cn(
-            "relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors lg:hidden",
-            mobileOpen || activeFacetCount > 0
-              ? "border-primary/40 bg-primary/10 text-primary"
-              : "border-input bg-card text-foreground hover:bg-muted"
-          )}
-        >
-          <SlidersHorizontal aria-hidden="true" strokeWidth={1.9} className="size-4" />
-          <span className="hidden sm:inline">
-            {COMMUNITY_COPY.feed.filtersButtonLabel}
-          </span>
-          {activeFacetCount > 0 ? (
-            <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-              {toPersianDigits(activeFacetCount)}
-            </span>
-          ) : null}
-        </button>
+        <CustomSelect
+          value={filter}
+          options={FORUM_FILTERS}
+          onChange={onSelectFilter}
+          ariaLabel={COMMUNITY_COPY.feed.sortAriaLabel}
+          className="w-[132px] shrink-0 sm:w-40 lg:hidden"
+        />
 
         <Button
           render={<Link href="/community/new" />}
@@ -108,22 +99,42 @@ export function CommunityFilters({
         </Button>
       </div>
 
-      {mobileOpen ? (
-        <div className="animate-step-enter lg:hidden">
-          <CommunityFilterPanelContent
-            search={search}
-            onClearSearch={() => onSearchChange("")}
-            filter={filter}
-            onSelectFilter={onSelectFilter}
-            selectedPostType={selectedPostType}
-            onSelectPostType={onSelectPostType}
-            selectedTag={selectedTag}
-            onSelectTag={onSelectTag}
-            onClearAllFilters={() => {
-              onClearAllFilters();
-              setMobileOpen(false);
-            }}
-          />
+      <div
+        role="group"
+        aria-label="فیلتر نوع گفتگو"
+        className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-card p-1 lg:hidden"
+      >
+        {MOBILE_TYPE_TABS.map((item) => {
+          const active = selectedPostType === item.value;
+          return (
+            <button
+              key={item.value ?? "all"}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelectPostType(item.value)}
+              className={cn(
+                "min-h-[44px] min-w-0 rounded-lg px-1 text-[11px] transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-2 sm:text-xs",
+                active
+                  ? "bg-primary font-bold text-primary-foreground shadow-xs"
+                  : "font-semibold text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <span className="truncate">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {selectedTag ? (
+        <div className="flex items-center lg:hidden">
+          <button
+            type="button"
+            onClick={() => onSelectTag(null)}
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-primary/12 px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>#{FORUM_TAG_LABELS[selectedTag] ?? selectedTag}</span>
+            <X aria-hidden="true" strokeWidth={2} className="size-3.5" />
+          </button>
         </div>
       ) : null}
     </div>

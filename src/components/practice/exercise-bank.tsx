@@ -205,7 +205,7 @@ export function ExerciseBank({
             <div
               role="group"
               aria-label="فیلتر سطح دشواری"
-              className="grid grid-cols-5 gap-1 rounded-xl border border-border bg-secondary/70 p-1 lg:hidden"
+              className="grid grid-cols-5 gap-1 rounded-xl border border-border bg-card p-1 lg:hidden"
             >
               {PRACTICE_COPY.bank.filters.map((item) => {
                 const active = difficulty === item.id;
@@ -219,10 +219,10 @@ export function ExerciseBank({
                       setPage(1);
                     }}
                     className={cn(
-                      "min-h-[44px] rounded-lg px-1 text-[11px] font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-2 sm:text-sm",
+                      "min-h-[44px] rounded-lg px-1 text-[11px] transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-2 sm:text-sm",
                       active
-                        ? "bg-card text-primary shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-primary font-bold text-primary-foreground shadow-xs"
+                        : "font-semibold text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {item.label}

@@ -66,7 +66,7 @@ export function LeaderboardMobileTabs({ value, onChange }: LeaderboardTabsProps)
     <div
       role="tablist"
       aria-label={LEADERBOARD_COPY.categoriesTitle}
-      className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-secondary/70 p-1 lg:hidden"
+      className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-card p-1 lg:hidden"
     >
       {LEADERBOARD_TABS.map((tab) => {
         const active = value === tab.id;
@@ -79,10 +79,10 @@ export function LeaderboardMobileTabs({ value, onChange }: LeaderboardTabsProps)
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
-                ? "bg-card text-primary shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary font-bold text-primary-foreground shadow-xs"
+                : "font-semibold text-muted-foreground hover:text-foreground"
             )}
           >
             <Icon

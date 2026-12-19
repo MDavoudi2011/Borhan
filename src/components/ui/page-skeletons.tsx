@@ -275,9 +275,13 @@ export function CommunityPageSkeleton() {
           </div>
         </div>
         <div className="flex flex-col gap-4">
-          <div className="flex gap-2.5">
-            <div className="h-11 flex-1 animate-pulse rounded-xl bg-muted/60" />
-            <div className="h-11 w-28 animate-pulse rounded-xl bg-muted/70" />
+          <div className="flex flex-col gap-2.5">
+            <div className="flex gap-2.5">
+              <div className="h-11 flex-1 animate-pulse rounded-lg bg-muted/60" />
+              <div className="h-11 w-[132px] shrink-0 animate-pulse rounded-lg bg-muted/55 sm:w-40 lg:hidden" />
+              <div className="hidden h-11 w-28 shrink-0 animate-pulse rounded-lg bg-muted/70 sm:block" />
+            </div>
+            <div className="h-[52px] animate-pulse rounded-xl border border-border bg-card lg:hidden" />
           </div>
           <CommunityFeedCardsSkeleton />
         </div>
