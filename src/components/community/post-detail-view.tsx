@@ -336,8 +336,16 @@ export function PostDetailView({ postId }: { postId: string }) {
         ]}
       />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_316px]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[316px_minmax(0,1fr)]">
+        <PostDetailSidebar
+          post={post}
+          answersCount={answers.length}
+          relatedPosts={relatedPosts}
+          loadingRelated={loadingRelated}
+          onScrollToComposer={handleScrollToComposer}
+        />
+
+        <div className="order-1 flex min-w-0 flex-col gap-6 lg:order-2">
           <ForumQuestionCard
             post={post}
             viewerId={user?.id ?? null}
@@ -435,14 +443,6 @@ export function PostDetailView({ postId }: { postId: string }) {
             }}
           />
         </div>
-
-        <PostDetailSidebar
-          post={post}
-          answersCount={answers.length}
-          relatedPosts={relatedPosts}
-          loadingRelated={loadingRelated}
-          onScrollToComposer={handleScrollToComposer}
-        />
       </div>
 
       {editPostOpen ? (

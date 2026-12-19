@@ -131,17 +131,14 @@ export function MarkdownLeanEditor({
           />
 
           {showPreview ? (
-            <div className="flex min-h-[140px] flex-col gap-2 bg-secondary/20 px-4 py-3.5">
-              <span className="text-[11px] font-semibold text-muted-foreground">
-                {COMMUNITY_COPY.composer.livePreviewHeading}
-              </span>
+            <div className="min-h-[140px] bg-secondary/20 px-4 py-3.5 text-sm leading-[1.9]">
               {body.trim() ? (
                 <MathText
                   text={body}
                   className="text-sm leading-[1.9] text-foreground"
                 />
               ) : (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm leading-[1.9] text-muted-foreground">
                   {COMMUNITY_COPY.composer.previewEmpty}
                 </span>
               )}

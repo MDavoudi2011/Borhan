@@ -176,8 +176,10 @@ export function PostComposer() {
         </div>
       </div>
 
-      {/* 2-column desktop layout: main form on RIGHT (start), detailed writing guide on LEFT (end) */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {/* 2-column desktop layout: detailed writing guide on RIGHT (start), main form on LEFT (end) */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <ComposerGuideSidebar />
+
         {!loading && !user ? (
           <section className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-card p-5 text-start sm:p-6">
             <div className="flex flex-col gap-2">
@@ -199,7 +201,7 @@ export function PostComposer() {
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 text-start sm:p-6"
+            className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 text-start sm:p-6"
           >
             {linkedLessonSlug || linkedExerciseSlug ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -249,10 +251,17 @@ export function PostComposer() {
               </div>
             ) : null}
 
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-xs font-bold text-foreground sm:text-sm">
+            <div
+              role="group"
+              aria-labelledby="forum-post-type-label"
+              className="flex flex-col gap-3"
+            >
+              <span
+                id="forum-post-type-label"
+                className="text-xs font-bold text-foreground sm:text-sm"
+              >
                 {COMMUNITY_COPY.composer.typeLabel}
-              </legend>
+              </span>
               <div className="grid grid-cols-3 gap-2">
                 {FORUM_POST_TYPES.map((item) => {
                   const active = postType === item.value;
@@ -284,9 +293,9 @@ export function PostComposer() {
                   );
                 })}
               </div>
-            </fieldset>
+            </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               <label
                 htmlFor="forum-post-title"
                 className="text-xs font-bold text-foreground sm:text-sm"
@@ -304,7 +313,7 @@ export function PostComposer() {
               />
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               <label
                 htmlFor="forum-post-body"
                 className="text-xs font-bold text-foreground sm:text-sm"
@@ -324,10 +333,17 @@ export function PostComposer() {
               />
             </div>
 
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-xs font-bold text-foreground sm:text-sm">
+            <div
+              role="group"
+              aria-labelledby="forum-post-tags-label"
+              className="flex flex-col gap-3"
+            >
+              <span
+                id="forum-post-tags-label"
+                className="text-xs font-bold text-foreground sm:text-sm"
+              >
                 {COMMUNITY_COPY.composer.tagsLabel}
-              </legend>
+              </span>
               <div className="flex flex-wrap gap-1.5">
                 {FORUM_TAGS.map((tag) => {
                   const active = tags.includes(tag.slug);
@@ -354,7 +370,7 @@ export function PostComposer() {
                   );
                 })}
               </div>
-            </fieldset>
+            </div>
 
             {error ? (
               <p
@@ -392,8 +408,6 @@ export function PostComposer() {
             </div>
           </form>
         )}
-
-        <ComposerGuideSidebar />
       </div>
 
       <ModalDialog

@@ -50,7 +50,7 @@ export function PostDetailSidebar({
   return (
     <aside
       aria-label="مشخصات گفتگو و گفتگوهای مرتبط"
-      className="flex flex-col gap-4 lg:sticky lg:top-[84px]"
+      className="order-2 flex flex-col gap-4 lg:sticky lg:top-[84px] lg:order-1"
     >
       {/* Card 1: Consolidated post metadata (author, reputation, status, stats, tags, CTA) */}
       <section className="hidden divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:block">
