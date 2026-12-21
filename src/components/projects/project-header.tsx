@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Check,
+  Clock,
   Download,
+  FileCode2,
   GitFork,
   Loader2,
   Settings,
@@ -19,13 +21,17 @@ import {
 import { StarButton } from "@/components/projects/star-button";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { PROJECTS_COPY } from "@/data/projects";
+import { formatRelativePersianTime } from "@/engine/community-schema";
 import { shareCommunityUrl } from "@/lib/community";
 import { toPersianDigits } from "@/lib/format";
 import type { ProjectDetail } from "@/lib/projects/types";
 
 export interface ProjectHeaderProps {
   project: ProjectDetail;
+  filesCount?: number;
+  declarationsCount?: number;
   starring: boolean;
   forking: boolean;
   onStar: () => void;
@@ -36,6 +42,8 @@ export interface ProjectHeaderProps {
 
 export function ProjectHeader({
   project,
+  filesCount,
+  declarationsCount,
   starring,
   forking,
   onStar,
@@ -44,6 +52,8 @@ export function ProjectHeader({
   onOpenSettings,
 }: ProjectHeaderProps) {
   const [shared, setShared] = useState(false);
+  const ownerName = project.owner.display_name || PROJECTS_COPY.directory.fallbackOwner;
+  const relTime = formatRelativePersianTime(project.updated_at);
 
   async function handleShare(): Promise<void> {
     if (typeof window === "undefined") return;
@@ -102,10 +112,57 @@ export function ProjectHeader({
               </p>
             ) : null}
 
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 pt-0.5 text-xs text-muted-foreground">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <UserAvatar
+                  src={project.owner.avatar_url}
+                  name={ownerName}
+                  className="size-6 shrink-0"
+                />
+                <span className="max-w-[160px] truncate font-semibold text-foreground">
+                  {ownerName}
+                </span>
+              </span>
+
+              {relTime ? (
+                <span className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                  <Clock aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
+                  <span>{relTime}</span>
+                </span>
+              ) : null}
+
+              {typeof filesCount === "number" && typeof declarationsCount === "number" ? (
+                <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted-foreground">
+                  <FileCode2
+                    aria-hidden="true"
+                    strokeWidth={1.85}
+                    className="size-3.5 text-primary/80"
+                  />
+                  <span>
+                    {toPersianDigits(declarationsCount)}{" "}
+                    {PROJECTS_COPY.directory.theoremUnit}
+                  </span>
+                  <span aria-hidden="true" className="opacity-50">
+                    /
+                  </span>
+                  <span>
+                    {toPersianDigits(filesCount)}{" "}
+                    {PROJECTS_COPY.directory.fileUnit}
+                  </span>
+                </span>
+              ) : null}
+            </div>
+
             {project.tags.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {project.tags.map((slug) => (
-                  <ProjectTagChip key={slug} slug={slug} />
+                  <Link
+                    key={slug}
+                    href={`/projects?tag=${encodeURIComponent(slug)}`}
+                    className="inline-flex items-center rounded-md px-1 py-0.5 transition-colors outline-none hover:bg-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <ProjectTagChip slug={slug} />
+                  </Link>
                 ))}
               </div>
             ) : null}
@@ -129,7 +186,7 @@ export function ProjectHeader({
               size="sm"
               disabled={forking}
               onClick={onFork}
-              className="min-h-[40px] px-3 text-xs font-semibold sm:text-sm"
+              className="min-h-[44px] px-3 text-xs font-semibold sm:text-sm"
             >
               {forking ? (
                 <Loader2
@@ -169,7 +226,7 @@ export function ProjectHeader({
                   ? PROJECTS_COPY.workspace.shareCopied
                   : PROJECTS_COPY.workspace.shareLabel
               }
-              className="size-10"
+              className="size-11"
             >
               {shared ? (
                 <Check aria-hidden="true" strokeWidth={2.2} className="size-4 text-success" />
@@ -185,7 +242,7 @@ export function ProjectHeader({
               onClick={onDownload}
               aria-label={PROJECTS_COPY.workspace.downloadLabel}
               title={PROJECTS_COPY.workspace.downloadLabel}
-              className="size-10"
+              className="size-11"
             >
               <Download aria-hidden="true" strokeWidth={1.85} className="size-4" />
             </Button>
@@ -198,7 +255,7 @@ export function ProjectHeader({
                 onClick={onOpenSettings}
                 aria-label={PROJECTS_COPY.workspace.settingsLabel}
                 title={PROJECTS_COPY.workspace.settingsLabel}
-                className="size-10"
+                className="size-11"
               >
                 <Settings aria-hidden="true" strokeWidth={1.85} className="size-4" />
               </Button>

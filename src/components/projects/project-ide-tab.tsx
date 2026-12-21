@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import {
+  Eye,
   GitFork,
   Loader2,
   PanelRightClose,
   PanelRightOpen,
+  Pencil,
   Play,
   Save,
 } from "lucide-react";
@@ -49,6 +51,7 @@ export interface ProjectIdeTabProps {
   onAddFile: (name: string) => void;
   onRenameFile: (fileId: string, nextName: string) => void;
   onDeleteFile: (fileId: string) => void;
+  onMoveFile: (fileId: string, direction: "up" | "down") => void;
   onSaveFiles: () => void;
   onVerify: () => void;
   onForkToSave: () => void;
@@ -80,6 +83,7 @@ export function ProjectIdeTab({
   onAddFile,
   onRenameFile,
   onDeleteFile,
+  onMoveFile,
   onSaveFiles,
   onVerify,
   onForkToSave,
@@ -87,6 +91,10 @@ export function ProjectIdeTab({
   onJumpToDiagnostic,
 }: ProjectIdeTabProps) {
   const [explorerOpen, setExplorerOpen] = useState(true);
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [lastCodeFileId, setLastCodeFileId] = useState<string | null>(
+    files[0]?.id ?? null
+  );
   const [mobilePane, setMobilePane] = useState<MobileIdePane>(
     selectedTarget === "notes" ? "notes" : "code"
   );
@@ -107,18 +115,42 @@ export function ProjectIdeTab({
   }
 
   function handleSelectFile(fileId: string): void {
+    setLastCodeFileId(fileId);
     onSelectTarget(fileId);
     setMobilePane("code");
   }
 
   function handleJumpNode(node: ProofDeclarationNode): void {
+    setLastCodeFileId(node.fileId);
     onJumpToNode(node);
     setMobilePane("code");
   }
 
   function handleJumpDiag(diag: MappedProjectDiagnostic): void {
+    if (diag.fileId) setLastCodeFileId(diag.fileId);
     onJumpToDiagnostic(diag);
     setMobilePane("code");
+  }
+
+  function handleMobilePaneChange(pane: MobileIdePane): void {
+    if (pane === "notes") {
+      onSelectTarget("notes");
+      setMobilePane("notes");
+      return;
+    }
+    if (pane === "code") {
+      if (selectedTarget === "notes") {
+        const targetFile =
+          files.find((f) => f.id === lastCodeFileId)?.id ?? files[0]?.id;
+        if (targetFile) {
+          setLastCodeFileId(targetFile);
+          onSelectTarget(targetFile);
+        }
+      }
+      setMobilePane("code");
+      return;
+    }
+    setMobilePane(pane);
   }
 
   function handleVerifyClick(): void {
@@ -138,6 +170,7 @@ export function ProjectIdeTab({
       onAddFile={onAddFile}
       onRenameFile={onRenameFile}
       onDeleteFile={onDeleteFile}
+      onMoveFile={onMoveFile}
       onJumpToNode={handleJumpNode}
     />
   );
@@ -182,9 +215,9 @@ export function ProjectIdeTab({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setMobilePane(tab.id)}
+              onClick={() => handleMobilePaneChange(tab.id)}
               className={cn(
-                "min-h-[40px] rounded-lg text-xs font-semibold transition-colors",
+                "min-h-[44px] rounded-lg text-xs font-semibold transition-colors",
                 active
                   ? "bg-primary/10 font-bold text-primary"
                   : "text-muted-foreground hover:text-foreground"
@@ -246,9 +279,16 @@ export function ProjectIdeTab({
               </button>
 
               {selectedTarget === "notes" ? (
-                <span className="truncate text-xs font-bold text-foreground">
-                  {PROJECTS_COPY.workspace.notesItemLabel}
-                </span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-xs font-bold text-foreground">
+                    {PROJECTS_COPY.workspace.notesItemLabel}
+                  </span>
+                  {notesDirty ? (
+                    <span className="rounded-full bg-hint-surface px-2 py-0.5 text-[10.5px] font-semibold text-hint-foreground">
+                      {PROJECTS_COPY.workspace.unsavedIndicator}
+                    </span>
+                  ) : null}
+                </div>
               ) : activeFile ? (
                 <div className="flex min-w-0 items-center gap-2">
                   <span dir="ltr" className="truncate font-mono text-xs font-bold text-foreground">
@@ -263,8 +303,56 @@ export function ProjectIdeTab({
               ) : null}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              {canEdit && selectedTarget !== "notes" ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {canEdit && selectedTarget === "notes" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setEditingNotes((prev) => !prev)}
+                    className={cn(
+                      "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      editingNotes
+                        ? "border-primary/40 bg-primary/10 text-primary"
+                        : "border-border bg-card text-foreground hover:bg-muted"
+                    )}
+                  >
+                    {editingNotes ? (
+                      <Eye aria-hidden="true" strokeWidth={1.9} className="size-3.5" />
+                    ) : (
+                      <Pencil aria-hidden="true" strokeWidth={1.9} className="size-3.5" />
+                    )}
+                    <span>
+                      {editingNotes
+                        ? PROJECTS_COPY.workspace.previewNotesLabel
+                        : PROJECTS_COPY.workspace.editNotesLabel}
+                    </span>
+                  </button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!notesDirty || savingNotes}
+                    onClick={onSaveNotes}
+                    className="min-h-[34px] px-3 text-xs font-semibold"
+                  >
+                    {savingNotes ? (
+                      <Loader2
+                        aria-hidden="true"
+                        strokeWidth={2}
+                        className="size-3.5 animate-spin"
+                      />
+                    ) : (
+                      <Save aria-hidden="true" strokeWidth={2} className="size-3.5" />
+                    )}
+                    <span>
+                      {savingNotes
+                        ? PROJECTS_COPY.workspace.savingLabel
+                        : PROJECTS_COPY.workspace.saveLabel}
+                    </span>
+                  </Button>
+                </>
+              ) : canEdit && selectedTarget !== "notes" ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -332,10 +420,8 @@ export function ProjectIdeTab({
               <ProjectNotesPanel
                 notes={notes}
                 canEdit={canEdit}
-                isDirty={notesDirty}
-                saving={savingNotes}
+                editing={editingNotes}
                 onChange={onNotesChange}
-                onSave={onSaveNotes}
               />
             ) : activeFile ? (
               <div className="flex h-[380px] flex-col lg:h-[400px]">

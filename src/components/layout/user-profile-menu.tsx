@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LogOut, User } from "lucide-react";
+import { ChevronDown, FolderGit2, LogOut, User } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Separator } from "@/components/ui/separator";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -133,6 +133,20 @@ export function UserProfileMenu() {
               className="size-4 shrink-0 text-muted-foreground"
             />
             <span>صفحهٔ پروفایل</span>
+          </Link>
+
+          <Link
+            role="menuitem"
+            href="/projects?scope=mine"
+            onClick={() => setOpenMenuPath(null)}
+            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <FolderGit2
+              aria-hidden="true"
+              strokeWidth={1.75}
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+            <span>پروژه‌های من</span>
           </Link>
 
           <Separator className="my-1" />

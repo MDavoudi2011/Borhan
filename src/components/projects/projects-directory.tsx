@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { FolderGit2, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  FolderGit2,
+  Loader2,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ProjectCard } from "@/components/projects/project-card";
 import {
@@ -17,6 +24,7 @@ import { ProjectsCardsSkeleton } from "@/components/ui/page-skeletons";
 import { RetryErrorCard } from "@/components/ui/retry-error-card";
 import { PROJECT_SORTS, PROJECTS_COPY } from "@/data/projects";
 import { getAppCache, setAppCache } from "@/lib/app-cache";
+import { toPersianDigits } from "@/lib/format";
 import { fetchProjects, toggleProjectStar } from "@/lib/projects/client";
 import { PROJECT_TAG_SLUGS } from "@/lib/projects/schemas";
 import type {
@@ -221,11 +229,19 @@ export function ProjectsDirectory() {
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex items-center gap-2.5">
             <div className="relative min-w-0 flex-1">
-              <Search
-                aria-hidden="true"
-                strokeWidth={1.85}
-                className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
+              {search.trim() !== debouncedSearch ? (
+                <Loader2
+                  aria-hidden="true"
+                  strokeWidth={2}
+                  className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-primary"
+                />
+              ) : (
+                <Search
+                  aria-hidden="true"
+                  strokeWidth={1.85}
+                  className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+              )}
               <input
                 type="search"
                 value={search}
@@ -272,7 +288,7 @@ export function ProjectsDirectory() {
               />
               {activeFilterCount > 0 ? (
                 <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
-                  {activeFilterCount}
+                  {toPersianDigits(activeFilterCount)}
                 </span>
               ) : null}
             </Button>

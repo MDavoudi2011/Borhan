@@ -109,7 +109,7 @@ function renderInlineSegment(seg: InlineSegment, key: React.Key) {
       <span
         key={key}
         dir="ltr"
-        className="my-2 block overflow-x-auto rounded-xl border border-border bg-card px-3 py-2.5 text-center sm:my-2.5 sm:px-4 sm:py-3"
+        className="my-2 block overflow-x-auto rounded-xl border border-border bg-secondary/30 px-3 py-2.5 text-center sm:my-2.5 sm:px-4 sm:py-3"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -185,7 +185,7 @@ export function MathText({ text, className }: MathTextProps) {
             <div
               key={bIdx}
               dir="ltr"
-              className="overflow-x-auto rounded-xl border border-border bg-card px-3 py-2.5 text-center sm:px-4 sm:py-3"
+              className="overflow-x-auto rounded-xl border border-border bg-secondary/30 px-3 py-2.5 text-center sm:px-4 sm:py-3"
               dangerouslySetInnerHTML={{ __html: html }}
             />
           );

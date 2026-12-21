@@ -56,11 +56,11 @@ export function ProjectCard({
         {project.summary ? (
           <Link
             href={`/projects/${project.slug}`}
-            className="line-clamp-2 text-xs leading-[1.85] text-muted-foreground outline-none"
+            className="overflow-hidden text-xs leading-[1.85] text-muted-foreground outline-none"
           >
             <MathText
               text={project.summary}
-              className="gap-0 text-xs leading-[1.85] text-muted-foreground"
+              className="gap-0 text-xs leading-[1.85] text-muted-foreground [&>p]:line-clamp-2"
             />
           </Link>
         ) : null}

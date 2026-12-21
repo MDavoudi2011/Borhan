@@ -100,14 +100,24 @@ export function ProfileProjectsCard({ userId }: ProfileProjectsCardProps) {
           <p className="text-xs leading-[1.8] text-muted-foreground">
             {PROJECTS_COPY.profile.emptyText}
           </p>
-          <Button
-            size="sm"
-            render={<Link href="/projects/new" />}
-            nativeButton={false}
-          >
-            <Plus aria-hidden="true" strokeWidth={2} data-icon="inline-start" />
-            <span>{PROJECTS_COPY.profile.newCta}</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              render={<Link href="/projects/new" />}
+              nativeButton={false}
+            >
+              <Plus aria-hidden="true" strokeWidth={2} data-icon="inline-start" />
+              <span>{PROJECTS_COPY.profile.newCta}</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              render={<Link href="/projects" />}
+              nativeButton={false}
+            >
+              <span>کاوش پروژه‌ها</span>
+            </Button>
+          </div>
         </div>
       ) : (
         <ul className="divide-y divide-border/70">

@@ -102,11 +102,16 @@ export async function PATCH(request: Request, context: RouteContext) {
       const existingById = new Map((existingFiles ?? []).map((f) => [f.id, f]));
       const incomingIds = new Set<string>();
 
-      for (const file of parsed.data.files) {
+      for (const [idx, file] of parsed.data.files.entries()) {
+        const orderIndex = file.order_index ?? idx;
         const matched = file.id && isUuid(file.id) ? existingById.get(file.id) : null;
         if (matched) {
           incomingIds.add(matched.id);
-          if (matched.content !== file.content || matched.name !== file.name) {
+          if (
+            matched.content !== file.content ||
+            matched.name !== file.name ||
+            matched.order_index !== orderIndex
+          ) {
             codeChanged = true;
           }
         } else {
@@ -121,6 +126,36 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (toDeleteIds.length > 0) {
         codeChanged = true;
         await admin.from("project_files").delete().in("id", toDeleteIds);
+      }
+
+      // Guard against unique (project_id, name) swap collisions (e.g. A.lean <-> B.lean)
+      const remainingNames = new Map<string, string>();
+      for (const f of existingFiles ?? []) {
+        if (incomingIds.has(f.id)) {
+          remainingNames.set(f.name, f.id);
+        }
+      }
+      const nonce = Date.now().toString(36).slice(-4);
+      for (const [idx, file] of parsed.data.files.entries()) {
+        const matched = file.id && isUuid(file.id) ? existingById.get(file.id) : null;
+        if (!matched || matched.name === file.name) continue;
+        const holderId = remainingNames.get(file.name);
+        if (holderId && holderId !== matched.id) {
+          const tempName = `__tmp_${idx}_${nonce}.lean`;
+          const { error: stageErr } = await admin
+            .from("project_files")
+            .update({ name: tempName })
+            .eq("id", matched.id)
+            .eq("project_id", projectId);
+          if (stageErr) {
+            return NextResponse.json(
+              { error: "تغییر نام هم‌زمان فایل‌ها ناموفق بود." },
+              { status: 500, headers: NO_STORE_HEADERS }
+            );
+          }
+          remainingNames.delete(matched.name);
+          remainingNames.set(tempName, matched.id);
+        }
       }
 
       for (const [idx, file] of parsed.data.files.entries()) {

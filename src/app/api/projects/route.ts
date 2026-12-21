@@ -32,12 +32,14 @@ function parseSort(raw: string | null): ProjectSortOption {
 }
 
 function parseLimit(raw: string | null): number {
+  if (raw === null || raw.trim() === "") return 30;
   const num = Number(raw);
   if (!Number.isFinite(num)) return 30;
   return Math.max(1, Math.min(Math.floor(num), 60));
 }
 
 function parseOffset(raw: string | null): number {
+  if (raw === null || raw.trim() === "") return 0;
   const num = Number(raw);
   if (!Number.isFinite(num)) return 0;
   return Math.max(0, Math.floor(num));
@@ -307,3 +309,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

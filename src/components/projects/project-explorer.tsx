@@ -6,6 +6,8 @@ import {
   BookOpen,
   Box,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   FileCode2,
   FilePlus2,
   GitBranch,
@@ -32,6 +34,7 @@ export interface ProjectExplorerProps {
   onAddFile: (name: string) => void;
   onRenameFile: (fileId: string, nextName: string) => void;
   onDeleteFile: (fileId: string) => void;
+  onMoveFile: (fileId: string, direction: "up" | "down") => void;
   onJumpToNode: (node: ProofDeclarationNode) => void;
 }
 
@@ -46,6 +49,7 @@ export function ProjectExplorer({
   onAddFile,
   onRenameFile,
   onDeleteFile,
+  onMoveFile,
   onJumpToNode,
 }: ProjectExplorerProps) {
   const [adding, setAdding] = useState(false);
@@ -138,7 +142,7 @@ export function ProjectExplorer({
         </button>
 
         <div className="flex flex-col gap-0.5">
-          {files.map((file) => {
+          {files.map((file, fileIdx) => {
             const active = selectedTarget === file.id;
             const hasErr = errorFileIds.has(file.id);
             const isRenaming = renamingId === file.id;
@@ -206,7 +210,31 @@ export function ProjectExplorer({
                 </button>
 
                 {canEdit ? (
-                  <div className="flex shrink-0 items-center gap-0.5 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
+                  <div className="flex shrink-0 items-center gap-0.5 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    {files.length > 1 ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={fileIdx === 0}
+                          onClick={() => onMoveFile(file.id, "up")}
+                          aria-label="انتقال فایل به بالا"
+                          title="بالا"
+                          className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30"
+                        >
+                          <ChevronUp aria-hidden="true" strokeWidth={2} className="size-3" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={fileIdx === files.length - 1}
+                          onClick={() => onMoveFile(file.id, "down")}
+                          aria-label="انتقال فایل به پایین"
+                          title="پایین"
+                          className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30"
+                        >
+                          <ChevronDown aria-hidden="true" strokeWidth={2} className="size-3" />
+                        </button>
+                      </>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => {

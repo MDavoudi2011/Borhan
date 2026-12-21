@@ -226,6 +226,7 @@ async function testFallbackAndWarmingUp(): Promise<void> {
     "theorem rg (a b : Nat) : (a + b) = (b + a) := by\n  ring",
     "theorem cl (a : Nat) : a = a := by\n  calc a = a := rfl",
     "inductive MyBool where\n| yes\n| no",
+    "theorem t1 : 1 = 1 := by\n  rfl\n\ntheorem t2 : 2 = 2 := by\n  rfl",
   ];
 
   const modes: readonly { label: string; impl: typeof fetch }[] = [
@@ -290,7 +291,7 @@ async function testFallbackAndWarmingUp(): Promise<void> {
     assert.equal(res.error?.messageFa, WARMING_UP_MESSAGE_FA);
   }
 
-  console.log("PASS [fallback-hybrid] timeout/503/429/network fallback, beginner errors & 5 warmingUp cases");
+  console.log("PASS [fallback-hybrid] timeout/503/429/network fallback, beginner errors & 6 warmingUp cases");
 }
 
 function testRateLimiter(): void {

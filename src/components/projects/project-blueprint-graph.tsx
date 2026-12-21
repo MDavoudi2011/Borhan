@@ -71,7 +71,27 @@ export function ProjectBlueprintGraph({
   const [zoom, setZoom] = useState(1);
 
   const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
-  const selectedNode = selectedId ? nodeById.get(selectedId) ?? null : null;
+  const effectiveSelectedId =
+    selectedId && nodeById.has(selectedId)
+      ? selectedId
+      : (graph.nodes[graph.nodes.length - 1]?.id ?? null);
+  const selectedNode = effectiveSelectedId
+    ? nodeById.get(effectiveSelectedId) ?? null
+    : null;
+  const hasConnectedEdges = Boolean(
+    selectedNode &&
+      (selectedNode.dependencies.length > 0 ||
+        selectedNode.dependents.length > 0)
+  );
+  const connectedIds = new Set<string>(
+    selectedNode
+      ? [
+          selectedNode.id,
+          ...selectedNode.dependencies,
+          ...selectedNode.dependents,
+        ]
+      : []
+  );
 
   if (graph.nodes.length === 0) {
     return (
@@ -212,7 +232,8 @@ export function ProjectBlueprintGraph({
                 const y2 = to.y;
                 const midY = (y1 + y2) / 2;
                 const highlighted =
-                  selectedId === edge.fromId || selectedId === edge.toId;
+                  effectiveSelectedId === edge.fromId ||
+                  effectiveSelectedId === edge.toId;
 
                 return (
                   <path
@@ -236,14 +257,27 @@ export function ProjectBlueprintGraph({
 
               {graph.nodes.map((node) => {
                 const palette = getNodePalette(node);
-                const isSelected = selectedId === node.id;
+                const isSelected = effectiveSelectedId === node.id;
+                const isDimmed = hasConnectedEdges && !connectedIds.has(node.id);
 
                 return (
                   <g
                     key={node.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${node.kind} ${node.name}`}
                     transform={`translate(${node.x}, ${node.y})`}
                     onClick={() => setSelectedId(node.id)}
-                    className="cursor-pointer"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedId(node.id);
+                      }
+                    }}
+                    className={cn(
+                      "cursor-pointer outline-none transition-opacity duration-150 focus-visible:opacity-100",
+                      isDimmed && "opacity-45 hover:opacity-100"
+                    )}
                   >
                     <rect
                       width={NODE_W}
@@ -416,6 +450,10 @@ export function ProjectBlueprintGraph({
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-sm border border-primary bg-card" />
               {PROJECTS_COPY.graph.legendTheorem}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm border border-accent-border bg-accent" />
+              {PROJECTS_COPY.graph.legendLemma}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-sm border border-fork-border bg-fork-surface" />

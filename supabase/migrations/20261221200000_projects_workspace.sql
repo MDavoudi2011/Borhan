@@ -657,7 +657,7 @@ grant execute on function public.get_forum_post_by_id(uuid) to anon, authenticat
 -- ============================================================================
 -- 7. Seed 3 Official Verified Public Starter Projects (Pure Lean 4 Core)
 -- ============================================================================
-do $$
+do $seed$
 declare
   v_seed_owner uuid;
 begin
@@ -803,6 +803,6 @@ begin
     on conflict (project_id, name) do nothing;
   end if;
 end;
-$$;
+$seed$;
 
 commit;

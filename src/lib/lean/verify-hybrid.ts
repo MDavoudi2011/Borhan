@@ -69,10 +69,24 @@ function isRemoteRunnerResponse(value: unknown): value is RemoteRunnerResponse {
   );
 }
 
+function hasMultipleDeclarations(code: string): boolean {
+  const stripped = code
+    .replace(/\/-[\s\S]*?-\//g, "")
+    .replace(/--[^\n]*/g, "");
+  const matches = stripped.match(
+    /^\s*(?:theorem|lemma|example|def|inductive|structure)\b/gm
+  );
+  return (matches?.length ?? 0) > 1;
+}
+
 export function isUnsupportedByLocalChecker(
   code: string,
   local: CheckResult
 ): boolean {
+  if (hasMultipleDeclarations(code)) {
+    return true;
+  }
+
   const message = local.error?.messageFa;
   if (!message) return false;
 

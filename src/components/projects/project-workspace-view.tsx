@@ -4,10 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
+  CheckCircle2,
   Code2,
   GitBranch,
   MessageSquare,
   MessagesSquare,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ProjectBlueprintGraph } from "@/components/projects/project-blueprint-graph";
@@ -84,15 +87,48 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
   const [forking, setForking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const [actionFeedback, setActionFeedback] = useState<{
+    readonly kind: "success" | "error";
+    readonly message: string;
+  } | null>(null);
 
   const abortVerifyRef = useRef<AbortController | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  const showFeedback = useCallback(
+    (kind: "success" | "error", message: string) => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+        feedbackTimerRef.current = null;
+      }
+      setActionFeedback({ kind, message });
+      if (kind === "success") {
+        feedbackTimerRef.current = window.setTimeout(() => {
+          setActionFeedback(null);
+          feedbackTimerRef.current = null;
+        }, 2600);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     triggerLeanWarmup();
     return () => {
       abortVerifyRef.current?.abort();
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (!project) return;
+    document.title = `${project.title} | برهان`;
+    return () => {
+      document.title = PROJECTS_COPY.meta.detailTitle;
+    };
+  }, [project]);
 
   useEffect(() => {
     let active = true;
@@ -167,13 +203,19 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
       setProject(res.project);
       setSavedNotes(res.project.notes_md);
       setDraftNotes(res.project.notes_md);
+      showFeedback("success", PROJECTS_COPY.workspace.savedLabel);
+    } catch (err) {
+      showFeedback(
+        "error",
+        err instanceof Error ? err.message : "ذخیرهٔ یادداشت ناموفق بود."
+      );
     } finally {
       setSavingNotes(false);
     }
-  }, [project, draftNotes]);
+  }, [project, draftNotes, showFeedback]);
 
-  const handleSaveFiles = useCallback(async () => {
-    if (!project || !project.can_edit) return;
+  const handleSaveFiles = useCallback(async (): Promise<ProjectFileDraft[] | null> => {
+    if (!project || !project.can_edit) return null;
     setSavingFiles(true);
     try {
       const res = await updateProject(project.id, {
@@ -191,10 +233,18 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
       if (selectedTarget !== "notes" && !synced.some((f) => f.id === selectedTarget)) {
         setSelectedTarget(synced[0]?.id ?? "notes");
       }
+      showFeedback("success", PROJECTS_COPY.workspace.savedLabel);
+      return synced;
+    } catch (err) {
+      showFeedback(
+        "error",
+        err instanceof Error ? err.message : "ذخیرهٔ فایل‌ها ناموفق بود."
+      );
+      return null;
     } finally {
       setSavingFiles(false);
     }
-  }, [project, draftFiles, selectedTarget]);
+  }, [project, draftFiles, selectedTarget, showFeedback]);
 
   const handleVerify = useCallback(async () => {
     if (!project || draftFiles.length === 0) return;
@@ -205,9 +255,18 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
     setVerifyError(null);
 
     try {
+      let filesToCheck = draftFiles;
+      if (project.can_edit && filesDirty) {
+        const saved = await handleSaveFiles();
+        if (!saved || controller.signal.aborted) {
+          return;
+        }
+        filesToCheck = saved;
+      }
+
       const res = await verifyProjectFiles(project.id, {
-        files: draftFiles,
-        persist: project.can_edit && !filesDirty,
+        files: filesToCheck,
+        persist: project.can_edit,
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -234,7 +293,56 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
       }
       setVerifying(false);
     }
-  }, [project, draftFiles, filesDirty]);
+  }, [project, draftFiles, filesDirty, handleSaveFiles]);
+
+  useEffect(() => {
+    if (!project?.can_edit || (!notesDirty && !filesDirty)) return;
+    function handleBeforeUnload(e: BeforeUnloadEvent): void {
+      e.preventDefault();
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [project?.can_edit, notesDirty, filesDirty]);
+
+  useEffect(() => {
+    if (!project?.can_edit || activeTab !== "workspace") return;
+    function handleKeyDown(e: KeyboardEvent): void {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (selectedTarget === "notes") {
+          if (notesDirty && !savingNotes) void handleSaveNotes();
+        } else if (filesDirty && !savingFiles) {
+          void handleSaveFiles();
+        }
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    project?.can_edit,
+    activeTab,
+    selectedTarget,
+    notesDirty,
+    filesDirty,
+    savingNotes,
+    savingFiles,
+    handleSaveNotes,
+    handleSaveFiles,
+  ]);
+
+  function handleMoveFile(fileId: string, direction: "up" | "down"): void {
+    setDraftFiles((prev) => {
+      const idx = prev.findIndex((f) => f.id === fileId);
+      if (idx === -1) return prev;
+      const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+      if (swapIdx < 0 || swapIdx >= prev.length) return prev;
+      const next = [...prev];
+      const temp = next[idx];
+      next[idx] = next[swapIdx];
+      next[swapIdx] = temp;
+      return next.map((f, i) => ({ ...f, order_index: i }));
+    });
+  }
 
   async function handleStar(): Promise<void> {
     if (!project) return;
@@ -250,12 +358,17 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
           ? { ...prev, viewer_starred: res.starred, stars_count: res.stars_count }
           : prev
       );
+    } catch (err) {
+      showFeedback(
+        "error",
+        err instanceof Error ? err.message : "ثبت ستاره ناموفق بود."
+      );
     } finally {
       setStarring(false);
     }
   }
 
-  async function handleFork(): Promise<void> {
+  async function handleFork(withDraftFiles = false): Promise<void> {
     if (!project) return;
     if (!user) {
       setLoginPromptOpen(true);
@@ -264,8 +377,22 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
     setForking(true);
     try {
       const forked = await forkProject(project.id);
+      if (withDraftFiles && filesDirty) {
+        await updateProject(forked.id, {
+          files: draftFiles.map((f, idx) => ({
+            id: `fork-${idx}`,
+            name: f.name,
+            content: f.content,
+            order_index: idx,
+          })),
+        });
+      }
       router.push(`/projects/${forked.slug}`);
-    } catch {
+    } catch (err) {
+      showFeedback(
+        "error",
+        err instanceof Error ? err.message : "انشعاب‌گیری از پروژه ناموفق بود."
+      );
       setForking(false);
     }
   }
@@ -356,13 +483,52 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
       <ProjectHeader
         project={project}
+        filesCount={draftFiles.length}
+        declarationsCount={proofGraph.summary.total}
         starring={starring}
         forking={forking}
         onStar={() => void handleStar()}
-        onFork={() => void handleFork()}
+        onFork={() => void handleFork(false)}
         onDownload={() => downloadBundledLeanFile(project.slug, draftFiles)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
+
+      {actionFeedback ? (
+        <div
+          role={actionFeedback.kind === "error" ? "alert" : "status"}
+          className={cn(
+            "animate-step-enter flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs font-semibold sm:text-sm",
+            actionFeedback.kind === "success"
+              ? "border-success-border bg-success-surface text-success-foreground"
+              : "border-destructive-border bg-destructive-surface text-destructive-foreground"
+          )}
+        >
+          <span className="inline-flex min-w-0 items-center gap-2">
+            {actionFeedback.kind === "success" ? (
+              <CheckCircle2
+                aria-hidden="true"
+                strokeWidth={2.2}
+                className="size-4 shrink-0 text-success"
+              />
+            ) : (
+              <AlertCircle
+                aria-hidden="true"
+                strokeWidth={2.2}
+                className="size-4 shrink-0 text-destructive"
+              />
+            )}
+            <span className="truncate">{actionFeedback.message}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setActionFeedback(null)}
+            aria-label="بستن پیام"
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-background/50"
+          >
+            <X aria-hidden="true" strokeWidth={2} className="size-3.5" />
+          </button>
+        </div>
+      ) : null}
 
       {/* Workspace Tabs */}
       <nav
@@ -379,7 +545,7 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
               onClick={() => setActiveTab(tab.id)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
+                "inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
                 active
                   ? "bg-primary/10 font-bold text-primary"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -456,9 +622,10 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
                 setSelectedTarget("notes");
               }
             }}
+            onMoveFile={handleMoveFile}
             onSaveFiles={() => void handleSaveFiles()}
             onVerify={() => void handleVerify()}
-            onForkToSave={() => void handleFork()}
+            onForkToSave={() => void handleFork(true)}
             onJumpToNode={handleJumpToNode}
             onJumpToDiagnostic={handleJumpToDiagnostic}
           />

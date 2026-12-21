@@ -12,6 +12,7 @@ function parseCategory(raw: string | null): LeaderboardCategory {
 }
 
 function parseLimit(raw: string | null): number {
+  if (raw === null || raw.trim() === "") return 50;
   const num = Number(raw);
   if (!Number.isFinite(num)) return 50;
   return Math.max(1, Math.min(Math.floor(num), 100));
