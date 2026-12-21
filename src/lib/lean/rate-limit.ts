@@ -69,6 +69,18 @@ export function resetRateLimitBuckets(): void {
   buckets.clear();
 }
 
+export function checkUserRateLimit(
+  scope: string,
+  userId: string,
+  options: RateLimitOptions = {}
+): RateLimitResult {
+  return checkRateLimit(`user:${scope}:${userId}`, options);
+}
+
+export function rateLimitHeaders(result: RateLimitResult): Record<string, string> {
+  return result.allowed ? {} : { "Retry-After": String(result.retryAfterSec) };
+}
+
 function sha256Prefix(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 16);
 }

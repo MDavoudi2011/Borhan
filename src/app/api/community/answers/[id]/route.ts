@@ -4,6 +4,7 @@ import {
   sanitizeLeanCode,
   updateAnswerSchema,
 } from "@/engine/community-schema";
+import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
 import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,6 +24,17 @@ export async function PATCH(request: Request, context: RouteContext) {
       return NextResponse.json(
         { error: "برای ویرایش پاسخ باید وارد حساب کاربری خود شوید." },
         { status: 401 }
+      );
+    }
+
+    const limit = checkUserRateLimit("answers-update", user.id, {
+      maxRequests: 15,
+      windowMs: 60_000,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "تعداد درخواست‌ها بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
       );
     }
 
@@ -72,6 +84,16 @@ export async function PATCH(request: Request, context: RouteContext) {
     // Always recompute proof verification authoritatively on the server
     let isProofVerified = false;
     if (leanCode) {
+      const verifyLimit = checkUserRateLimit("lean-verify", user.id, {
+        maxRequests: 5,
+        windowMs: 60_000,
+      });
+      if (!verifyLimit.allowed) {
+        return NextResponse.json(
+          { error: "سهمیهٔ بررسی اثبات لین برای شما تمام شده است. لطفاً کمی بعد دوباره تلاش کنید." },
+          { status: 429, headers: { "Retry-After": String(verifyLimit.retryAfterSec) } }
+        );
+      }
       const verification = await verifyHybrid(leanCode, {
         mode: "community",
         timeoutMs: 12_000,

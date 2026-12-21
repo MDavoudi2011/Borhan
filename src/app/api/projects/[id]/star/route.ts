@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
 
@@ -15,6 +16,17 @@ export async function POST(_request: Request, context: RouteContext) {
       return NextResponse.json(
         { error: "برای ستاره‌دار کردن پروژه باید وارد حساب کاربری شوید." },
         { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const limit = checkUserRateLimit("project-star", user.id, {
+      maxRequests: 30,
+      windowMs: 60_000,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "تعداد درخواست‌ها بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." },
+        { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": String(limit.retryAfterSec) } }
       );
     }
 

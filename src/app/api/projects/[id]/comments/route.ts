@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { createProjectCommentSchema } from "@/lib/projects/schemas";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
 import type { ProjectCommentItem } from "@/lib/projects/types";
@@ -18,6 +19,17 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json(
         { error: "برای ثبت نظر باید وارد حساب کاربری خود شوید." },
         { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const limit = checkUserRateLimit("project-comments", user.id, {
+      maxRequests: 15,
+      windowMs: 60_000,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "تعداد درخواست‌ها بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." },
+        { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": String(limit.retryAfterSec) } }
       );
     }
 

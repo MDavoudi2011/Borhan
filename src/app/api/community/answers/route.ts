@@ -3,6 +3,7 @@ import {
   createAnswerSchema,
   sanitizeLeanCode,
 } from "@/engine/community-schema";
+import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
 import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,6 +20,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const limit = checkUserRateLimit("answers-create", user.id, {
+      maxRequests: 10,
+      windowMs: 60_000,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "تعداد درخواست‌ها بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const rawBody: unknown = await request.json().catch(() => null);
     const parsed = createAnswerSchema.safeParse(rawBody);
     if (!parsed.success) {
@@ -32,6 +44,16 @@ export async function POST(request: Request) {
     // Authoritative server-side hybrid Lean 4 proof check (clients can never spoof this flag)
     let isProofVerified = false;
     if (leanCode) {
+      const verifyLimit = checkUserRateLimit("lean-verify", user.id, {
+        maxRequests: 5,
+        windowMs: 60_000,
+      });
+      if (!verifyLimit.allowed) {
+        return NextResponse.json(
+          { error: "سهمیهٔ بررسی اثبات لین برای شما تمام شده است. لطفاً کمی بعد دوباره تلاش کنید." },
+          { status: 429, headers: { "Retry-After": String(verifyLimit.retryAfterSec) } }
+        );
+      }
       const verification = await verifyHybrid(leanCode, {
         mode: "community",
         timeoutMs: 12_000,

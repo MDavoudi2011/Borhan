@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   checkRateLimit,
+  checkUserRateLimit,
   getClientIpKey,
+  rateLimitHeaders,
   resetRateLimitBuckets,
 } from "../src/lib/lean/rate-limit";
 
@@ -27,6 +29,19 @@ test("rate limit scopes are independent per route", () => {
   assert.equal(checkRateLimit(checkKey, { maxRequests: 1, now: 1_000 }).allowed, true);
   assert.equal(checkRateLimit(checkKey, { maxRequests: 1, now: 1_001 }).allowed, false);
   assert.equal(checkRateLimit(verifyKey, { maxRequests: 1, now: 1_001 }).allowed, true);
+});
+
+test("per-user buckets are isolated per user and scope", () => {
+  resetRateLimitBuckets();
+  const opts = { maxRequests: 2, now: 5_000 };
+  assert.equal(checkUserRateLimit("answers-create", "u1", opts).allowed, true);
+  assert.equal(checkUserRateLimit("answers-create", "u1", opts).allowed, true);
+  const blocked = checkUserRateLimit("answers-create", "u1", opts);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.retryAfterSec, 60);
+  assert.deepEqual(rateLimitHeaders(blocked), { "Retry-After": "60" });
+  assert.equal(checkUserRateLimit("answers-create", "u2", opts).allowed, true);
+  assert.equal(checkUserRateLimit("lean-verify", "u1", opts).allowed, true);
 });
 
 test("distinct auth sessions get distinct buckets without IP headers", () => {

@@ -57,8 +57,12 @@ export function ReportModal({
         reason: reasonText,
       });
       setSubmitted(true);
-    } catch {
-      setError("ثبت گزارش ناموفق بود. لطفاً دوباره تلاش کنید.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "ثبت گزارش ناموفق بود. لطفاً دوباره تلاش کنید."
+      );
     } finally {
       setSubmitting(false);
     }

@@ -348,16 +348,21 @@ export async function submitForumReport(input: {
   readonly targetId: string;
   readonly reason: string;
 }): Promise<void> {
-  const supabase = createClient();
-  const { error } = await supabase.from("forum_reports").insert({
-    reporter_id: input.reporterId,
-    target_type: input.targetType,
-    target_id: input.targetId,
-    reason: input.reason.trim(),
+  const response = await fetch("/api/community/reports", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      targetType: input.targetType,
+      targetId: input.targetId,
+      reason: input.reason.trim(),
+    }),
   });
 
-  if (error) {
-    throw new Error(error.message);
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as
+      | { error?: string }
+      | null;
+    throw new Error(payload?.error ?? "ثبت گزارش ناموفق بود.");
   }
 }
 
