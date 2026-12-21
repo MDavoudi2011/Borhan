@@ -20,7 +20,6 @@ import type {
 export interface FetchProjectsParams {
   readonly scope?: ProjectScopeOption;
   readonly tag?: ProjectTagSlug | null;
-  readonly verifiedOnly?: boolean;
   readonly search?: string;
   readonly sort?: ProjectSortOption;
   readonly limit?: number;
@@ -33,7 +32,6 @@ export async function fetchProjects(
   const qs = new URLSearchParams();
   if (params.scope) qs.set("scope", params.scope);
   if (params.tag) qs.set("tag", params.tag);
-  if (params.verifiedOnly) qs.set("verified", "true");
   if (params.search?.trim()) qs.set("search", params.search.trim());
   if (params.sort) qs.set("sort", params.sort);
   if (params.limit) qs.set("limit", String(params.limit));

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  CheckCircle2,
   ChevronLeft,
   FolderGit2,
   Lock,
@@ -138,13 +137,6 @@ export function ProfileProjectsCard({ userId }: ProfileProjectsCardProps) {
                   <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
                     <BidiText text={proj.title} />
                   </span>
-                  {proj.is_verified ? (
-                    <CheckCircle2
-                      aria-hidden="true"
-                      strokeWidth={2.1}
-                      className="size-3.5 shrink-0 text-success"
-                    />
-                  ) : null}
                 </div>
 
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-star">

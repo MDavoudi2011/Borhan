@@ -22,12 +22,13 @@ export default function ProjectPage({ params }: ProjectPageProps) {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
+        <div className="flex flex-1 flex-col">
           <ProjectWorkspaceSkeleton />
-        </main>
+        </div>
       }
     >
       <ProjectPageContent params={params} />
     </Suspense>
   );
 }
+

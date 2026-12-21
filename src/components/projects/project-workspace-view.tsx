@@ -24,7 +24,6 @@ import { ModalDialog } from "@/components/ui/modal-dialog";
 import { ProjectWorkspaceSkeleton } from "@/components/ui/page-skeletons";
 import { RetryErrorCard } from "@/components/ui/retry-error-card";
 import { PROJECTS_COPY } from "@/data/projects";
-import { toPersianDigits } from "@/lib/format";
 import { triggerLeanWarmup } from "@/lib/lean/client";
 import {
   downloadBundledLeanFile,
@@ -412,9 +411,9 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
 
   if (loading) {
     return (
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
+      <div className="flex flex-1 flex-col">
         <ProjectWorkspaceSkeleton />
-      </main>
+      </div>
     );
   }
 
@@ -480,11 +479,12 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
+    <div className="flex flex-1 flex-col">
       <ProjectHeader
         project={project}
-        filesCount={draftFiles.length}
-        declarationsCount={proofGraph.summary.total}
+        tabs={tabs}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         starring={starring}
         forking={forking}
         onStar={() => void handleStar()}
@@ -493,77 +493,45 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {actionFeedback ? (
-        <div
-          role={actionFeedback.kind === "error" ? "alert" : "status"}
-          className={cn(
-            "animate-step-enter flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs font-semibold sm:text-sm",
-            actionFeedback.kind === "success"
-              ? "border-success-border bg-success-surface text-success-foreground"
-              : "border-destructive-border bg-destructive-surface text-destructive-foreground"
-          )}
-        >
-          <span className="inline-flex min-w-0 items-center gap-2">
-            {actionFeedback.kind === "success" ? (
-              <CheckCircle2
-                aria-hidden="true"
-                strokeWidth={2.2}
-                className="size-4 shrink-0 text-success"
-              />
-            ) : (
-              <AlertCircle
-                aria-hidden="true"
-                strokeWidth={2.2}
-                className="size-4 shrink-0 text-destructive"
-              />
+      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
+        {actionFeedback ? (
+          <div
+            role={actionFeedback.kind === "error" ? "alert" : "status"}
+            className={cn(
+              "animate-step-enter flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs font-semibold sm:text-sm",
+              actionFeedback.kind === "success"
+                ? "border-success-border bg-success-surface text-success-foreground"
+                : "border-destructive-border bg-destructive-surface text-destructive-foreground"
             )}
-            <span className="truncate">{actionFeedback.message}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setActionFeedback(null)}
-            aria-label="بستن پیام"
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-background/50"
           >
-            <X aria-hidden="true" strokeWidth={2} className="size-3.5" />
-          </button>
-        </div>
-      ) : null}
-
-      {/* Workspace Tabs */}
-      <nav
-        aria-label="بخش‌های پروژه"
-        className="flex items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1"
-      >
-        {tabs.map((tab) => {
-          const active = activeTab === tab.id;
-          const Icon = tab.Icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
-                active
-                  ? "bg-primary/10 font-bold text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            <span className="inline-flex min-w-0 items-center gap-2">
+              {actionFeedback.kind === "success" ? (
+                <CheckCircle2
+                  aria-hidden="true"
+                  strokeWidth={2.2}
+                  className="size-4 shrink-0 text-success"
+                />
+              ) : (
+                <AlertCircle
+                  aria-hidden="true"
+                  strokeWidth={2.2}
+                  className="size-4 shrink-0 text-destructive"
+                />
               )}
+              <span className="truncate">{actionFeedback.message}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setActionFeedback(null)}
+              aria-label="بستن پیام"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-background/50"
             >
-              <Icon aria-hidden="true" strokeWidth={1.9} className="size-4 shrink-0" />
-              <span>{tab.label}</span>
-              {tab.count !== undefined ? (
-                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 text-[11px] font-bold text-foreground">
-                  {toPersianDigits(tab.count)}
-                </span>
-              ) : null}
+              <X aria-hidden="true" strokeWidth={2} className="size-3.5" />
             </button>
-          );
-        })}
-      </nav>
+          </div>
+        ) : null}
 
-      <div className="animate-page-enter">
+        <div className="animate-page-enter">
         {activeTab === "workspace" ? (
           <ProjectIdeTab
             files={draftFiles}
@@ -635,35 +603,39 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
             onJumpToNode={handleJumpToNode}
           />
         ) : activeTab === "comments" ? (
-          <ProjectCommentsTab
-            projectId={project.id}
-            projectSlug={project.slug}
-            comments={comments}
-            viewerId={user?.id ?? null}
-            canModerate={project.can_edit}
-            onCommentAdded={(created) => {
-              setComments((prev) => [...prev, created]);
-              setProject((prev) =>
-                prev ? { ...prev, comments_count: prev.comments_count + 1 } : prev
-              );
-            }}
-            onCommentDeleted={(commentId) => {
-              setComments((prev) => prev.filter((c) => c.id !== commentId));
-              setProject((prev) =>
-                prev
-                  ? {
-                      ...prev,
-                      comments_count: Math.max(0, prev.comments_count - 1),
-                    }
-                  : prev
-              );
-            }}
-          />
+          <div className="mx-auto w-full max-w-4xl">
+            <ProjectCommentsTab
+              projectId={project.id}
+              projectSlug={project.slug}
+              comments={comments}
+              viewerId={user?.id ?? null}
+              canModerate={project.can_edit}
+              onCommentAdded={(created) => {
+                setComments((prev) => [...prev, created]);
+                setProject((prev) =>
+                  prev ? { ...prev, comments_count: prev.comments_count + 1 } : prev
+                );
+              }}
+              onCommentDeleted={(commentId) => {
+                setComments((prev) => prev.filter((c) => c.id !== commentId));
+                setProject((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        comments_count: Math.max(0, prev.comments_count - 1),
+                      }
+                    : prev
+                );
+              }}
+            />
+          </div>
         ) : (
-          <ProjectDiscussionsTab
-            projectSlug={project.slug}
-            discussions={discussions}
-          />
+          <div className="mx-auto w-full max-w-4xl">
+            <ProjectDiscussionsTab
+              projectSlug={project.slug}
+              discussions={discussions}
+            />
+          </div>
         )}
       </div>
 
@@ -703,6 +675,7 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
           </div>
         </div>
       </ModalDialog>
-    </main>
+      </main>
+    </div>
   );
 }

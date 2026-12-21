@@ -24,7 +24,7 @@ export function HeaderShell({
         className
       )}
     >
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+      <div className="flex w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
         <Link
           href={brandHref}
           className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-xl font-bold tracking-tight text-foreground transition-colors hover:text-primary"

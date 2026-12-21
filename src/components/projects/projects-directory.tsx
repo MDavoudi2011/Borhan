@@ -3,28 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  FolderGit2,
-  Loader2,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { FolderGit2, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ProjectCard } from "@/components/projects/project-card";
-import {
-  ProjectsFilterContent,
-  ProjectsSidebar,
-} from "@/components/projects/projects-sidebar";
+import { ProjectsFilters } from "@/components/projects/projects-filters";
+import { ProjectsSidebar } from "@/components/projects/projects-sidebar";
 import { Button } from "@/components/ui/button";
-import { CustomSelect } from "@/components/ui/custom-select";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { ProjectsCardsSkeleton } from "@/components/ui/page-skeletons";
 import { RetryErrorCard } from "@/components/ui/retry-error-card";
-import { PROJECT_SORTS, PROJECTS_COPY } from "@/data/projects";
+import { PROJECTS_COPY } from "@/data/projects";
 import { getAppCache, setAppCache } from "@/lib/app-cache";
-import { toPersianDigits } from "@/lib/format";
 import { fetchProjects, toggleProjectStar } from "@/lib/projects/client";
 import { PROJECT_TAG_SLUGS } from "@/lib/projects/schemas";
 import type {
@@ -56,12 +45,10 @@ export function ProjectsDirectory() {
   const [selectedTag, setSelectedTag] = useState<ProjectTagSlug | null>(() =>
     parseInitialTag(searchParams.get("tag"))
   );
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sort, setSort] = useState<ProjectSortOption>("stars");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [reloadTick, setReloadTick] = useState(0);
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [starringId, setStarringId] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
 
@@ -74,7 +61,7 @@ export function ProjectsDirectory() {
 
   const effectiveScope: ProjectScopeOption =
     !user && (scope === "mine" || scope === "starred") ? "public" : scope;
-  const cacheKey = `projects:list:${effectiveScope}:${selectedTag ?? "all"}:${verifiedOnly}:${sort}:${debouncedSearch.toLowerCase()}`;
+  const cacheKey = `projects:list:${effectiveScope}:${selectedTag ?? "all"}:${sort}:${debouncedSearch.toLowerCase()}`;
   const cachedInitial = getAppCache<ProjectListItem[]>(cacheKey);
 
   const [projects, setProjects] = useState<ProjectListItem[]>(
@@ -86,7 +73,6 @@ export function ProjectsDirectory() {
   function applyFilterState(
     nextScope: ProjectScopeOption,
     nextTag: ProjectTagSlug | null,
-    nextVerified: boolean,
     nextSort: ProjectSortOption,
     nextSearch: string
   ): void {
@@ -94,12 +80,11 @@ export function ProjectsDirectory() {
       !user && (nextScope === "mine" || nextScope === "starred")
         ? "public"
         : nextScope;
-    const nextKey = `projects:list:${nextEffScope}:${nextTag ?? "all"}:${nextVerified}:${nextSort}:${nextSearch.trim().toLowerCase()}`;
+    const nextKey = `projects:list:${nextEffScope}:${nextTag ?? "all"}:${nextSort}:${nextSearch.trim().toLowerCase()}`;
     const cached = getAppCache<ProjectListItem[]>(nextKey);
 
     setScope(nextScope);
     setSelectedTag(nextTag);
-    setVerifiedOnly(nextVerified);
     setSort(nextSort);
     setError(false);
 
@@ -118,7 +103,6 @@ export function ProjectsDirectory() {
     fetchProjects({
       scope: effectiveScope,
       tag: selectedTag,
-      verifiedOnly,
       search: debouncedSearch,
       sort,
       limit: 40,
@@ -139,20 +123,12 @@ export function ProjectsDirectory() {
     return () => {
       active = false;
     };
-  }, [
-    cacheKey,
-    effectiveScope,
-    selectedTag,
-    verifiedOnly,
-    debouncedSearch,
-    sort,
-    reloadTick,
-  ]);
+  }, [cacheKey, effectiveScope, selectedTag, debouncedSearch, sort, reloadTick]);
 
   function handleClearAll(): void {
     setSearch("");
     setDebouncedSearch("");
-    applyFilterState("public", null, false, sort, "");
+    applyFilterState("public", null, "stars", "");
   }
 
   async function handleStar(projectId: string): Promise<void> {
@@ -163,8 +139,8 @@ export function ProjectsDirectory() {
     setStarringId(projectId);
     try {
       const res = await toggleProjectStar(projectId);
-      setProjects((prev) =>
-        prev.map((p) =>
+      setProjects((prev) => {
+        const next = prev.map((p) =>
           p.id === projectId
             ? {
                 ...p,
@@ -172,8 +148,10 @@ export function ProjectsDirectory() {
                 stars_count: res.stars_count,
               }
             : p
-        )
-      );
+        );
+        setAppCache(cacheKey, next);
+        return next;
+      });
     } catch {
       // Ignore transient star failures safely
     } finally {
@@ -181,118 +159,71 @@ export function ProjectsDirectory() {
     }
   }
 
-  const filterProps = {
-    isAuthenticated: Boolean(user),
-    scope: effectiveScope,
-    onSelectScope: (next: ProjectScopeOption) =>
-      applyFilterState(next, selectedTag, verifiedOnly, sort, debouncedSearch),
-    verifiedOnly,
-    onToggleVerified: (next: boolean) =>
-      applyFilterState(scope, selectedTag, next, sort, debouncedSearch),
-    selectedTag,
-    onSelectTag: (next: ProjectTagSlug | null) =>
-      applyFilterState(scope, next, verifiedOnly, sort, debouncedSearch),
-    search,
-    onClearSearch: () => {
-      setSearch("");
-      setDebouncedSearch("");
-      applyFilterState(scope, selectedTag, verifiedOnly, sort, "");
-    },
-    onClearAll: handleClearAll,
-  };
-
-  const activeFilterCount =
-    (effectiveScope !== "public" ? 1 : 0) +
-    (verifiedOnly ? 1 : 0) +
-    (selectedTag ? 1 : 0);
+  const hasActiveFilters = Boolean(
+    effectiveScope !== "public" || selectedTag || sort !== "stars" || search.trim()
+  );
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-bold text-foreground sm:text-2xl">
           {PROJECTS_COPY.directory.title}
         </h1>
 
         <Button
           render={<Link href="/projects/new" />}
           nativeButton={false}
-          className="px-4"
+          className="shrink-0 px-3.5 sm:hidden"
         >
           <Plus aria-hidden="true" strokeWidth={2.2} data-icon="inline-start" />
           <span>{PROJECTS_COPY.directory.newProjectCta}</span>
         </Button>
       </header>
 
+      {/* First column renders on the RIGHT (start) side in RTL desktop layout */}
       <div className="animate-page-enter grid grid-cols-1 items-start gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
-        <ProjectsSidebar {...filterProps} />
+        <ProjectsSidebar
+          isAuthenticated={Boolean(user)}
+          sort={sort}
+          onSelectSort={(next) =>
+            applyFilterState(scope, selectedTag, next, debouncedSearch)
+          }
+          scope={effectiveScope}
+          onSelectScope={(next) =>
+            applyFilterState(next, selectedTag, sort, debouncedSearch)
+          }
+          selectedTag={selectedTag}
+          onSelectTag={(next) =>
+            applyFilterState(scope, next, sort, debouncedSearch)
+          }
+          search={search}
+          onClearSearch={() => {
+            setSearch("");
+            setDebouncedSearch("");
+            applyFilterState(scope, selectedTag, sort, "");
+          }}
+          onClearAll={handleClearAll}
+        />
 
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="relative min-w-0 flex-1">
-              {search.trim() !== debouncedSearch ? (
-                <Loader2
-                  aria-hidden="true"
-                  strokeWidth={2}
-                  className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-primary"
-                />
-              ) : (
-                <Search
-                  aria-hidden="true"
-                  strokeWidth={1.85}
-                  className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-              )}
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={PROJECTS_COPY.directory.searchPlaceholder}
-                className="min-h-[44px] w-full rounded-xl border border-input bg-card ps-10 pe-9 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/25 sm:text-sm"
-              />
-              {search ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch("");
-                    setDebouncedSearch("");
-                  }}
-                  aria-label={PROJECTS_COPY.directory.searchClearAria}
-                  className="absolute end-2 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <X aria-hidden="true" strokeWidth={2} className="size-3.5" />
-                </button>
-              ) : null}
-            </div>
-
-            <CustomSelect<ProjectSortOption>
-              value={sort}
-              options={PROJECT_SORTS}
-              onChange={(next) =>
-                applyFilterState(scope, selectedTag, verifiedOnly, next, debouncedSearch)
-              }
-              ariaLabel={PROJECTS_COPY.directory.sortAria}
-              className="w-[132px] shrink-0 sm:w-40"
-            />
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setMobileFilterOpen(true)}
-              aria-label={PROJECTS_COPY.directory.filtersButton}
-              className="min-h-[44px] shrink-0 px-3 lg:hidden"
-            >
-              <SlidersHorizontal
-                aria-hidden="true"
-                strokeWidth={1.9}
-                className="size-4"
-              />
-              {activeFilterCount > 0 ? (
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
-                  {toPersianDigits(activeFilterCount)}
-                </span>
-              ) : null}
-            </Button>
-          </div>
+          <ProjectsFilters
+            isAuthenticated={Boolean(user)}
+            search={search}
+            isSearching={search.trim() !== debouncedSearch}
+            onSearchChange={setSearch}
+            sort={sort}
+            onSelectSort={(next) =>
+              applyFilterState(scope, selectedTag, next, debouncedSearch)
+            }
+            scope={effectiveScope}
+            onSelectScope={(next) =>
+              applyFilterState(next, selectedTag, sort, debouncedSearch)
+            }
+            selectedTag={selectedTag}
+            onSelectTag={(next) =>
+              applyFilterState(scope, next, sort, debouncedSearch)
+            }
+          />
 
           {loading ? (
             <ProjectsCardsSkeleton />
@@ -307,18 +238,33 @@ export function ProjectsDirectory() {
               }}
             />
           ) : projects.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center">
-              <FolderGit2
-                aria-hidden="true"
-                strokeWidth={1.6}
-                className="size-8 text-muted-foreground/70"
-              />
-              <p className="text-sm font-semibold text-foreground">
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-5 py-10 text-center">
+              <span className="flex size-11 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+                <FolderGit2
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="size-5"
+                />
+              </span>
+              <h2 className="text-sm font-bold text-foreground sm:text-base">
                 {PROJECTS_COPY.directory.emptyTitle}
-              </p>
+              </h2>
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClearAll}
+                >
+                  {PROJECTS_COPY.directory.clearFilters}
+                </Button>
+              ) : null}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+            <section
+              aria-label="فهرست پروژه‌ها"
+              className="flex flex-col gap-3"
+            >
               {projects.map((project) => (
                 <ProjectCard
                   key={project.id}
@@ -329,25 +275,16 @@ export function ProjectsDirectory() {
                     applyFilterState(
                       scope,
                       selectedTag === slug ? null : slug,
-                      verifiedOnly,
                       sort,
                       debouncedSearch
                     )
                   }
                 />
               ))}
-            </div>
+            </section>
           )}
         </div>
       </div>
-
-      <ModalDialog
-        open={mobileFilterOpen}
-        title={PROJECTS_COPY.directory.filtersButton}
-        onClose={() => setMobileFilterOpen(false)}
-      >
-        <ProjectsFilterContent {...filterProps} />
-      </ModalDialog>
 
       <ModalDialog
         open={loginPromptOpen}

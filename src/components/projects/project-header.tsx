@@ -6,32 +6,38 @@ import {
   Check,
   Clock,
   Download,
-  FileCode2,
   GitFork,
   Loader2,
   Settings,
   Share2,
+  Star,
 } from "lucide-react";
-import { CommunityBreadcrumb } from "@/components/community/community-breadcrumb";
-import {
-  ProjectTagChip,
-  VerifiedProjectBadge,
-  VisibilityBadge,
-} from "@/components/projects/project-badges";
-import { StarButton } from "@/components/projects/star-button";
+import { VisibilityBadge } from "@/components/projects/project-badges";
 import { BidiText } from "@/components/ui/bidi-text";
-import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { PROJECTS_COPY } from "@/data/projects";
+import { PROJECT_TAG_LABELS, PROJECTS_COPY } from "@/data/projects";
 import { formatRelativePersianTime } from "@/engine/community-schema";
 import { shareCommunityUrl } from "@/lib/community";
 import { toPersianDigits } from "@/lib/format";
 import type { ProjectDetail } from "@/lib/projects/types";
+import { cn } from "@/lib/utils";
 
-export interface ProjectHeaderProps {
+export interface ProjectHeaderTabItem<T extends string = string> {
+  readonly id: T;
+  readonly label: string;
+  readonly count?: number;
+  readonly Icon: React.ComponentType<{
+    className?: string;
+    strokeWidth?: number;
+    "aria-hidden"?: boolean | "true" | "false";
+  }>;
+}
+
+export interface ProjectHeaderProps<T extends string = string> {
   project: ProjectDetail;
-  filesCount?: number;
-  declarationsCount?: number;
+  tabs: readonly ProjectHeaderTabItem<T>[];
+  activeTab: T;
+  onTabChange: (tab: T) => void;
   starring: boolean;
   forking: boolean;
   onStar: () => void;
@@ -40,19 +46,27 @@ export interface ProjectHeaderProps {
   onOpenSettings: () => void;
 }
 
-export function ProjectHeader({
+const ACTION_BTN_BASE =
+  "inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-input bg-background px-3 text-xs font-semibold text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-[36px]";
+
+const ICON_BTN_BASE =
+  "inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-input bg-background text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:size-9";
+
+export function ProjectHeader<T extends string>({
   project,
-  filesCount,
-  declarationsCount,
+  tabs,
+  activeTab,
+  onTabChange,
   starring,
   forking,
   onStar,
   onFork,
   onDownload,
   onOpenSettings,
-}: ProjectHeaderProps) {
+}: ProjectHeaderProps<T>) {
   const [shared, setShared] = useState(false);
-  const ownerName = project.owner.display_name || PROJECTS_COPY.directory.fallbackOwner;
+  const ownerName =
+    project.owner.display_name || PROJECTS_COPY.directory.fallbackOwner;
   const relTime = formatRelativePersianTime(project.updated_at);
 
   async function handleShare(): Promise<void> {
@@ -66,127 +80,99 @@ export function ProjectHeader({
   }
 
   return (
-    <header className="flex flex-col gap-3">
-      <CommunityBreadcrumb
-        items={[
-          { label: PROJECTS_COPY.breadcrumbHome, href: "/projects" },
-          { label: project.title },
-        ]}
-      />
-
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            {project.forked_from ? (
+    <header className="w-full border-b border-border bg-card/65">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
+        {/* Row 1: GitHub-style owner / repo breadcrumb + unified split-counter actions */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Link
-                href={`/projects/${project.forked_from.slug}`}
-                className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-fork transition-colors hover:underline"
+                href={`/u/${project.owner_id}`}
+                className="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-primary hover:underline focus-visible:underline sm:text-base"
               >
-                <GitFork aria-hidden="true" strokeWidth={1.9} className="size-3.5" />
-                <span>
-                  {PROJECTS_COPY.workspace.forkedFromPrefix}{" "}
-                  <BidiText text={project.forked_from.title} />
-                </span>
-              </Link>
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg leading-snug font-bold text-foreground sm:text-2xl">
-                <BidiText text={project.title} />
-              </h1>
-
-              {project.is_verified ? (
-                <VerifiedProjectBadge />
-              ) : (
-                <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                  {PROJECTS_COPY.workspace.inProgressBadge}
-                </span>
-              )}
-
-              <VisibilityBadge visibility={project.visibility} />
-            </div>
-
-            {project.summary ? (
-              <p className="max-w-2xl text-xs leading-[1.85] text-muted-foreground sm:text-sm">
-                <BidiText text={project.summary} />
-              </p>
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 pt-0.5 text-xs text-muted-foreground">
-              <span className="inline-flex min-w-0 items-center gap-2">
                 <UserAvatar
                   src={project.owner.avatar_url}
                   name={ownerName}
                   className="size-6 shrink-0"
                 />
-                <span className="max-w-[160px] truncate font-semibold text-foreground">
-                  {ownerName}
-                </span>
+                <span className="max-w-[160px] truncate">{ownerName}</span>
+              </Link>
+
+              <span
+                aria-hidden="true"
+                className="select-none text-base text-muted-foreground/50"
+              >
+                /
               </span>
 
-              {relTime ? (
-                <span className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
-                  <Clock aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
-                  <span>{relTime}</span>
-                </span>
-              ) : null}
+              <h1 className="min-w-0 truncate text-base font-bold text-foreground sm:text-xl">
+                <BidiText text={project.title} />
+              </h1>
 
-              {typeof filesCount === "number" && typeof declarationsCount === "number" ? (
-                <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted-foreground">
-                  <FileCode2
-                    aria-hidden="true"
-                    strokeWidth={1.85}
-                    className="size-3.5 text-primary/80"
-                  />
-                  <span>
-                    {toPersianDigits(declarationsCount)}{" "}
-                    {PROJECTS_COPY.directory.theoremUnit}
-                  </span>
-                  <span aria-hidden="true" className="opacity-50">
-                    /
-                  </span>
-                  <span>
-                    {toPersianDigits(filesCount)}{" "}
-                    {PROJECTS_COPY.directory.fileUnit}
-                  </span>
-                </span>
-              ) : null}
+              <VisibilityBadge visibility={project.visibility} />
             </div>
 
-            {project.tags.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                {project.tags.map((slug) => (
-                  <Link
-                    key={slug}
-                    href={`/projects?tag=${encodeURIComponent(slug)}`}
-                    className="inline-flex items-center rounded-md px-1 py-0.5 transition-colors outline-none hover:bg-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <ProjectTagChip slug={slug} />
-                  </Link>
-                ))}
-              </div>
+            {project.forked_from ? (
+              <Link
+                href={`/projects/${project.forked_from.slug}`}
+                className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-fork transition-colors hover:underline"
+              >
+                <GitFork
+                  aria-hidden="true"
+                  strokeWidth={1.9}
+                  className="size-3.5 shrink-0"
+                />
+                <span>
+                  {PROJECTS_COPY.workspace.forkedFromPrefix}{" "}
+                  {project.forked_from.owner_name
+                    ? `${project.forked_from.owner_name} / `
+                    : ""}
+                  <BidiText text={project.forked_from.title} />
+                </span>
+              </Link>
             ) : null}
           </div>
 
+          {/* Unified GitHub Split-Counter Action Bar */}
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <StarButton
-              size="md"
-              showLabel
-              label={PROJECTS_COPY.workspace.starLabel}
-              count={project.stars_count}
-              starred={project.viewer_starred}
-              disabled={starring}
-              ariaLabel={PROJECTS_COPY.directory.starAria}
-              onClick={onStar}
-            />
-
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
+              disabled={starring}
+              aria-pressed={project.viewer_starred}
+              aria-label={PROJECTS_COPY.directory.starAria}
+              onClick={onStar}
+              className={cn(
+                ACTION_BTN_BASE,
+                project.viewer_starred &&
+                  "border-star-border bg-star-surface/55 text-star-foreground hover:bg-star-surface/80"
+              )}
+            >
+              <Star
+                aria-hidden="true"
+                strokeWidth={2}
+                className={cn(
+                  "size-4 text-star",
+                  project.viewer_starred && "fill-current"
+                )}
+              />
+              <span>{PROJECTS_COPY.workspace.starLabel}</span>
+              <span
+                className={cn(
+                  "ms-1 border-s ps-2 font-sans tabular-nums",
+                  project.viewer_starred
+                    ? "border-star-border text-star-foreground"
+                    : "border-border text-muted-foreground"
+                )}
+              >
+                {toPersianDigits(project.stars_count)}
+              </span>
+            </button>
+
+            <button
+              type="button"
               disabled={forking}
               onClick={onFork}
-              className="min-h-[44px] px-3 text-xs font-semibold sm:text-sm"
+              className={ACTION_BTN_BASE}
             >
               {forking ? (
                 <Loader2
@@ -206,15 +192,23 @@ export function ProjectHeader({
                   ? PROJECTS_COPY.workspace.forkingLabel
                   : PROJECTS_COPY.workspace.forkLabel}
               </span>
-              <span className="font-sans text-muted-foreground tabular-nums">
+              <span className="ms-1 border-s border-border ps-2 font-sans text-muted-foreground tabular-nums">
                 {toPersianDigits(project.forks_count)}
               </span>
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="icon"
+              onClick={onDownload}
+              aria-label={PROJECTS_COPY.workspace.downloadLabel}
+              title={PROJECTS_COPY.workspace.downloadLabel}
+              className={ICON_BTN_BASE}
+            >
+              <Download aria-hidden="true" strokeWidth={1.85} className="size-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => void handleShare()}
               aria-label={
                 shared
@@ -226,42 +220,107 @@ export function ProjectHeader({
                   ? PROJECTS_COPY.workspace.shareCopied
                   : PROJECTS_COPY.workspace.shareLabel
               }
-              className="size-11"
+              className={ICON_BTN_BASE}
             >
               {shared ? (
-                <Check aria-hidden="true" strokeWidth={2.2} className="size-4 text-success" />
+                <Check
+                  aria-hidden="true"
+                  strokeWidth={2.2}
+                  className="size-4 text-success"
+                />
               ) : (
                 <Share2 aria-hidden="true" strokeWidth={1.85} className="size-4" />
               )}
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={onDownload}
-              aria-label={PROJECTS_COPY.workspace.downloadLabel}
-              title={PROJECTS_COPY.workspace.downloadLabel}
-              className="size-11"
-            >
-              <Download aria-hidden="true" strokeWidth={1.85} className="size-4" />
-            </Button>
+            </button>
 
             {project.can_edit ? (
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                size="icon"
                 onClick={onOpenSettings}
                 aria-label={PROJECTS_COPY.workspace.settingsLabel}
                 title={PROJECTS_COPY.workspace.settingsLabel}
-                className="size-11"
+                className={ICON_BTN_BASE}
               >
                 <Settings aria-hidden="true" strokeWidth={1.85} className="size-4" />
-              </Button>
+              </button>
             ) : null}
           </div>
         </div>
+
+        {/* Row 2: Summary + spaced clickable #tags + timestamp */}
+        {project.summary || project.tags.length > 0 || relTime ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:text-[13px]">
+            {project.summary ? (
+              <p className="max-w-3xl leading-[1.75]">
+                <BidiText text={project.summary} />
+              </p>
+            ) : null}
+
+            {project.tags.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {project.tags.map((slug) => (
+                  <Link
+                    key={slug}
+                    href={`/projects?tag=${encodeURIComponent(slug)}`}
+                    className="inline-flex items-center gap-0.5 rounded-md bg-secondary/65 px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span aria-hidden="true" className="opacity-60">
+                      #
+                    </span>
+                    <span>{PROJECT_TAG_LABELS[slug] ?? slug}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+
+            {relTime ? (
+              <span className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                <Clock aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
+                <span>{relTime}</span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Row 3: Flush GitHub Underline Tabs */}
+        <nav
+          aria-label="بخش‌های پروژه"
+          className="-mb-px flex items-center gap-1 overflow-x-auto pt-1"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            const Icon = tab.Icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onTabChange(tab.id)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-[44px] shrink-0 items-center gap-2 border-b-2 px-3.5 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:text-sm",
+                  active
+                    ? "border-primary font-bold text-foreground"
+                    : "border-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground"
+                )}
+              >
+                <Icon
+                  aria-hidden="true"
+                  strokeWidth={active ? 2.15 : 1.85}
+                  className={cn(
+                    "size-4 shrink-0",
+                    active ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
+                <span>{tab.label}</span>
+                {tab.count !== undefined ? (
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 text-[11px] font-bold text-foreground tabular-nums">
+                    {toPersianDigits(tab.count)}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
       </div>
     </header>
   );

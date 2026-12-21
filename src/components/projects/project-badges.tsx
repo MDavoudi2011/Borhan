@@ -1,25 +1,7 @@
-import { CheckCircle2, GitFork, Globe, Lock } from "lucide-react";
+import { GitFork, Globe, Lock } from "lucide-react";
 import { PROJECT_TAG_LABELS, PROJECTS_COPY } from "@/data/projects";
 import type { ProjectVisibility } from "@/lib/projects/types";
 import { cn } from "@/lib/utils";
-
-export function VerifiedProjectBadge({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full bg-success-surface px-2.5 py-0.5 text-[11px] font-bold text-success-foreground",
-        className
-      )}
-    >
-      <CheckCircle2
-        aria-hidden="true"
-        strokeWidth={2.2}
-        className="size-3 shrink-0 text-success"
-      />
-      <span>{PROJECTS_COPY.workspace.verifiedBadge}</span>
-    </span>
-  );
-}
 
 export function VisibilityBadge({
   visibility,

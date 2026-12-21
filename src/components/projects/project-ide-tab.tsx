@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import {
+  BookOpen,
   Eye,
+  FileCode2,
   GitFork,
   Loader2,
   PanelRightClose,
@@ -232,9 +234,9 @@ export function ProjectIdeTab({
       {/* Main Workspace Frame */}
       <div
         className={cn(
-          "grid min-h-[540px] overflow-hidden rounded-2xl border border-border bg-card",
+          "grid min-h-[600px] overflow-hidden rounded-2xl border border-border bg-card",
           explorerOpen
-            ? "lg:grid-cols-[232px_minmax(0,1fr)]"
+            ? "lg:grid-cols-[248px_minmax(0,1fr)]"
             : "lg:grid-cols-[minmax(0,1fr)]"
         )}
       >
@@ -262,14 +264,14 @@ export function ProjectIdeTab({
             mobilePane === "files" && "hidden"
           )}
         >
-          {/* Top Action Bar */}
-          <div className="flex min-h-[46px] shrink-0 flex-wrap items-center justify-between gap-2 bg-secondary/25 px-3 py-1.5">
-            <div className="flex min-w-0 items-center gap-2">
+          {/* Top Action Bar with Desktop File Tab Strip */}
+          <div className="flex min-h-[46px] shrink-0 flex-wrap items-center justify-between gap-2 bg-secondary/25 px-3 py-1.5 lg:flex-nowrap">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setExplorerOpen((prev) => !prev)}
                 aria-label={explorerOpen ? "بستن پنل فایل‌ها" : "باز کردن پنل فایل‌ها"}
-                className="hidden size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
+                className="hidden size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
               >
                 {explorerOpen ? (
                   <PanelRightClose aria-hidden="true" strokeWidth={1.85} className="size-4" />
@@ -278,29 +280,96 @@ export function ProjectIdeTab({
                 )}
               </button>
 
-              {selectedTarget === "notes" ? (
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate text-xs font-bold text-foreground">
-                    {PROJECTS_COPY.workspace.notesItemLabel}
-                  </span>
+              {/* Desktop clickable tab strip for instant file switching */}
+              <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
+                <button
+                  type="button"
+                  onClick={handleSelectNotes}
+                  className={cn(
+                    "inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    selectedTarget === "notes"
+                      ? "bg-card font-bold text-primary shadow-2xs ring-1 ring-border"
+                      : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  <BookOpen aria-hidden="true" strokeWidth={1.85} className="size-3.5 shrink-0" />
+                  <span>{PROJECTS_COPY.workspace.mobileTabNotes}</span>
                   {notesDirty ? (
-                    <span className="rounded-full bg-hint-surface px-2 py-0.5 text-[10.5px] font-semibold text-hint-foreground">
-                      {PROJECTS_COPY.workspace.unsavedIndicator}
-                    </span>
+                    <span
+                      aria-label={PROJECTS_COPY.workspace.unsavedIndicator}
+                      className="size-1.5 shrink-0 rounded-full bg-hint"
+                    />
                   ) : null}
-                </div>
-              ) : activeFile ? (
-                <div className="flex min-w-0 items-center gap-2">
-                  <span dir="ltr" className="truncate font-mono text-xs font-bold text-foreground">
-                    {activeFile.name}
-                  </span>
-                  {filesDirty ? (
-                    <span className="rounded-full bg-hint-surface px-2 py-0.5 text-[10.5px] font-semibold text-hint-foreground">
-                      {PROJECTS_COPY.workspace.unsavedIndicator}
+                </button>
+
+                {files.map((file) => {
+                  const active = selectedTarget === file.id;
+                  const hasErr = errorFileIds.has(file.id);
+                  return (
+                    <button
+                      key={file.id}
+                      type="button"
+                      onClick={() => handleSelectFile(file.id)}
+                      className={cn(
+                        "inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        active
+                          ? "bg-card font-bold text-foreground shadow-2xs ring-1 ring-border"
+                          : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                      )}
+                    >
+                      <FileCode2
+                        aria-hidden="true"
+                        strokeWidth={1.85}
+                        className={cn(
+                          "size-3.5 shrink-0",
+                          active ? "text-primary" : "text-muted-foreground"
+                        )}
+                      />
+                      <span dir="ltr" className="font-mono">
+                        {file.name}
+                      </span>
+                      {hasErr ? (
+                        <span
+                          aria-label="دارای خطا"
+                          className="size-1.5 shrink-0 rounded-full bg-destructive"
+                        />
+                      ) : active && filesDirty ? (
+                        <span
+                          aria-label={PROJECTS_COPY.workspace.unsavedIndicator}
+                          className="size-1.5 shrink-0 rounded-full bg-hint"
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Mobile current target label */}
+              <div className="flex min-w-0 items-center gap-2 lg:hidden">
+                {selectedTarget === "notes" ? (
+                  <>
+                    <span className="truncate text-xs font-bold text-foreground">
+                      {PROJECTS_COPY.workspace.notesItemLabel}
                     </span>
-                  ) : null}
-                </div>
-              ) : null}
+                    {notesDirty ? (
+                      <span className="rounded-full bg-hint-surface px-2 py-0.5 text-[10.5px] font-semibold text-hint-foreground">
+                        {PROJECTS_COPY.workspace.unsavedIndicator}
+                      </span>
+                    ) : null}
+                  </>
+                ) : activeFile ? (
+                  <>
+                    <span dir="ltr" className="truncate font-mono text-xs font-bold text-foreground">
+                      {activeFile.name}
+                    </span>
+                    {filesDirty ? (
+                      <span className="rounded-full bg-hint-surface px-2 py-0.5 text-[10.5px] font-semibold text-hint-foreground">
+                        {PROJECTS_COPY.workspace.unsavedIndicator}
+                      </span>
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -424,7 +493,7 @@ export function ProjectIdeTab({
                 onChange={onNotesChange}
               />
             ) : activeFile ? (
-              <div className="flex h-[380px] flex-col lg:h-[400px]">
+              <div className="flex h-[430px] flex-col lg:h-[470px]">
                 <LeanCodeEditor
                   value={activeFile.content}
                   onChange={(next) => onFileContentChange(activeFile.id, next)}
