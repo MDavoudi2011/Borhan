@@ -1,20 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   CornerDownLeft,
+  Loader2,
   Play,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LeanEngineBadge } from "@/components/ui/lean-engine-badge";
 import type { ProofTokenKind } from "@/components/ui/proof-block";
 import { COMMUNITY_COPY } from "@/data/community";
-import { checkLeanProof, type CheckResult } from "@/engine/lean-checker";
 import { toProofLines } from "@/engine/lean-tokenizer";
 import { toPersianDigits } from "@/lib/format";
+import { checkLeanProofRemote } from "@/lib/lean/client";
+import type { HybridLeanCheckResult } from "@/lib/lean/types";
 import { cn } from "@/lib/utils";
 
 const TOKEN_CLASSES: Record<ProofTokenKind, string> = {
@@ -54,16 +58,48 @@ export function ForumLeanRunner({
   code,
   onCompleteInAnswer,
 }: ForumLeanRunnerProps) {
-  const [result, setResult] = useState<CheckResult | null>(null);
+  const [result, setResult] = useState<HybridLeanCheckResult | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
   const [copied, setCopied] = useState(false);
+  const runningRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const lines = useMemo(
     () => toProofLines(code.replace(/\r\n/g, "\n").split("\n")),
     [code]
   );
 
-  function handleRun(): void {
-    setResult(checkLeanProof(code));
+  async function handleRun(): Promise<void> {
+    if (runningRef.current) return;
+    runningRef.current = true;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setIsRunning(true);
+
+    try {
+      const next = await checkLeanProofRemote({
+        code,
+        mode: "community",
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setResult(next);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+      runningRef.current = false;
+      setIsRunning(false);
+    }
   }
 
   async function handleCopy(): Promise<void> {
@@ -136,14 +172,26 @@ export function ForumLeanRunner({
             type="button"
             variant="default"
             size="sm"
-            onClick={handleRun}
+            disabled={isRunning}
+            aria-busy={isRunning}
+            onClick={() => void handleRun()}
             className="min-h-[36px] px-3.5 text-xs font-bold"
           >
-            <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5" />
+            {isRunning ? (
+              <Loader2
+                aria-hidden="true"
+                strokeWidth={2.2}
+                className="size-3.5 animate-spin"
+              />
+            ) : (
+              <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5" />
+            )}
             <span>
-              {result
-                ? COMMUNITY_COPY.leanRunner.rerunLabel
-                : COMMUNITY_COPY.leanRunner.runLabel}
+              {isRunning
+                ? COMMUNITY_COPY.leanRunner.runningLabel
+                : result
+                  ? COMMUNITY_COPY.leanRunner.rerunLabel
+                  : COMMUNITY_COPY.leanRunner.runLabel}
             </span>
           </Button>
         </div>
@@ -200,46 +248,66 @@ export function ForumLeanRunner({
           )}
         >
           {isAccomplished ? (
-            <div className="flex items-center gap-2 text-xs font-bold text-success-foreground sm:text-sm">
-              <CheckCircle2
-                aria-hidden="true"
-                strokeWidth={2.2}
-                className="size-4 shrink-0 text-success"
-              />
-              <span>{COMMUNITY_COPY.leanRunner.verifiedStatus}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-success-foreground sm:text-sm">
+                <CheckCircle2
+                  aria-hidden="true"
+                  strokeWidth={2.2}
+                  className="size-4 shrink-0 text-success"
+                />
+                <span>{COMMUNITY_COPY.leanRunner.verifiedStatus}</span>
+              </div>
+              <LeanEngineBadge engine={result.engine} />
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
               {result.error ? (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs leading-[1.75] text-destructive-foreground"
-                >
-                  <AlertCircle
-                    aria-hidden="true"
-                    strokeWidth={2}
-                    className="mt-0.5 size-4 shrink-0 text-destructive"
-                  />
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="font-bold">
-                      {COMMUNITY_COPY.leanRunner.errorLinePrefix}{" "}
-                      {toPersianDigits(result.error.line)}
-                    </span>
+                result.warmingUp ? (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2 rounded-lg border border-hint-border bg-hint-surface px-3 py-2 text-xs leading-[1.75] text-hint-foreground"
+                  >
+                    <Clock
+                      aria-hidden="true"
+                      strokeWidth={2}
+                      className="mt-0.5 size-4 shrink-0 text-hint"
+                    />
                     <span>{result.error.messageFa}</span>
                   </div>
-                </div>
+                ) : (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs leading-[1.75] text-destructive-foreground"
+                  >
+                    <AlertCircle
+                      aria-hidden="true"
+                      strokeWidth={2}
+                      className="mt-0.5 size-4 shrink-0 text-destructive"
+                    />
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="font-bold">
+                        {COMMUNITY_COPY.leanRunner.errorLinePrefix}{" "}
+                        {toPersianDigits(result.error.line)}
+                      </span>
+                      <span>{result.error.messageFa}</span>
+                    </div>
+                  </div>
+                )
               ) : null}
 
               {result.goals.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
                     <span>
                       {COMMUNITY_COPY.leanRunner.openGoalsPrefix}:{" "}
                       {toPersianDigits(result.goals.length)}
                     </span>
-                    <span dir="ltr" className="font-mono">
-                      Tactic state
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <LeanEngineBadge engine={result.engine} />
+                      <span dir="ltr" className="font-mono">
+                        Tactic state
+                      </span>
+                    </div>
                   </div>
                   {result.goals.map((goal, idx) => (
                     <div
@@ -247,6 +315,11 @@ export function ForumLeanRunner({
                       dir="ltr"
                       className="overflow-x-auto rounded-lg border border-border bg-surface-code px-3 py-2 text-left font-mono text-xs leading-6"
                     >
+                      {goal.caseLabel ? (
+                        <div className="mb-1 text-[11px] font-semibold text-code-keyword">
+                          {goal.caseLabel}
+                        </div>
+                      ) : null}
                       {groupHyps(goal.hypotheses).map((h) => (
                         <div key={h.names} className="whitespace-pre">
                           <span className="text-foreground">{h.names}</span>
@@ -263,7 +336,11 @@ export function ForumLeanRunner({
                     </div>
                   ))}
                 </div>
-              ) : null}
+              ) : (
+                <div className="flex justify-end">
+                  <LeanEngineBadge engine={result.engine} />
+                </div>
+              )}
             </div>
           )}
         </div>

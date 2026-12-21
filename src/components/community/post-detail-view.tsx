@@ -33,6 +33,7 @@ import {
   type ForumPostDetailBundle,
 } from "@/lib/community";
 import { toPersianDigits } from "@/lib/format";
+import { triggerLeanWarmup } from "@/lib/lean/client";
 import type {
   ForumAnswerDetailRow,
   ForumFeedItemRow,
@@ -89,6 +90,10 @@ export function PostDetailView({ postId }: { postId: string }) {
   );
   const [loadingRelated, setLoadingRelated] = useState(!initialRelated);
   const composerRef = useRef<AnswerComposerHandle>(null);
+
+  useEffect(() => {
+    triggerLeanWarmup();
+  }, []);
 
   useEffect(() => {
     if (!isValidUuid) return;

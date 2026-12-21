@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   sanitizeLeanCode,
   updateAnswerSchema,
-  verifyForumLeanProof,
 } from "@/engine/community-schema";
+import { verifyHybrid } from "@/lib/lean/verify-hybrid";
+import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import type { ForumAnswerDetailRow } from "@/lib/supabase/types";
@@ -69,7 +70,21 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const leanCode = sanitizeLeanCode(parsed.data.leanCode);
     // Always recompute proof verification authoritatively on the server
-    const isProofVerified = verifyForumLeanProof(leanCode);
+    let isProofVerified = false;
+    if (leanCode) {
+      const verification = await verifyHybrid(leanCode, {
+        mode: "community",
+        timeoutMs: 12_000,
+        onFallback: () => {
+          if (shouldTriggerWarmup(30_000)) {
+            after(async () => {
+              await pingLeanRunnerHealth(15_000);
+            });
+          }
+        },
+      });
+      isProofVerified = Boolean(verification.ok && verification.accomplished);
+    }
 
     const { data: updated, error: updateError } = await admin
       .from("forum_answers")

@@ -7,6 +7,7 @@ import type {
   ProofState,
   StepOption,
 } from "@/engine/schema";
+import type { HybridLeanCheckResult } from "@/lib/lean/types";
 
 export type VerificationStatus = "idle" | "correct" | "incorrect";
 
@@ -14,7 +15,7 @@ export interface LessonRunnerState {
   readonly stepIndex: number;
   readonly selectedOptionId: string | null;
   readonly codeValue: string;
-  readonly codeCheckResult: CheckResult | null;
+  readonly codeCheckResult: HybridLeanCheckResult | CheckResult | null;
   readonly status: VerificationStatus;
   readonly hintVisible: boolean;
   readonly isCompleted: boolean;
@@ -213,6 +214,32 @@ export function toggleHint(state: LessonRunnerState): LessonRunnerState {
   };
 }
 
+export function applyCodeCheckResult(
+  lesson: Lesson,
+  state: LessonRunnerState,
+  result: HybridLeanCheckResult | CheckResult
+): LessonRunnerState {
+  const step = getCurrentStep(lesson, state);
+  if (state.status === "correct" || step.type !== "code-write") return state;
+
+  const previousAttempts = state.attemptsByStep[step.id] ?? 0;
+  const isCorrect = result.ok && result.accomplished;
+
+  return {
+    ...state,
+    codeCheckResult: result,
+    status: isCorrect ? "correct" : "incorrect",
+    attemptsByStep: {
+      ...state.attemptsByStep,
+      [step.id]: previousAttempts + 1,
+    },
+    firstTryCorrectCount:
+      isCorrect && previousAttempts === 0
+        ? state.firstTryCorrectCount + 1
+        : state.firstTryCorrectCount,
+  };
+}
+
 export function checkCurrentStep(
   lesson: Lesson,
   state: LessonRunnerState
@@ -222,23 +249,8 @@ export function checkCurrentStep(
 
   if (step.type === "code-write") {
     if (!state.codeValue.trim()) return state;
-    const previousAttempts = state.attemptsByStep[step.id] ?? 0;
     const result = checkLeanProof(state.codeValue, step.starterCode);
-    const isCorrect = result.ok && result.accomplished;
-
-    return {
-      ...state,
-      codeCheckResult: result,
-      status: isCorrect ? "correct" : "incorrect",
-      attemptsByStep: {
-        ...state.attemptsByStep,
-        [step.id]: previousAttempts + 1,
-      },
-      firstTryCorrectCount:
-        isCorrect && previousAttempts === 0
-          ? state.firstTryCorrectCount + 1
-          : state.firstTryCorrectCount,
-    };
+    return applyCodeCheckResult(lesson, state, result);
   }
 
   if (!isOptionInteractiveStep(step) || !state.selectedOptionId) return state;

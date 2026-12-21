@@ -188,6 +188,7 @@ export const COMMUNITY_COPY = {
     replyLabel: "پاسخ",
     runLabel: "اجرا",
     rerunLabel: "اجرای مجدد",
+    runningLabel: "در حال بررسی...",
     verifiedStatus: "اثبات کامل و بدون خطاست (واجد شرایط نشان ∎ اثبات تأییدشده)",
     openGoalsPrefix: "هدف‌های باز باقی‌مانده",
     errorLinePrefix: "خط",

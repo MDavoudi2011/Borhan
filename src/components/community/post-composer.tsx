@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -32,6 +32,7 @@ import {
   sanitizeLeanCode,
 } from "@/engine/community-schema";
 import { createForumPost } from "@/lib/community";
+import { triggerLeanWarmup } from "@/lib/lean/client";
 import type { ForumPostType, ForumTagSlug } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +92,10 @@ export function PostComposer() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+
+  useEffect(() => {
+    triggerLeanWarmup();
+  }, []);
 
   function toggleTag(slug: ForumTagSlug): void {
     setTags((prev) => {

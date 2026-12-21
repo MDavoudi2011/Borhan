@@ -19,6 +19,8 @@ import {
 } from "@/engine/practice-storage";
 import { useProgress } from "@/engine/use-progress";
 import { clearAppCachePrefix } from "@/lib/app-cache";
+import { checkLeanProofRemote, triggerLeanWarmup } from "@/lib/lean/client";
+import type { HybridLeanCheckResult } from "@/lib/lean/types";
 import { createClient } from "@/lib/supabase/client";
 import type { PracticeDifficulty } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
@@ -75,17 +77,29 @@ export function CodeWorkspace({
   const splitContainerRef = useRef<HTMLDivElement>(null);
   const editorColumnRef = useRef<HTMLDivElement>(null);
   const startedAtRef = useRef<number | null>(null);
+  const checkingRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     startedAtRef.current = Date.now();
   }, [entityId]);
+
+  useEffect(() => {
+    triggerLeanWarmup();
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const initialPreview = useMemo(() => {
     const withoutSorry = starterCode.replace(/\bsorry\b/g, "");
     return checkLeanProof(withoutSorry);
   }, [starterCode]);
 
-  const [result, setResult] = useState<CheckResult | null>(initialPreview);
+  const [result, setResult] = useState<HybridLeanCheckResult | CheckResult | null>(
+    initialPreview
+  );
+  const [isChecking, setIsChecking] = useState(false);
   const [rewardState, setRewardState] = useState<WorkspaceRewardState>({
     kind: "idle",
   });
@@ -131,18 +145,45 @@ export function CodeWorkspace({
       });
   }, [user, mode, entityId, xpReward, refreshRemoteProgress]);
 
-  const handleRun = useCallback(() => {
-    const check = checkLeanProof(code, starterCode);
-    setResult(check);
-    if (check.ok && check.accomplished) {
-      const started = startedAtRef.current ?? Date.now();
-      setElapsedFormatted(formatDurationMMSS((Date.now() - started) / 1000));
-      persistCompletion();
-      setShowCompletionView(true);
+  const handleRun = useCallback(async () => {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setIsChecking(true);
+
+    try {
+      const check = await checkLeanProofRemote({
+        code,
+        expectedStarterCode: starterCode,
+        mode: "practice",
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setResult(check);
+      if (check.ok && check.accomplished) {
+        const started = startedAtRef.current ?? Date.now();
+        setElapsedFormatted(formatDurationMMSS((Date.now() - started) / 1000));
+        persistCompletion();
+        setShowCompletionView(true);
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+      checkingRef.current = false;
+      setIsChecking(false);
     }
   }, [code, starterCode, persistCompletion]);
 
   const handleReset = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    checkingRef.current = false;
+    setIsChecking(false);
     setCode(starterCode);
     setResult(initialPreview);
     setShowCompletionView(false);
@@ -278,9 +319,10 @@ export function CodeWorkspace({
                 <LeanCodeEditor
                   value={code}
                   onChange={setCode}
-                  onRun={handleRun}
+                  onRun={() => void handleRun()}
                   onReset={handleReset}
                   errorLine={result?.error?.line}
+                  isRunning={isChecking}
                 />
               </div>
 

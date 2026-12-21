@@ -1,18 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Code2,
   Eye,
   Trash2,
 } from "lucide-react";
 import { LeanCodeEditor } from "@/components/practice/lean-code-editor";
+import { LeanEngineBadge } from "@/components/ui/lean-engine-badge";
 import { MathText } from "@/components/ui/math-text";
 import { COMMUNITY_COPY } from "@/data/community";
-import { checkLeanProof, type CheckResult } from "@/engine/lean-checker";
 import { toPersianDigits } from "@/lib/format";
+import { checkLeanProofRemote } from "@/lib/lean/client";
+import type { HybridLeanCheckResult } from "@/lib/lean/types";
 import { cn } from "@/lib/utils";
 
 export interface MarkdownLeanEditorProps {
@@ -43,10 +46,29 @@ export function MarkdownLeanEditor({
   bodyId,
 }: MarkdownLeanEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
-  const [checkResult, setCheckResult] = useState<CheckResult | null>(null);
+  const [checkResult, setCheckResult] = useState<HybridLeanCheckResult | null>(
+    null
+  );
+  const [isRunning, setIsRunning] = useState(false);
+  const runningRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  function cancelPendingRun(): void {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    runningRef.current = false;
+    setIsRunning(false);
+  }
 
   function handleToggleCode(): void {
     if (codeEnabled) {
+      cancelPendingRun();
       onCodeEnabledChange(false);
       onLeanCodeChange("");
       setCheckResult(null);
@@ -58,11 +80,35 @@ export function MarkdownLeanEditor({
     }
   }
 
-  function handleRunCheck(): void {
-    setCheckResult(checkLeanProof(leanCode));
+  async function handleRunCheck(): Promise<void> {
+    if (runningRef.current) return;
+    runningRef.current = true;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setIsRunning(true);
+
+    try {
+      const next = await checkLeanProofRemote({
+        code: leanCode,
+        mode: "community",
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setCheckResult(next);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+      runningRef.current = false;
+      setIsRunning(false);
+    }
   }
 
   function handleResetCode(): void {
+    cancelPendingRun();
     onLeanCodeChange(defaultLeanTemplate);
     setCheckResult(null);
   }
@@ -156,43 +202,68 @@ export function MarkdownLeanEditor({
                 onLeanCodeChange(next);
                 if (checkResult) setCheckResult(null);
               }}
-              onRun={handleRunCheck}
+              onRun={() => void handleRunCheck()}
               onReset={handleResetCode}
               errorLine={checkResult?.error?.line}
+              isRunning={isRunning}
             />
           </div>
 
           {checkResult ? (
             isVerified ? (
-              <div className="animate-step-enter flex items-center gap-2 rounded-xl border border-success-border bg-success-surface px-3 py-2.5 text-xs font-semibold text-success-foreground">
-                <CheckCircle2
-                  aria-hidden="true"
-                  strokeWidth={2.2}
-                  className="size-4 shrink-0 text-success"
-                />
-                <span>
-                  {showVerifiedPreviewHint
-                    ? COMMUNITY_COPY.composer.verifiedPreviewReady
-                    : COMMUNITY_COPY.leanRunner.verifiedStatus}
-                </span>
+              <div className="animate-step-enter flex flex-wrap items-center justify-between gap-2 rounded-xl border border-success-border bg-success-surface px-3 py-2.5 text-xs font-semibold text-success-foreground">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2
+                    aria-hidden="true"
+                    strokeWidth={2.2}
+                    className="size-4 shrink-0 text-success"
+                  />
+                  <span>
+                    {showVerifiedPreviewHint
+                      ? COMMUNITY_COPY.composer.verifiedPreviewReady
+                      : COMMUNITY_COPY.leanRunner.verifiedStatus}
+                  </span>
+                </div>
+                <LeanEngineBadge engine={checkResult.engine} />
               </div>
             ) : (
               <div className="animate-step-enter flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+                <div className="flex justify-end">
+                  <LeanEngineBadge engine={checkResult.engine} />
+                </div>
+
                 {checkResult.error ? (
-                  <div className="flex items-start gap-2 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-foreground">
-                    <AlertCircle
-                      aria-hidden="true"
-                      strokeWidth={2}
-                      className="mt-0.5 size-4 shrink-0 text-destructive"
-                    />
-                    <span>
-                      <strong>
-                        {COMMUNITY_COPY.leanRunner.errorLinePrefix}{" "}
-                        {toPersianDigits(checkResult.error.line)}:
-                      </strong>{" "}
-                      {checkResult.error.messageFa}
-                    </span>
-                  </div>
+                  checkResult.warmingUp ? (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2 rounded-lg border border-hint-border bg-hint-surface px-3 py-2 text-xs text-hint-foreground"
+                    >
+                      <Clock
+                        aria-hidden="true"
+                        strokeWidth={2}
+                        className="mt-0.5 size-4 shrink-0 text-hint"
+                      />
+                      <span>{checkResult.error.messageFa}</span>
+                    </div>
+                  ) : (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-foreground"
+                    >
+                      <AlertCircle
+                        aria-hidden="true"
+                        strokeWidth={2}
+                        className="mt-0.5 size-4 shrink-0 text-destructive"
+                      />
+                      <span>
+                        <strong>
+                          {COMMUNITY_COPY.leanRunner.errorLinePrefix}{" "}
+                          {toPersianDigits(checkResult.error.line)}:
+                        </strong>{" "}
+                        {checkResult.error.messageFa}
+                      </span>
+                    </div>
+                  )
                 ) : null}
 
                 {checkResult.goals.length > 0 ? (
@@ -200,6 +271,11 @@ export function MarkdownLeanEditor({
                     dir="ltr"
                     className="overflow-x-auto rounded-lg border border-border bg-surface-code px-3 py-2 text-left font-mono text-xs leading-6"
                   >
+                    {checkResult.goals[0].caseLabel ? (
+                      <div className="mb-1 text-[11px] font-semibold text-code-keyword">
+                        {checkResult.goals[0].caseLabel}
+                      </div>
+                    ) : null}
                     {checkResult.goals[0].hypotheses.map((h) => (
                       <div key={h.name} className="whitespace-pre">
                         <span className="text-foreground">{h.name}</span>

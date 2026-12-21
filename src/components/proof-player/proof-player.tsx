@@ -44,6 +44,7 @@ export function ProofPlayer({
     canCheck,
     canAdvance,
     isLastStep,
+    isChecking,
     completionSummary,
     onSelectOption,
     onCodeChange,
@@ -112,6 +113,7 @@ export function ProofPlayer({
               status={state.status}
               feedback={feedback}
               hintVisible={state.hintVisible}
+              isChecking={isChecking}
               onSelectOption={onSelectOption}
               onCodeChange={onCodeChange}
               onResetCode={onResetCode}
@@ -144,6 +146,7 @@ export function ProofPlayer({
           canCheck={canCheck}
           canAdvance={canAdvance}
           isLastStep={isLastStep}
+          isChecking={isChecking}
           checkLabel={currentStep.type === "code-write" ? "بررسی اثبات" : "بررسی"}
           finishLabel={finishLabel}
           onToggleHint={onToggleHint}

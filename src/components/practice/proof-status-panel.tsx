@@ -1,8 +1,10 @@
-import { AlertCircle, CheckCircle2, Terminal } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LeanEngineBadge } from "@/components/ui/lean-engine-badge";
 import { PRACTICE_COPY } from "@/data/practice";
 import type { CheckResult } from "@/engine/lean-checker";
 import { toPersianDigits } from "@/lib/format";
+import type { HybridLeanCheckResult } from "@/lib/lean/types";
 
 export type WorkspaceRewardState =
   | { readonly kind: "idle" }
@@ -12,7 +14,7 @@ export type WorkspaceRewardState =
   | { readonly kind: "guest"; readonly potentialXp: number };
 
 export interface ProofStatusPanelProps {
-  result: CheckResult | null;
+  result: HybridLeanCheckResult | CheckResult | null;
   onOpenCompletion?: () => void;
 }
 
@@ -44,6 +46,9 @@ export function ProofStatusPanel({
 }: ProofStatusPanelProps) {
   const isAccomplished = Boolean(result?.ok && result.accomplished);
   const hasError = Boolean(result?.error);
+  const engine =
+    result && "engine" in result ? result.engine : undefined;
+  const isWarmingUp = Boolean(result && "warmingUp" in result && result.warmingUp);
 
   return (
     <section
@@ -60,12 +65,15 @@ export function ProofStatusPanel({
           <span>{PRACTICE_COPY.workspace.statusHeading}</span>
         </span>
 
-        {result && !isAccomplished && result.goals.length > 0 ? (
-          <span className="font-sans text-[11px] font-medium text-muted-foreground">
-            {PRACTICE_COPY.workspace.openGoalsPrefix}:{" "}
-            {toPersianDigits(result.goals.length)}
-          </span>
-        ) : null}
+        <div className="flex items-center gap-2.5">
+          {engine ? <LeanEngineBadge engine={engine} /> : null}
+          {result && !isAccomplished && result.goals.length > 0 ? (
+            <span className="font-sans text-[11px] font-medium text-muted-foreground">
+              {PRACTICE_COPY.workspace.openGoalsPrefix}:{" "}
+              {toPersianDigits(result.goals.length)}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
@@ -99,22 +107,36 @@ export function ProofStatusPanel({
         ) : (
           <div className="flex flex-col gap-2.5">
             {hasError && result.error ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-xs leading-[1.75] text-destructive-foreground"
-              >
-                <AlertCircle
-                  aria-hidden="true"
-                  strokeWidth={2}
-                  className="mt-0.5 size-4 shrink-0 text-destructive"
-                />
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-sans font-bold">
-                    خط {toPersianDigits(result.error.line)}
-                  </span>
-                  <span>{result.error.messageFa}</span>
+              isWarmingUp ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-xl border border-hint-border bg-hint-surface px-3 py-2.5 text-xs leading-[1.75] text-hint-foreground"
+                >
+                  <Clock
+                    aria-hidden="true"
+                    strokeWidth={2}
+                    className="mt-0.5 size-4 shrink-0 text-hint"
+                  />
+                  <span className="min-w-0">{result.error.messageFa}</span>
                 </div>
-              </div>
+              ) : (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-xs leading-[1.75] text-destructive-foreground"
+                >
+                  <AlertCircle
+                    aria-hidden="true"
+                    strokeWidth={2}
+                    className="mt-0.5 size-4 shrink-0 text-destructive"
+                  />
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-sans font-bold">
+                      خط {toPersianDigits(result.error.line)}
+                    </span>
+                    <span>{result.error.messageFa}</span>
+                  </div>
+                </div>
+              )
             ) : null}
 
             {result.goals.map((goal, idx) => {
@@ -131,7 +153,13 @@ export function ProofStatusPanel({
                     </div>
                   ) : null}
 
-                  <div className="space-y-0.5">
+                  {goal.caseLabel ? (
+                    <div className="mb-1 text-[11px] font-semibold text-code-keyword">
+                      {goal.caseLabel}
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-col gap-0.5">
                     {grouped.map((hyp) => (
                       <div key={hyp.names} className="whitespace-pre">
                         <span className="text-foreground">{hyp.names}</span>

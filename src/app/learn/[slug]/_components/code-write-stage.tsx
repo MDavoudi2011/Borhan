@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { AlertCircle, CheckCircle2, Terminal } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Terminal } from "lucide-react";
 import { LeanCodeEditor } from "@/components/practice/lean-code-editor";
+import { LeanEngineBadge } from "@/components/ui/lean-engine-badge";
 import { PRACTICE_COPY } from "@/data/practice";
 import type { CheckResult } from "@/engine/lean-checker";
 import {
@@ -10,6 +11,7 @@ import {
   type VerificationStatus,
 } from "@/engine/lesson-runner";
 import { toPersianDigits } from "@/lib/format";
+import type { HybridLeanCheckResult } from "@/lib/lean/types";
 import { cn } from "@/lib/utils";
 
 interface GroupedHypothesis {
@@ -35,8 +37,9 @@ function groupHypotheses(
 export interface CodeWriteStageProps {
   starterCode: string;
   code: string;
-  checkResult: CheckResult | null;
+  checkResult: HybridLeanCheckResult | CheckResult | null;
   status: VerificationStatus;
+  isChecking?: boolean;
   onCodeChange: (next: string) => void;
   onResetCode: () => void;
   onCheck: () => void;
@@ -47,6 +50,7 @@ export function CodeWriteStage({
   code,
   checkResult,
   status,
+  isChecking = false,
   onCodeChange,
   onResetCode,
   onCheck,
@@ -59,6 +63,11 @@ export function CodeWriteStage({
   const displayResult = checkResult ?? initialPreview;
   const isAccomplished = status === "correct";
   const hasError = Boolean(checkResult?.error);
+  const engine =
+    checkResult && "engine" in checkResult ? checkResult.engine : undefined;
+  const isWarmingUp = Boolean(
+    checkResult && "warmingUp" in checkResult && checkResult.warmingUp
+  );
   const isIncomplete =
     status === "incorrect" && !hasError && displayResult.goals.length > 0;
 
@@ -81,6 +90,7 @@ export function CodeWriteStage({
           onReset={onResetCode}
           errorLine={checkResult?.error?.line}
           compactRunButton
+          isRunning={isChecking}
         />
       </div>
 
@@ -98,41 +108,58 @@ export function CodeWriteStage({
             <span>{PRACTICE_COPY.workspace.statusHeading}</span>
           </span>
 
-          {isAccomplished ? (
-            <span
-              dir="ltr"
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-success"
-            >
-              <CheckCircle2 aria-hidden="true" strokeWidth={2.2} className="size-3.5" />
-              <span>{PRACTICE_COPY.workspace.verifiedSub}</span>
-            </span>
-          ) : displayResult.goals.length > 0 ? (
-            <span className="font-sans text-[11px] font-medium text-muted-foreground">
-              {PRACTICE_COPY.workspace.openGoalsPrefix}:{" "}
-              {toPersianDigits(displayResult.goals.length)}
-            </span>
-          ) : null}
+          <div className="flex items-center gap-2.5">
+            {engine ? <LeanEngineBadge engine={engine} /> : null}
+            {isAccomplished ? (
+              <span
+                dir="ltr"
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-success"
+              >
+                <CheckCircle2 aria-hidden="true" strokeWidth={2.2} className="size-3.5" />
+                <span>{PRACTICE_COPY.workspace.verifiedSub}</span>
+              </span>
+            ) : displayResult.goals.length > 0 ? (
+              <span className="font-sans text-[11px] font-medium text-muted-foreground">
+                {PRACTICE_COPY.workspace.openGoalsPrefix}:{" "}
+                {toPersianDigits(displayResult.goals.length)}
+              </span>
+            ) : null}
+          </div>
         </div>
 
         {!isAccomplished ? (
           <div className="flex flex-col gap-2 p-2.5 sm:gap-2.5 sm:p-3.5">
             {hasError && checkResult?.error ? (
-              <div
-                role="alert"
-                className="flex flex-col gap-1 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-xs leading-[1.7] text-destructive-foreground"
-              >
-                <div className="flex items-center gap-1.5">
-                  <AlertCircle
+              isWarmingUp ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-xl border border-hint-border bg-hint-surface px-3 py-2.5 text-xs leading-[1.7] text-hint-foreground"
+                >
+                  <Clock
                     aria-hidden="true"
                     strokeWidth={2}
-                    className="size-3.5 shrink-0 text-destructive"
+                    className="mt-0.5 size-3.5 shrink-0 text-hint"
                   />
-                  <span className="font-sans font-bold">
-                    خط {toPersianDigits(checkResult.error.line)}
-                  </span>
+                  <span className="min-w-0">{checkResult.error.messageFa}</span>
                 </div>
-                <span className="min-w-0">{checkResult.error.messageFa}</span>
-              </div>
+              ) : (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-1 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2.5 text-xs leading-[1.7] text-destructive-foreground"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <AlertCircle
+                      aria-hidden="true"
+                      strokeWidth={2}
+                      className="size-3.5 shrink-0 text-destructive"
+                    />
+                    <span className="font-sans font-bold">
+                      خط {toPersianDigits(checkResult.error.line)}
+                    </span>
+                  </div>
+                  <span className="min-w-0">{checkResult.error.messageFa}</span>
+                </div>
+              )
             ) : isIncomplete ? (
               <div
                 role="alert"
@@ -161,6 +188,12 @@ export function CodeWriteStage({
                   {displayResult.goals.length > 1 ? (
                     <div className="mb-1 text-[11px] font-semibold text-muted-foreground">
                       Goal {idx + 1} / {displayResult.goals.length}
+                    </div>
+                  ) : null}
+
+                  {goal.caseLabel ? (
+                    <div className="mb-1 text-[11px] font-semibold text-code-keyword">
+                      {goal.caseLabel}
                     </div>
                   ) : null}
 

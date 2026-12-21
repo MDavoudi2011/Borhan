@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Play, RotateCcw } from "lucide-react";
+import { Loader2, Play, RotateCcw } from "lucide-react";
 import { EditorAutocomplete } from "@/components/practice/editor-autocomplete";
 import type { ProofTokenKind } from "@/components/ui/proof-block";
 import { PRACTICE_COPY } from "@/data/practice";
@@ -50,6 +50,7 @@ export interface LeanCodeEditorProps {
   errorLine?: number;
   hideRunButton?: boolean;
   compactRunButton?: boolean;
+  isRunning?: boolean;
 }
 
 export function LeanCodeEditor({
@@ -60,6 +61,7 @@ export function LeanCodeEditor({
   errorLine,
   hideRunButton = false,
   compactRunButton = false,
+  isRunning = false,
 }: LeanCodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
@@ -189,6 +191,7 @@ export function LeanCodeEditor({
       event.key === "Enter"
     ) {
       event.preventDefault();
+      if (isRunning) return;
       setCompletion(null);
       onRun();
       return;
@@ -326,17 +329,37 @@ export function LeanCodeEditor({
               type="button"
               dir="rtl"
               onClick={onRun}
+              disabled={isRunning}
+              aria-busy={isRunning}
               title={`${PRACTICE_COPY.workspace.runLabel} (Shift+Enter / Ctrl+Enter)`}
-              aria-label={PRACTICE_COPY.workspace.runLabel}
+              aria-label={
+                isRunning
+                  ? PRACTICE_COPY.workspace.runningLabel
+                  : PRACTICE_COPY.workspace.runLabel
+              }
               className={cn(
-                "inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary-border bg-primary px-2 text-xs font-bold text-primary-foreground shadow-[1.5px_1.5px_0_0_var(--primary-border)] transition-[color,background-color,transform,box-shadow] duration-150 hover:bg-primary-hover active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary-border bg-primary px-2 text-xs font-bold text-primary-foreground shadow-[1.5px_1.5px_0_0_var(--primary-border)] transition-[color,background-color,transform,box-shadow] duration-150 hover:bg-primary-hover active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-80",
                 !compactRunButton && "sm:px-3"
               )}
             >
-              <Play aria-hidden="true" strokeWidth={2.2} className="size-3.5 shrink-0" />
+              {isRunning ? (
+                <Loader2
+                  aria-hidden="true"
+                  strokeWidth={2.2}
+                  className="size-3.5 shrink-0 animate-spin"
+                />
+              ) : (
+                <Play
+                  aria-hidden="true"
+                  strokeWidth={2.2}
+                  className="size-3.5 shrink-0"
+                />
+              )}
               {!compactRunButton ? (
                 <span className="hidden font-sans sm:inline">
-                  {PRACTICE_COPY.workspace.runLabel}
+                  {isRunning
+                    ? PRACTICE_COPY.workspace.runningLabel
+                    : PRACTICE_COPY.workspace.runLabel}
                 </span>
               ) : null}
             </button>

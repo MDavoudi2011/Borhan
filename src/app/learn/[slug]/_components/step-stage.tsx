@@ -7,6 +7,7 @@ import type { CheckResult } from "@/engine/lean-checker";
 import { toProofLines, toProofStatePreview } from "@/engine/lean-tokenizer";
 import type { StepFeedback, VerificationStatus } from "@/engine/lesson-runner";
 import type { LessonStep, ProofState, StepOption } from "@/engine/schema";
+import type { HybridLeanCheckResult } from "@/lib/lean/types";
 
 export interface StepStageProps {
   step: LessonStep;
@@ -14,10 +15,11 @@ export interface StepStageProps {
   selectedOptionId: string | null;
   selectedOption: StepOption | null;
   codeValue: string;
-  codeCheckResult: CheckResult | null;
+  codeCheckResult: HybridLeanCheckResult | CheckResult | null;
   status: VerificationStatus;
   feedback: StepFeedback | null;
   hintVisible: boolean;
+  isChecking?: boolean;
   onSelectOption: (optionId: string) => void;
   onCodeChange: (nextCode: string) => void;
   onResetCode: () => void;
@@ -34,6 +36,7 @@ export function StepStage({
   status,
   feedback,
   hintVisible,
+  isChecking = false,
   onSelectOption,
   onCodeChange,
   onResetCode,
@@ -69,6 +72,7 @@ export function StepStage({
           code={codeValue}
           checkResult={codeCheckResult}
           status={status}
+          isChecking={isChecking}
           onCodeChange={onCodeChange}
           onResetCode={onResetCode}
           onCheck={onCheck}

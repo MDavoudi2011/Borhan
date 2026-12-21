@@ -99,6 +99,7 @@ export interface ParsedProof {
 }
 
 export interface FormattedGoal {
+  readonly caseLabel?: string;
   readonly hypotheses: readonly { readonly name: string; readonly type: string }[];
   readonly target: string;
 }

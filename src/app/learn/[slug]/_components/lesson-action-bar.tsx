@@ -1,5 +1,6 @@
-import { Lightbulb } from "lucide-react";
+import { Lightbulb, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PRACTICE_COPY } from "@/data/practice";
 import type { VerificationStatus } from "@/engine/lesson-runner";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +11,7 @@ export interface LessonActionBarProps {
   canCheck: boolean;
   canAdvance: boolean;
   isLastStep: boolean;
+  isChecking?: boolean;
   checkLabel?: string;
   finishLabel?: string;
   onToggleHint: () => void;
@@ -24,6 +26,7 @@ export function LessonActionBar({
   canCheck,
   canAdvance,
   isLastStep,
+  isChecking = false,
   checkLabel = "بررسی",
   finishLabel = "پایان درس",
   onToggleHint,
@@ -36,7 +39,9 @@ export function LessonActionBar({
     ? isLastStep
       ? finishLabel
       : "ادامه"
-    : checkLabel;
+    : isChecking
+      ? PRACTICE_COPY.workspace.runningLabel
+      : checkLabel;
 
   return (
     <footer className="sticky bottom-0 z-10 border-t border-border bg-card/95 backdrop-blur-sm">
@@ -57,7 +62,8 @@ export function LessonActionBar({
         <Button
           type="button"
           variant={isVerifiedAdvance ? "success" : "default"}
-          disabled={!canAdvance && !canCheck}
+          disabled={isChecking || (!canAdvance && !canCheck)}
+          aria-busy={isChecking}
           onClick={canAdvance ? onAdvance : onCheck}
           className={cn(
             showHintButton
@@ -65,6 +71,14 @@ export function LessonActionBar({
               : "w-full px-5 sm:ms-auto sm:w-auto sm:px-6"
           )}
         >
+          {isChecking && !canAdvance ? (
+            <Loader2
+              aria-hidden="true"
+              strokeWidth={2.2}
+              data-icon="inline-start"
+              className="animate-spin"
+            />
+          ) : null}
           {primaryLabel}
         </Button>
       </div>
