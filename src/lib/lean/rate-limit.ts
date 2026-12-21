@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export interface RateLimitOptions {
   readonly maxRequests?: number;
   readonly windowMs?: number;
@@ -67,13 +69,49 @@ export function resetRateLimitBuckets(): void {
   buckets.clear();
 }
 
-export function getClientIpKey(request: Request): string {
+function sha256Prefix(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 16);
+}
+
+function extractClientIp(request: Request): string | null {
+  // Platform-managed single-hop headers cannot be forged by the client.
+  const vercel = request.headers.get("x-vercel-forwarded-for")?.trim();
+  if (vercel) return vercel.split(",")[0]?.trim() || null;
+
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
+  // Proxies append the real client address as the rightmost hop, so never
+  // trust the first value which an attacker can prepend freely.
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return `ip:${first}`;
+    const hops = forwarded.split(",").map((hop) => hop.trim()).filter(Boolean);
+    const rightmost = hops[hops.length - 1];
+    if (rightmost) return rightmost;
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return `ip:${realIp}`;
-  return "ip:anonymous";
+
+  return null;
+}
+
+function extractSessionKey(request: Request): string | null {
+  const cookie = request.headers.get("cookie");
+  if (!cookie) return null;
+
+  const authCookie = cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("sb-") && part.includes("-auth-token="));
+  if (!authCookie) return null;
+
+  return sha256Prefix(authCookie);
+}
+
+export function getClientIpKey(request: Request, scope: string): string {
+  const ip = extractClientIp(request);
+  if (ip) return `${scope}:ip:${ip}`;
+
+  const session = extractSessionKey(request);
+  if (session) return `${scope}:session:${session}`;
+
+  return `${scope}:anonymous`;
 }

@@ -19,7 +19,7 @@ const checkRequestSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const rateKey = getClientIpKey(request);
+    const rateKey = getClientIpKey(request, "lean-check");
     const limit = checkRateLimit(rateKey, {
       maxRequests: 25,
       windowMs: 60_000,

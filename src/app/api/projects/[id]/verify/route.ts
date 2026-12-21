@@ -26,7 +26,7 @@ type RouteContext = {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
-    const rateKey = getClientIpKey(request);
+    const rateKey = getClientIpKey(request, "project-verify");
     const limit = checkRateLimit(rateKey, {
       maxRequests: 25,
       windowMs: 60_000,
