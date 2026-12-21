@@ -16,6 +16,7 @@ import { EditProfileModal } from "@/components/profile/edit-profile-modal";
 import { PasswordModal } from "@/components/profile/password-modal";
 import { ProfileGuestView } from "@/components/profile/profile-guest-view";
 import { ProfileIdentityCard } from "@/components/profile/profile-identity-card";
+import { ProfileProjectsCard } from "@/components/profile/profile-projects-card";
 import { ProfileStatsGrid } from "@/components/profile/profile-stats-grid";
 import { ThemeSegmentedControl } from "@/components/profile/theme-segmented-control";
 import { ProfilePageSkeleton } from "@/components/ui/page-skeletons";
@@ -58,6 +59,7 @@ export function ProfileHub({
     clearAppCachePrefix("practice:");
     clearAppCachePrefix("leaderboard:");
     clearAppCachePrefix("community:");
+    clearAppCachePrefix("projects:");
     await signOut();
     router.replace("/");
     router.refresh();
@@ -184,6 +186,8 @@ export function ProfileHub({
               </span>
             </button>
           </section>
+
+          <ProfileProjectsCard userId={user.id} />
 
           {editOpen ? (
             <EditProfileModal

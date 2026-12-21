@@ -5,6 +5,7 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
+  FolderGit2,
   Heart,
   MessageSquare,
   PenLine,
@@ -153,11 +154,31 @@ export function PostDetailSidebar({
           </div>
         ) : null}
 
-        {post.linked_lesson_slug || post.linked_exercise_slug ? (
+        {post.linked_lesson_slug ||
+        post.linked_exercise_slug ||
+        post.linked_project_slug ? (
           <div className="flex flex-col gap-2 p-4">
             <h2 className="text-xs font-bold text-muted-foreground">
               {COMMUNITY_COPY.detail.sidebarContextTitle}
             </h2>
+            {post.linked_project_slug ? (
+              <Link
+                href={`/projects/${post.linked_project_slug}`}
+                className="flex min-h-[38px] items-center justify-between gap-2 rounded-xl bg-fork-surface px-3 py-1.5 text-xs font-semibold text-fork-foreground transition-colors hover:opacity-90"
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <FolderGit2
+                    aria-hidden="true"
+                    strokeWidth={1.85}
+                    className="size-3.5 shrink-0 text-fork"
+                  />
+                  <span className="truncate">
+                    {post.linked_project_title ?? "پروژهٔ مرتبط"}
+                  </span>
+                </span>
+              </Link>
+            ) : null}
+
             {post.linked_lesson_slug ? (
               <Link
                 href={`/learn/${post.linked_lesson_slug}`}

@@ -135,8 +135,34 @@ function renderInlineSegment(seg: InlineSegment, key: React.Key) {
   );
 }
 
+function renderRichInline(text: string): React.ReactNode {
+  const segments = tokenizeMathText(text);
+  return segments.map((seg, sIdx) => {
+    if (seg.kind === "bold") {
+      return (
+        <strong key={sIdx} className="font-bold text-foreground">
+          {seg.children.map((child, cIdx) =>
+            renderInlineSegment(child, `${sIdx}-${cIdx}`)
+          )}
+        </strong>
+      );
+    }
+    return renderInlineSegment(seg, sIdx);
+  });
+}
+
+function renderLinesWithBreaks(text: string): React.ReactNode {
+  const lines = text.split("\n");
+  return lines.map((line, idx) => (
+    <React.Fragment key={idx}>
+      {idx > 0 ? <br /> : null}
+      {renderRichInline(line)}
+    </React.Fragment>
+  ));
+}
+
 export function MathText({ text, className }: MathTextProps) {
-  const paragraphs = text.split(/\n{2,}/);
+  const blocks = text.replace(/\r\n/g, "\n").split(/\n{2,}/);
 
   return (
     <div
@@ -145,8 +171,8 @@ export function MathText({ text, className }: MathTextProps) {
         className
       )}
     >
-      {paragraphs.map((para, pIdx) => {
-        const trimmed = para.trim();
+      {blocks.map((block, bIdx) => {
+        const trimmed = block.trim();
         if (!trimmed) return null;
 
         if (
@@ -157,7 +183,7 @@ export function MathText({ text, className }: MathTextProps) {
           const html = renderKatex(trimmed.slice(2, -2).trim(), true);
           return (
             <div
-              key={pIdx}
+              key={bIdx}
               dir="ltr"
               className="overflow-x-auto rounded-xl border border-border bg-card px-3 py-2.5 text-center sm:px-4 sm:py-3"
               dangerouslySetInnerHTML={{ __html: html }}
@@ -165,22 +191,100 @@ export function MathText({ text, className }: MathTextProps) {
           );
         }
 
-        const segments = tokenizeMathText(trimmed);
+        const lines = trimmed.split("\n");
+        const firstLine = lines[0]?.trim() ?? "";
+        const headingMatch = /^(#{1,3})\s+([\s\S]+)$/.exec(firstLine);
+        if (headingMatch && lines.length === 1) {
+          const level = headingMatch[1].length;
+          const headingText = headingMatch[2].trim();
+          if (level === 1) {
+            return (
+              <h2
+                key={bIdx}
+                className="pt-1 text-base font-bold text-foreground sm:text-lg"
+              >
+                {renderRichInline(headingText)}
+              </h2>
+            );
+          }
+          if (level === 2) {
+            return (
+              <h3
+                key={bIdx}
+                className="pt-1 text-sm font-bold text-foreground sm:text-base"
+              >
+                {renderRichInline(headingText)}
+              </h3>
+            );
+          }
+          return (
+            <h4
+              key={bIdx}
+              className="pt-0.5 text-xs font-bold text-foreground sm:text-sm"
+            >
+              {renderRichInline(headingText)}
+            </h4>
+          );
+        }
+
+        const isBulletList =
+          lines.length > 0 &&
+          lines.every((line) => /^[-*]\s+/.test(line.trim()));
+        if (isBulletList) {
+          return (
+            <ul
+              key={bIdx}
+              className="flex list-disc flex-col gap-1.5 ps-5 marker:text-primary/70"
+            >
+              {lines.map((line, lIdx) => (
+                <li key={lIdx} className="[text-wrap:pretty]">
+                  {renderRichInline(line.trim().replace(/^[-*]\s+/, ""))}
+                </li>
+              ))}
+            </ul>
+          );
+        }
+
+        if (headingMatch && lines.length > 1) {
+          const level = headingMatch[1].length;
+          const headingText = headingMatch[2].trim();
+          const restLines = lines.slice(1);
+          const restIsList = restLines.every((l) => /^[-*]\s+/.test(l.trim()));
+          return (
+            <div key={bIdx} className="flex flex-col gap-2">
+              {level === 1 ? (
+                <h2 className="pt-1 text-base font-bold text-foreground sm:text-lg">
+                  {renderRichInline(headingText)}
+                </h2>
+              ) : level === 2 ? (
+                <h3 className="pt-1 text-sm font-bold text-foreground sm:text-base">
+                  {renderRichInline(headingText)}
+                </h3>
+              ) : (
+                <h4 className="pt-0.5 text-xs font-bold text-foreground sm:text-sm">
+                  {renderRichInline(headingText)}
+                </h4>
+              )}
+              {restIsList ? (
+                <ul className="flex list-disc flex-col gap-1.5 ps-5 marker:text-primary/70">
+                  {restLines.map((line, lIdx) => (
+                    <li key={lIdx} className="[text-wrap:pretty]">
+                      {renderRichInline(line.trim().replace(/^[-*]\s+/, ""))}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="[text-wrap:pretty]">
+                  {renderLinesWithBreaks(restLines.join("\n"))}
+                </p>
+              )}
+            </div>
+          );
+        }
 
         return (
-          <p key={pIdx} className="[text-wrap:pretty]">
-            {segments.map((seg, sIdx) => {
-              if (seg.kind === "bold") {
-                return (
-                  <strong key={sIdx} className="font-bold text-foreground">
-                    {seg.children.map((child, cIdx) =>
-                      renderInlineSegment(child, `${sIdx}-${cIdx}`)
-                    )}
-                  </strong>
-                );
-              }
-              return renderInlineSegment(seg, sIdx);
-            })}
+          <p key={bIdx} className="[text-wrap:pretty]">
+            {renderLinesWithBreaks(trimmed)}
           </p>
         );
       })}

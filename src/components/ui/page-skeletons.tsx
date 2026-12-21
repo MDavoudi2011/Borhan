@@ -374,3 +374,91 @@ export function CommunityDetailSkeleton() {
     </div>
   );
 }
+
+export function ProjectsCardsSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      className="grid grid-cols-1 gap-3.5 md:grid-cols-2"
+    >
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="h-5 w-3/5 animate-pulse rounded bg-muted/70" />
+            <div className="h-5 w-16 animate-pulse rounded-full bg-muted/55" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="h-3.5 w-full animate-pulse rounded bg-muted/45" />
+            <div className="h-3.5 w-4/5 animate-pulse rounded bg-muted/45" />
+          </div>
+          <div className="flex gap-2">
+            <div className="h-5 w-14 animate-pulse rounded bg-muted/50" />
+            <div className="h-5 w-12 animate-pulse rounded bg-muted/45" />
+          </div>
+          <div className="flex items-center justify-between border-t border-border/60 pt-3">
+            <div className="flex items-center gap-2">
+              <div className="size-6 animate-pulse rounded-full bg-muted/60" />
+              <div className="h-3.5 w-20 animate-pulse rounded bg-muted/55" />
+            </div>
+            <div className="flex gap-3">
+              <div className="h-5 w-10 animate-pulse rounded bg-muted/50" />
+              <div className="h-5 w-8 animate-pulse rounded bg-muted/45" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ProjectsDirectorySkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-5">
+      <div className="flex items-center justify-between">
+        <div className="h-8 w-44 animate-pulse rounded-lg bg-muted/70" />
+        <div className="h-10 w-28 animate-pulse rounded-xl bg-muted/65" />
+      </div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
+        <div className="hidden h-[360px] animate-pulse rounded-2xl border border-border bg-card lg:block" />
+        <div className="flex flex-col gap-4">
+          <div className="flex gap-2.5">
+            <div className="h-11 flex-1 animate-pulse rounded-xl bg-muted/60" />
+            <div className="h-11 w-36 animate-pulse rounded-xl bg-muted/55" />
+          </div>
+          <ProjectsCardsSkeleton />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ProjectWorkspaceSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-5">
+      <div className="h-5 w-44 animate-pulse rounded bg-muted/60" />
+      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="h-7 w-2/5 animate-pulse rounded-lg bg-muted/70" />
+          <div className="flex gap-2">
+            <div className="h-10 w-24 animate-pulse rounded-xl bg-muted/55" />
+            <div className="h-10 w-24 animate-pulse rounded-xl bg-muted/55" />
+            <div className="h-10 w-10 animate-pulse rounded-xl bg-muted/50" />
+          </div>
+        </div>
+        <div className="flex gap-2 border-t border-border/60 pt-3">
+          <div className="h-9 w-24 animate-pulse rounded-lg bg-muted/65" />
+          <div className="h-9 w-24 animate-pulse rounded-lg bg-muted/45" />
+          <div className="h-9 w-20 animate-pulse rounded-lg bg-muted/45" />
+          <div className="h-9 w-20 animate-pulse rounded-lg bg-muted/45" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[224px_minmax(0,1fr)]">
+        <div className="hidden h-[460px] animate-pulse rounded-2xl border border-border bg-card lg:block" />
+        <div className="h-[460px] animate-pulse rounded-2xl border border-border bg-card" />
+      </div>
+    </div>
+  );
+}

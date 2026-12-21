@@ -12,6 +12,16 @@ export type ForumTagSlug =
 export type ForumTargetType = "post" | "answer";
 export type ForumFeedFilter = "latest" | "unanswered" | "popular" | "solved";
 export type LeaderboardCategory = "xp" | "streak" | "community";
+export type ProjectVisibility = "public" | "private";
+export type ProjectTagSlug =
+  | "number-theory"
+  | "logic"
+  | "algebra"
+  | "induction"
+  | "combinatorics"
+  | "analysis"
+  | "algorithms"
+  | "sandbox";
 
 export interface LeaderboardCategoryEntryRow {
   user_id: string;
@@ -49,6 +59,9 @@ export interface ForumFeedItemRow {
   tags: string[];
   linked_lesson_slug: string | null;
   linked_exercise_slug: string | null;
+  linked_project_id?: string | null;
+  linked_project_slug?: string | null;
+  linked_project_title?: string | null;
   is_pinned: boolean;
   is_closed: boolean;
   accepted_answer_id: string | null;
@@ -74,6 +87,9 @@ export interface ForumPostDetailRow {
   tags: string[];
   linked_lesson_slug: string | null;
   linked_exercise_slug: string | null;
+  linked_project_id?: string | null;
+  linked_project_slug?: string | null;
+  linked_project_title?: string | null;
   is_pinned: boolean;
   is_closed: boolean;
   accepted_answer_id: string | null;
@@ -415,6 +431,7 @@ export interface Database {
           tags: string[];
           linked_lesson_slug: string | null;
           linked_exercise_slug: string | null;
+          linked_project_id: string | null;
           is_pinned: boolean;
           is_closed: boolean;
           accepted_answer_id: string | null;
@@ -433,6 +450,7 @@ export interface Database {
           tags?: string[];
           linked_lesson_slug?: string | null;
           linked_exercise_slug?: string | null;
+          linked_project_id?: string | null;
           is_pinned?: boolean;
           is_closed?: boolean;
           accepted_answer_id?: string | null;
@@ -451,6 +469,7 @@ export interface Database {
           tags?: string[];
           linked_lesson_slug?: string | null;
           linked_exercise_slug?: string | null;
+          linked_project_id?: string | null;
           is_pinned?: boolean;
           is_closed?: boolean;
           accepted_answer_id?: string | null;
@@ -545,6 +564,138 @@ export interface Database {
           target_id?: string;
           reason?: string;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      projects: {
+        Row: {
+          id: string;
+          owner_id: string;
+          slug: string;
+          title: string;
+          summary: string;
+          notes_md: string;
+          visibility: ProjectVisibility;
+          tags: string[];
+          forked_from_id: string | null;
+          is_verified: boolean;
+          last_verified_engine: "lean4-kernel" | "local-fallback" | null;
+          stars_count: number;
+          forks_count: number;
+          comments_count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id: string;
+          slug: string;
+          title: string;
+          summary?: string;
+          notes_md?: string;
+          visibility?: ProjectVisibility;
+          tags?: string[];
+          forked_from_id?: string | null;
+          is_verified?: boolean;
+          last_verified_engine?: "lean4-kernel" | "local-fallback" | null;
+          stars_count?: number;
+          forks_count?: number;
+          comments_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string;
+          slug?: string;
+          title?: string;
+          summary?: string;
+          notes_md?: string;
+          visibility?: ProjectVisibility;
+          tags?: string[];
+          forked_from_id?: string | null;
+          is_verified?: boolean;
+          last_verified_engine?: "lean4-kernel" | "local-fallback" | null;
+          stars_count?: number;
+          forks_count?: number;
+          comments_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      project_files: {
+        Row: {
+          id: string;
+          project_id: string;
+          name: string;
+          content: string;
+          order_index: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          name: string;
+          content?: string;
+          order_index?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          project_id?: string;
+          name?: string;
+          content?: string;
+          order_index?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      project_stars: {
+        Row: {
+          user_id: string;
+          project_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          project_id: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          project_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      project_comments: {
+        Row: {
+          id: string;
+          project_id: string;
+          author_id: string;
+          body: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          author_id: string;
+          body: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          project_id?: string;
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -647,6 +798,30 @@ export interface Database {
           p_limit?: number;
         };
         Returns: ForumContributorRow[];
+      };
+      can_read_project: {
+        Args: {
+          p_project_id: string;
+        };
+        Returns: boolean;
+      };
+      toggle_project_star: {
+        Args: {
+          p_project_id: string;
+        };
+        Returns: {
+          starred: boolean;
+          stars_count: number;
+        }[];
+      };
+      fork_project: {
+        Args: {
+          p_source_project_id: string;
+        };
+        Returns: {
+          id: string;
+          slug: string;
+        }[];
       };
     };
     Enums: Record<string, never>;

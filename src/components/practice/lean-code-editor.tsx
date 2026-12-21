@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Play, RotateCcw } from "lucide-react";
 import { EditorAutocomplete } from "@/components/practice/editor-autocomplete";
 import type { ProofTokenKind } from "@/components/ui/proof-block";
@@ -51,6 +51,7 @@ export interface LeanCodeEditorProps {
   hideRunButton?: boolean;
   compactRunButton?: boolean;
   isRunning?: boolean;
+  focusLine?: { readonly line: number; readonly tick: number } | null;
 }
 
 export function LeanCodeEditor({
@@ -62,6 +63,7 @@ export function LeanCodeEditor({
   hideRunButton = false,
   compactRunButton = false,
   isRunning = false,
+  focusLine = null,
 }: LeanCodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
@@ -83,6 +85,39 @@ export function LeanCodeEditor({
       ta.setSelectionRange(pos, pos);
     });
   }, []);
+
+  useEffect(() => {
+    if (!focusLine) return;
+    const ta = textareaRef.current;
+    if (!ta) return;
+
+    const targetIdx = Math.max(0, focusLine.line - 1);
+    const normalized = value.replace(/\r\n/g, "\n");
+    const splitLines = normalized.split("\n");
+    const clampedIdx = Math.min(targetIdx, Math.max(0, splitLines.length - 1));
+    let charOffset = 0;
+    for (let i = 0; i < clampedIdx; i++) {
+      charOffset += (splitLines[i]?.length ?? 0) + 1;
+    }
+    const lineEnd = charOffset + (splitLines[clampedIdx]?.length ?? 0);
+
+    const desiredScrollTop = Math.max(
+      0,
+      clampedIdx * LINE_HEIGHT_PX - Math.floor(ta.clientHeight / 3)
+    );
+
+    window.requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.scrollTop = desiredScrollTop;
+      if (preRef.current) preRef.current.scrollTop = desiredScrollTop;
+      if (gutterRef.current) gutterRef.current.scrollTop = desiredScrollTop;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(charOffset, lineEnd);
+    });
+    // Only react to explicit jump requests (tick/line changes).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusLine?.line, focusLine?.tick]);
 
   const updateCompletion = useCallback(
     (code: string, cursor: number, explicit = false) => {

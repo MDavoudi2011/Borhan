@@ -1,0 +1,94 @@
+import { NextResponse } from "next/server";
+import { createProjectCommentSchema } from "@/lib/projects/schemas";
+import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
+import type { ProjectCommentItem } from "@/lib/projects/types";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAuthenticatedUser } from "@/lib/supabase/server";
+
+const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+export async function POST(request: Request, context: RouteContext) {
+  try {
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "برای ثبت نظر باید وارد حساب کاربری خود شوید." },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const { id } = await context.params;
+    const access = await resolveProjectByIdOrSlug(id, user);
+    if (!access) {
+      return NextResponse.json(
+        { error: "پروژه مورد نظر یافت نشد." },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const rawBody: unknown = await request.json().catch(() => null);
+    const parsed = createProjectCommentSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "متن نظر نامعتبر است." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const admin = createAdminClient();
+    await admin
+      .from("profiles")
+      .upsert({ id: user.id }, { onConflict: "id", ignoreDuplicates: true });
+
+    const { data: inserted, error } = await admin
+      .from("project_comments")
+      .insert({
+        project_id: access.row.id,
+        author_id: user.id,
+        body: parsed.data.body,
+      })
+      .select("*")
+      .single();
+
+    if (error || !inserted) {
+      return NextResponse.json(
+        { error: "ثبت نظر ناموفق بود." },
+        { status: 500, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("display_name, avatar_url, reputation, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const comment: ProjectCommentItem = {
+      id: inserted.id,
+      project_id: inserted.project_id,
+      author_id: inserted.author_id,
+      author_name: profile?.display_name ?? null,
+      author_avatar_url: profile?.avatar_url ?? null,
+      author_reputation: profile?.reputation ?? 0,
+      author_role: profile?.role ?? "user",
+      body: inserted.body,
+      created_at: inserted.created_at,
+      updated_at: inserted.updated_at,
+    };
+
+    return NextResponse.json(
+      { comment },
+      { status: 201, headers: NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    console.error("[api/projects/[id]/comments] POST error:", err);
+    return NextResponse.json(
+      { error: "خطای غیرمنتظره در ثبت نظر." },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
+}

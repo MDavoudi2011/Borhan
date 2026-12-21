@@ -149,6 +149,7 @@ export interface CreatePostInput {
   readonly tags: readonly ForumTagSlug[];
   readonly linkedLessonSlug?: string | null;
   readonly linkedExerciseSlug?: string | null;
+  readonly linkedProjectId?: string | null;
 }
 
 export async function createForumPost(input: CreatePostInput): Promise<string> {
@@ -164,6 +165,7 @@ export async function createForumPost(input: CreatePostInput): Promise<string> {
       tags: [...input.tags],
       linked_lesson_slug: input.linkedLessonSlug ?? null,
       linked_exercise_slug: input.linkedExerciseSlug ?? null,
+      linked_project_id: input.linkedProjectId ?? null,
     })
     .select("id")
     .single();

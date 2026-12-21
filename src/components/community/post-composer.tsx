@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   BookOpen,
+  FolderGit2,
   HelpCircle,
   MessagesSquare,
   Send,
@@ -67,6 +68,7 @@ export function PostComposer() {
 
   const initialLesson = searchParams.get("lesson");
   const initialExercise = searchParams.get("exercise");
+  const initialProjectParam = searchParams.get("project")?.trim() ?? "";
 
   const [linkedLessonSlug, setLinkedLessonSlug] = useState<string | null>(
     isValidSlug(initialLesson) ? initialLesson.trim() : null
@@ -74,6 +76,40 @@ export function PostComposer() {
   const [linkedExerciseSlug, setLinkedExerciseSlug] = useState<string | null>(
     isValidSlug(initialExercise) ? initialExercise.trim() : null
   );
+  const [linkedProject, setLinkedProject] = useState<{
+    id: string;
+    slug: string;
+    title: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!initialProjectParam) return;
+    let active = true;
+    void fetch(`/api/projects/${encodeURIComponent(initialProjectParam)}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          payload: {
+            project?: { id: string; slug: string; title: string };
+          } | null
+        ) => {
+          if (!active || !payload?.project) return;
+          setLinkedProject({
+            id: payload.project.id,
+            slug: payload.project.slug,
+            title: payload.project.title,
+          });
+        }
+      )
+      .catch(() => {
+        // Ignore invalid project context safely
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialProjectParam]);
 
   const [postType, setPostType] = useState<ForumPostType>("question");
   const [title, setTitle] = useState("");
@@ -118,6 +154,7 @@ export function PostComposer() {
       tags,
       linkedLessonSlug,
       linkedExerciseSlug,
+      linkedProjectId: linkedProject?.id ?? null,
     });
 
     if (!parsed.success) {
@@ -139,6 +176,7 @@ export function PostComposer() {
         tags: parsed.data.tags,
         linkedLessonSlug: parsed.data.linkedLessonSlug ?? null,
         linkedExerciseSlug: parsed.data.linkedExerciseSlug ?? null,
+        linkedProjectId: parsed.data.linkedProjectId ?? null,
       });
       router.replace(`/community/${postId}`);
     } catch {
@@ -147,11 +185,13 @@ export function PostComposer() {
     }
   }
 
-  const nextUrl = linkedLessonSlug
-    ? `/community/new?lesson=${encodeURIComponent(linkedLessonSlug)}`
-    : linkedExerciseSlug
-      ? `/community/new?exercise=${encodeURIComponent(linkedExerciseSlug)}`
-      : "/community/new";
+  const nextUrl = linkedProject
+    ? `/community/new?project=${encodeURIComponent(linkedProject.slug)}`
+    : linkedLessonSlug
+      ? `/community/new?lesson=${encodeURIComponent(linkedLessonSlug)}`
+      : linkedExerciseSlug
+        ? `/community/new?exercise=${encodeURIComponent(linkedExerciseSlug)}`
+        : "/community/new";
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-8 lg:px-8">
@@ -208,8 +248,30 @@ export function PostComposer() {
             onSubmit={handleSubmit}
             className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 text-start sm:p-6"
           >
-            {linkedLessonSlug || linkedExerciseSlug ? (
+            {linkedLessonSlug || linkedExerciseSlug || linkedProject ? (
               <div className="flex flex-wrap items-center gap-2">
+                {linkedProject ? (
+                  <span className="inline-flex min-h-[34px] items-center gap-2 rounded-lg bg-fork-surface px-3 text-xs font-semibold text-fork-foreground">
+                    <FolderGit2
+                      aria-hidden="true"
+                      strokeWidth={1.85}
+                      className="size-3.5 text-fork"
+                    />
+                    <span>پروژهٔ مرتبط:</span>
+                    <span className="max-w-[200px] truncate">
+                      {linkedProject.title}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLinkedProject(null)}
+                      aria-label={COMMUNITY_COPY.composer.clearContextLabel}
+                      className="ms-1 rounded-md p-0.5 hover:bg-card/60"
+                    >
+                      <X aria-hidden="true" strokeWidth={2} className="size-3.5" />
+                    </button>
+                  </span>
+                ) : null}
+
                 {linkedLessonSlug ? (
                   <span className="inline-flex min-h-[34px] items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground">
                     <BookOpen

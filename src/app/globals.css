@@ -64,6 +64,16 @@
   --color-like-surface: var(--like-surface);
   --color-like-border: var(--like-border);
 
+  --color-star: var(--star);
+  --color-star-surface: var(--star-surface);
+  --color-star-border: var(--star-border);
+  --color-star-foreground: var(--star-foreground);
+
+  --color-fork: var(--fork);
+  --color-fork-surface: var(--fork-surface);
+  --color-fork-border: var(--fork-border);
+  --color-fork-foreground: var(--fork-foreground);
+
   /* Per-Unit Roadmap Chapter Palette (scoped via .unit-theme-0..5) */
   --color-unit-solid: var(--unit-solid);
   --color-unit-hover: var(--unit-hover);
@@ -141,6 +151,16 @@
   --like-surface: #ffe4ea;
   --like-border: #fda4af;
 
+  --star: #c27b0a;
+  --star-surface: #fef3d4;
+  --star-border: #e5b755;
+  --star-foreground: #7a4b00;
+
+  --fork: #0f7490;
+  --fork-surface: #e0f3f8;
+  --fork-border: #7ec4d8;
+  --fork-foreground: #0c4d61;
+
   /* Lean 4 Syntax Tokens */
   --code-keyword: #1a4ebf;
   --code-type: #0c7a50;
@@ -213,6 +233,16 @@
   --like: #fb7185;
   --like-surface: #2d141f;
   --like-border: #882946;
+
+  --star: #f4be4f;
+  --star-surface: #2e2410;
+  --star-border: #7d5c1c;
+  --star-foreground: #fde3a4;
+
+  --fork: #38bdf8;
+  --fork-surface: #0f2736;
+  --fork-border: #1e5b7a;
+  --fork-foreground: #bae6fd;
 
   /* Lean 4 Syntax Tokens */
   --code-keyword: #7bb4ff;

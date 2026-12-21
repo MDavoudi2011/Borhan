@@ -45,6 +45,7 @@ export const createPostSchema = z.object({
     .regex(SLUG_RE)
     .nullable()
     .optional(),
+  linkedProjectId: z.string().uuid().nullable().optional(),
 });
 
 export const updatePostSchema = z.object({

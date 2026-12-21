@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BookOpen, Check, Flag, Share2, Target } from "lucide-react";
+import { BookOpen, Check, Flag, FolderGit2, Share2, Target } from "lucide-react";
 import {
   AuthorMeta,
   ClosedBadge,
@@ -91,8 +91,26 @@ export function ForumQuestionCard({
         <BidiText text={post.title} />
       </h1>
 
-      {post.linked_lesson_slug || post.linked_exercise_slug ? (
+      {post.linked_lesson_slug ||
+      post.linked_exercise_slug ||
+      post.linked_project_slug ? (
         <div className="flex flex-wrap items-center gap-2 lg:hidden">
+          {post.linked_project_slug ? (
+            <Link
+              href={`/projects/${post.linked_project_slug}`}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-fork-surface px-3 text-xs font-semibold text-fork-foreground transition-colors hover:opacity-90"
+            >
+              <FolderGit2
+                aria-hidden="true"
+                strokeWidth={1.85}
+                className="size-3.5 shrink-0 text-fork"
+              />
+              <span className="max-w-[200px] truncate">
+                {post.linked_project_title ?? "پروژهٔ مرتبط"}
+              </span>
+            </Link>
+          ) : null}
+
           {post.linked_lesson_slug ? (
             <Link
               href={`/learn/${post.linked_lesson_slug}`}

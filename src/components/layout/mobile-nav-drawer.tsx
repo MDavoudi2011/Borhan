@@ -96,7 +96,8 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
         >
           {LANDING_NAV.links.map((item) => {
             const isActive =
-              item.href === "/community" && pathname.startsWith("/community");
+              (item.href === "/community" && pathname.startsWith("/community")) ||
+              (item.href === "/projects" && pathname.startsWith("/projects"));
             return (
               <Link
                 key={item.href}
