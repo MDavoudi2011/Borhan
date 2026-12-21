@@ -8,6 +8,7 @@ import {
 } from "@/lib/projects/lean-bundler";
 import { verifyProjectRequestSchema } from "@/lib/projects/schemas";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
+import { resolveFilesForVerification } from "@/lib/projects/verify-files";
 import type {
   MappedProjectDiagnostic,
   ProjectVerificationResponse,
@@ -68,16 +69,21 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const admin = createAdminClient();
-    let filesToVerify = parsed.data.files;
-
-    if (!filesToVerify || filesToVerify.length === 0) {
-      const { data: dbFiles } = await admin
-        .from("project_files")
-        .select("id, name, content, order_index")
-        .eq("project_id", access.row.id)
-        .order("order_index", { ascending: true });
-      filesToVerify = dbFiles ?? [];
-    }
+    const filesToVerify = await resolveFilesForVerification({
+      persist: access.canEdit && parsed.data.persist,
+      clientFiles: parsed.data.files,
+      loadStoredFiles: async () => {
+        const { data: dbFiles, error: dbFilesError } = await admin
+          .from("project_files")
+          .select("id, name, content, order_index")
+          .eq("project_id", access.row.id)
+          .order("order_index", { ascending: true });
+        if (dbFilesError) {
+          throw new Error(`Failed to load project files: ${dbFilesError.message}`);
+        }
+        return dbFiles ?? [];
+      },
+    });
 
     if (filesToVerify.length === 0) {
       return NextResponse.json(
