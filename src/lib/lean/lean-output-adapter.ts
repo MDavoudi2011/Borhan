@@ -29,6 +29,11 @@ function finalizeGoal(current: MutableGoal | null): FormattedGoal | null {
       };
 }
 
+function isHypothesisName(token: string): boolean {
+  if (!token || token === "case") return false;
+  return !/[:=(){}⟨⟩\[\],;→←↔∀∃∧∨¬≤≥≠⊢]/.test(token);
+}
+
 function pushHypothesisLine(
   target: MutableGoal,
   trimmedLine: string
@@ -42,10 +47,7 @@ function pushHypothesisLine(
   if (!lhsRaw || !rhsRaw) return false;
 
   const names = lhsRaw.split(/\s+/).filter(Boolean);
-  if (
-    names.length === 0 ||
-    !names.every((n) => /^[A-Za-z_✝][A-Za-z0-9_'✝.]*$/.test(n))
-  ) {
+  if (names.length === 0 || !names.every(isHypothesisName)) {
     return false;
   }
 
