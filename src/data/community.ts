@@ -245,6 +245,8 @@ export const COMMUNITY_COPY = {
   reportModal: {
     title: "گزارش تخلف",
     description: "علت گزارش را انتخاب کنید یا توضیح کوتاهی بنویسید:",
+    reasonGroupLabel: "علت گزارش",
+    customNoteLabel: "توضیح تکمیلی",
     customPlaceholder: "توضیح تکمیلی (اختیاری)...",
     submitLabel: "ارسال گزارش",
     submittingLabel: "در حال ارسال...",

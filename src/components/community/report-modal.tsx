@@ -92,23 +92,33 @@ export function ReportModal({
             {COMMUNITY_COPY.reportModal.description}
           </p>
 
-          <div className="flex flex-col gap-2">
+          <div
+            role="radiogroup"
+            aria-label={COMMUNITY_COPY.reportModal.reasonGroupLabel}
+            className="flex flex-col gap-2"
+          >
             {FORUM_REPORT_REASONS.map((reason) => {
               const active = selectedReason === reason;
               return (
-                <button
+                <label
                   key={reason}
-                  type="button"
-                  onClick={() => setSelectedReason(reason)}
                   className={cn(
-                    "min-h-[44px] rounded-xl border px-3.5 py-2 text-start text-xs font-medium transition-colors",
+                    "flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2 text-start text-xs font-medium transition-colors",
                     active
                       ? "border-primary bg-accent text-accent-foreground"
                       : "border-border bg-background text-foreground hover:bg-muted"
                   )}
                 >
-                  {reason}
-                </button>
+                  <input
+                    type="radio"
+                    name="report-reason"
+                    value={reason}
+                    checked={active}
+                    onChange={() => setSelectedReason(reason)}
+                    className="size-4 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <span>{reason}</span>
+                </label>
               );
             })}
           </div>
@@ -116,6 +126,7 @@ export function ReportModal({
           <textarea
             value={customNote}
             onChange={(e) => setCustomNote(e.target.value)}
+            aria-label={COMMUNITY_COPY.reportModal.customNoteLabel}
             rows={2}
             maxLength={350}
             placeholder={COMMUNITY_COPY.reportModal.customPlaceholder}

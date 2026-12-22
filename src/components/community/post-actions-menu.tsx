@@ -39,13 +39,61 @@ export function PostActionsMenu({
   const pathname = usePathname();
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const open = openMenuPath === pathname;
 
   useEffect(() => {
     if (!open) return;
 
+    menuRef.current
+      ?.querySelector<HTMLButtonElement>(
+        '[role="menuitem"]:not([disabled])'
+      )
+      ?.focus();
+
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") setOpenMenuPath(null);
+      if (event.key === "Escape") {
+        setOpenMenuPath(null);
+        triggerRef.current?.focus();
+        return;
+      }
+
+      if (
+        event.key !== "ArrowDown" &&
+        event.key !== "ArrowUp" &&
+        event.key !== "Home" &&
+        event.key !== "End"
+      ) {
+        return;
+      }
+
+      const items = Array.from(
+        menuRef.current?.querySelectorAll<HTMLButtonElement>(
+          '[role="menuitem"]:not([disabled])'
+        ) ?? []
+      );
+      if (items.length === 0) return;
+
+      const currentIndex = items.indexOf(
+        document.activeElement as HTMLButtonElement
+      );
+      let nextIndex = currentIndex;
+      if (event.key === "ArrowDown") {
+        nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+      } else if (event.key === "ArrowUp") {
+        nextIndex =
+          currentIndex < 0
+            ? items.length - 1
+            : (currentIndex - 1 + items.length) % items.length;
+      } else if (event.key === "Home") {
+        nextIndex = 0;
+      } else {
+        nextIndex = items.length - 1;
+      }
+
+      event.preventDefault();
+      items[nextIndex]?.focus();
     }
 
     function handlePointerDown(event: PointerEvent): void {
@@ -70,6 +118,7 @@ export function PostActionsMenu({
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -82,6 +131,7 @@ export function PostActionsMenu({
 
       {open ? (
         <div
+          ref={menuRef}
           role="menu"
           dir="rtl"
           className="animate-step-enter absolute end-0 top-full z-40 mt-1.5 w-44 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
