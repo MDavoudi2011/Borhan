@@ -14,6 +14,7 @@ import { ProjectsCardsSkeleton } from "@/components/ui/page-skeletons";
 import { RetryErrorCard } from "@/components/ui/retry-error-card";
 import { PROJECTS_COPY } from "@/data/projects";
 import { getAppCache, setAppCache } from "@/lib/app-cache";
+import { buildProjectsListCacheKey } from "@/lib/projects/cache-key";
 import { fetchProjects, toggleProjectStar } from "@/lib/projects/client";
 import { PROJECT_TAG_SLUGS } from "@/lib/projects/schemas";
 import type {
@@ -38,6 +39,7 @@ function parseInitialTag(raw: string | null): ProjectTagSlug | null {
 export function ProjectsDirectory() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const userId = user?.id ?? null;
 
   const [scope, setScope] = useState<ProjectScopeOption>(() =>
     parseInitialScope(searchParams.get("scope"))
@@ -61,14 +63,27 @@ export function ProjectsDirectory() {
 
   const effectiveScope: ProjectScopeOption =
     !user && (scope === "mine" || scope === "starred") ? "public" : scope;
-  const cacheKey = `projects:list:${effectiveScope}:${selectedTag ?? "all"}:${sort}:${debouncedSearch.toLowerCase()}`;
+  const cacheKey = buildProjectsListCacheKey(
+    userId,
+    effectiveScope,
+    selectedTag,
+    sort,
+    debouncedSearch
+  );
   const cachedInitial = getAppCache<ProjectListItem[]>(cacheKey);
 
   const [projects, setProjects] = useState<ProjectListItem[]>(
     cachedInitial ?? []
   );
+  const [projectsKey, setProjectsKey] = useState(cacheKey);
   const [loading, setLoading] = useState(!cachedInitial);
   const [error, setError] = useState(false);
+
+  const visibleProjects =
+    projectsKey === cacheKey ? projects : (cachedInitial ?? []);
+  const visibleLoading =
+    projectsKey === cacheKey ? loading : !cachedInitial;
+  const visibleError = projectsKey === cacheKey ? error : false;
 
   function applyFilterState(
     nextScope: ProjectScopeOption,
@@ -80,7 +95,13 @@ export function ProjectsDirectory() {
       !user && (nextScope === "mine" || nextScope === "starred")
         ? "public"
         : nextScope;
-    const nextKey = `projects:list:${nextEffScope}:${nextTag ?? "all"}:${nextSort}:${nextSearch.trim().toLowerCase()}`;
+    const nextKey = buildProjectsListCacheKey(
+      userId,
+      nextEffScope,
+      nextTag,
+      nextSort,
+      nextSearch
+    );
     const cached = getAppCache<ProjectListItem[]>(nextKey);
 
     setScope(nextScope);
@@ -90,15 +111,20 @@ export function ProjectsDirectory() {
 
     if (cached) {
       setProjects(cached);
+      setProjectsKey(nextKey);
       setLoading(false);
     } else {
+      setProjects([]);
+      setProjectsKey(nextKey);
       setLoading(true);
     }
   }
 
   useEffect(() => {
+    if (effectiveScope !== "public" && !userId) return;
+
     let active = true;
-    const hasCached = Boolean(getAppCache<ProjectListItem[]>(cacheKey));
+    const cached = getAppCache<ProjectListItem[]>(cacheKey);
 
     fetchProjects({
       scope: effectiveScope,
@@ -111,19 +137,30 @@ export function ProjectsDirectory() {
         if (!active) return;
         setAppCache(cacheKey, items);
         setProjects(items);
+        setProjectsKey(cacheKey);
         setError(false);
         setLoading(false);
       })
       .catch(() => {
         if (!active) return;
-        if (!hasCached) setError(true);
+        setProjects(cached ?? []);
+        setProjectsKey(cacheKey);
+        setError(!cached);
         setLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [cacheKey, effectiveScope, selectedTag, debouncedSearch, sort, reloadTick]);
+  }, [
+    cacheKey,
+    effectiveScope,
+    selectedTag,
+    debouncedSearch,
+    sort,
+    reloadTick,
+    userId,
+  ]);
 
   function handleClearAll(): void {
     setSearch("");
@@ -225,9 +262,9 @@ export function ProjectsDirectory() {
             }
           />
 
-          {loading ? (
+          {visibleLoading ? (
             <ProjectsCardsSkeleton />
-          ) : error ? (
+          ) : visibleError ? (
             <RetryErrorCard
               title={PROJECTS_COPY.directory.loadErrorTitle}
               description={PROJECTS_COPY.directory.loadErrorDescription}
@@ -237,7 +274,7 @@ export function ProjectsDirectory() {
                 setReloadTick((prev) => prev + 1);
               }}
             />
-          ) : projects.length === 0 ? (
+          ) : visibleProjects.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-5 py-10 text-center">
               <span className="flex size-11 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
                 <FolderGit2
@@ -265,7 +302,7 @@ export function ProjectsDirectory() {
               aria-label="فهرست پروژه‌ها"
               className="flex flex-col gap-3"
             >
-              {projects.map((project) => (
+              {visibleProjects.map((project) => (
                 <ProjectCard
                   key={project.id}
                   project={project}

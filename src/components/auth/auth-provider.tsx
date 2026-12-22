@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { User } from "@supabase/supabase-js";
+import { clearAppCachePrefix } from "@/lib/app-cache";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import type { ProfileRole } from "@/lib/supabase/types";
@@ -178,6 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const resetSignedOutState = useCallback(() => {
     clearProfileCache();
+    clearAppCachePrefix("projects:");
     verifiedUserIdRef.current = null;
     setUser(null);
     setDisplayName(null);
@@ -212,6 +214,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const sessionUser = session.user;
       if (verifiedUserIdRef.current !== sessionUser.id) {
+        clearAppCachePrefix("projects:");
         setVerified(false);
         setProfileLoaded(false);
       }
