@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 import {
   collectContentErrors,
   extractLessonsFromSql,
+  extractSummaryUpdateSlugs,
   validateLessonKinds,
+  validateSummaryMigrationSql,
   type ExtractedLesson,
 } from "../scripts/verify-content";
 
@@ -126,6 +128,112 @@ describe("content verification", () => {
     assert.ok(
       errors.some((error) =>
         error.includes("Non-exam lesson \"intro\" must not have lesson_kind 'exam'")
+      )
+    );
+  });
+
+  it("extracts summary update slugs for units and lessons", () => {
+    const sql = `update public.units as u
+set summary = v.summary
+from (
+  values
+    ('unit-0', 'one'),
+    ('unit-1', 'two')
+) as v(slug, summary)
+where u.slug = v.slug;
+update public.lessons as l
+set summary = v.summary
+from (
+  values
+    ('intro', 'a'),
+    ('unit-0-exam', 'b')
+) as v(slug, summary)
+where l.slug = v.slug;`;
+    assert.deepEqual(extractSummaryUpdateSlugs(sql, "units"), [
+      "unit-0",
+      "unit-1",
+    ]);
+    assert.deepEqual(extractSummaryUpdateSlugs(sql, "lessons"), [
+      "intro",
+      "unit-0-exam",
+    ]);
+  });
+
+  it("validates summary update slugs against live units and lessons", () => {
+    const sql = `update public.units as u
+set summary = v.summary
+from (
+  values
+    ('unit-0', 'one'),
+    ('unit-1', 'two')
+) as v(slug, summary)
+where u.slug = v.slug;
+update public.lessons as l
+set summary = v.summary
+from (
+  values
+    ('intro', 'a'),
+    ('unit-0-exam', 'b')
+) as v(slug, summary)
+where l.slug = v.slug;`;
+    assert.deepEqual(
+      validateSummaryMigrationSql(
+        sql,
+        ["intro", "unit-0-exam"],
+        ["unit-0", "unit-1"],
+        "summary.sql"
+      ),
+      []
+    );
+
+    const unknownErrors = validateSummaryMigrationSql(
+      sql,
+      ["intro"],
+      ["unit-0"],
+      "summary.sql"
+    );
+    assert.ok(
+      unknownErrors.some((error) => error.includes('unknown unit slug "unit-1"'))
+    );
+    assert.ok(
+      unknownErrors.some((error) =>
+        error.includes('unknown lesson slug "unit-0-exam"')
+      )
+    );
+    const missingErrors = validateSummaryMigrationSql(
+      sql,
+      ["intro", "unit-0-exam", "extra-live"],
+      ["unit-0", "unit-1", "unit-2"],
+      "summary.sql"
+    );
+    assert.ok(
+      missingErrors.some((error) =>
+        error.includes('Live unit "unit-2" has no summary update')
+      )
+    );
+    assert.ok(
+      missingErrors.some((error) =>
+        error.includes('Live lesson "extra-live" has no summary update')
+      )
+    );
+
+    const duplicateSql = `update public.units as u
+set summary = v.summary
+from (
+  values
+    ('unit-0', 'one'),
+    ('unit-0', 'two')
+) as v(slug, summary)
+where u.slug = v.slug;`;
+    const duplicateErrors = validateSummaryMigrationSql(
+      duplicateSql,
+      [],
+      ["unit-0"],
+      "summary.sql"
+    );
+    assert.ok(
+      duplicateErrors.some((error) =>
+        error.includes('Duplicate unit summary update for "unit-0"')
       )
     );
   });

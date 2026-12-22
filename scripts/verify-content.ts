@@ -24,6 +24,10 @@ const CURRICULUM_FILES = [
     process.cwd(),
     "supabase/migrations/20261205080000_unit_exams_and_jump_rpc.sql"
   ),
+  path.resolve(
+    process.cwd(),
+    "supabase/migrations/20261205090000_polish_curriculum_summaries.sql"
+  ),
 ];
 
 const EXERCISE_FILES = [
@@ -140,6 +144,82 @@ export function validateLessonKinds(
   return errors;
 }
 
+export function extractSummaryUpdateSlugs(
+  sql: string,
+  table: "units" | "lessons"
+): string[] {
+  const pattern = new RegExp(
+    `update public\\.${table} as [a-z]+\\s+set summary = v\\.summary\\s+from \\(\\s*values([\\s\\S]*?)\\) as v\\(slug, summary\\)`,
+    "g"
+  );
+  const slugs: string[] = [];
+  for (const match of sql.matchAll(pattern)) {
+    const valueRegex = /\('([^']+)',\s*'[^']*'\)/g;
+    for (const valueMatch of match[1].matchAll(valueRegex)) {
+      slugs.push(valueMatch[1]);
+    }
+  }
+  return slugs;
+}
+
+function reportSummarySlugErrors(
+  updated: readonly string[],
+  live: ReadonlySet<string>,
+  label: "unit" | "lesson",
+  file: string,
+  errors: string[]
+): void {
+  const seen = new Set<string>();
+  for (const slug of updated) {
+    if (seen.has(slug)) {
+      errors.push(`Duplicate ${label} summary update for "${slug}" in ${file}.`);
+    }
+    seen.add(slug);
+    if (!live.has(slug)) {
+      errors.push(
+        `Summary update in ${file} targets unknown ${label} slug "${slug}".`
+      );
+    }
+  }
+  for (const slug of live) {
+    if (!seen.has(slug)) {
+      errors.push(
+        `Live ${label} "${slug}" has no summary update in ${file}.`
+      );
+    }
+  }
+}
+
+export function validateSummaryMigrationSql(
+  sql: string,
+  liveLessonSlugs: readonly string[],
+  liveUnitSlugs: readonly string[],
+  fileName: string
+): string[] {
+  const errors: string[] = [];
+  const unitSlugs = extractSummaryUpdateSlugs(sql, "units");
+  const lessonSlugs = extractSummaryUpdateSlugs(sql, "lessons");
+  if (unitSlugs.length > 0) {
+    reportSummarySlugErrors(
+      unitSlugs,
+      new Set(liveUnitSlugs),
+      "unit",
+      fileName,
+      errors
+    );
+  }
+  if (lessonSlugs.length > 0) {
+    reportSummarySlugErrors(
+      lessonSlugs,
+      new Set(liveLessonSlugs),
+      "lesson",
+      fileName,
+      errors
+    );
+  }
+  return errors;
+}
+
 function extractExercisesFromSql(sql: string): ExtractedExercise[] {
   const regex =
     /\(\s*'([^']+)',\s*'([^']+)',\s*'([^']+)',\s*\$stmt\$([\s\S]*?)\$stmt\$,\s*'([^']+)',\s*array\[[^\]]+\],\s*(\d+),\s*\$code\$([\s\S]*?)\$code\$,\s*\$sol\$([\s\S]*?)\$sol\$,\s*null,\s*true,/g;
@@ -187,6 +267,32 @@ function verifyCurriculum(errors: string[]): void {
   }
 
   errors.push(...validateLessonKinds(allLessons));
+
+  const liveLessonSlugs = playable.map((lesson) => lesson.slug);
+  const liveUnitSlugs = [...new Set(playable.map((lesson) => lesson.unitSlug))];
+  let summaryUnitUpdates = 0;
+  let summaryLessonUpdates = 0;
+  for (const file of CURRICULUM_FILES) {
+    const sql = readFileSync(file, "utf8");
+    const unitSlugs = extractSummaryUpdateSlugs(sql, "units");
+    const lessonSlugs = extractSummaryUpdateSlugs(sql, "lessons");
+    summaryUnitUpdates += unitSlugs.length;
+    summaryLessonUpdates += lessonSlugs.length;
+    errors.push(
+      ...validateSummaryMigrationSql(
+        sql,
+        liveLessonSlugs,
+        liveUnitSlugs,
+        path.basename(file)
+      )
+    );
+  }
+  if (summaryUnitUpdates === 0) {
+    errors.push("No unit summary update migration found.");
+  }
+  if (summaryLessonUpdates === 0) {
+    errors.push("No lesson summary update migration found.");
+  }
 
   const seenSlugs = new Set<string>();
   const seenStepIds = new Set<string>();
