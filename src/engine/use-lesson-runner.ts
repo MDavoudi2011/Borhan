@@ -30,7 +30,11 @@ type RunnerAction =
   | { type: "update-code"; code: string }
   | { type: "reset-code" }
   | { type: "check" }
-  | { type: "apply-code-result"; result: HybridLeanCheckResult | CheckResult }
+  | {
+      type: "apply-code-result";
+      result: HybridLeanCheckResult | CheckResult;
+      submittedCode: string;
+    }
   | { type: "advance"; elapsedSeconds: number }
   | { type: "toggle-hint" }
   | { type: "reset" };
@@ -70,7 +74,12 @@ export function useLessonRunner(lesson: Lesson) {
         case "check":
           return checkCurrentStep(lesson, current);
         case "apply-code-result":
-          return applyCodeCheckResult(lesson, current, action.result);
+          return applyCodeCheckResult(
+            lesson,
+            current,
+            action.result,
+            action.submittedCode
+          );
         case "advance":
           return advanceStep(lesson, current, action.elapsedSeconds);
         case "toggle-hint":
@@ -134,7 +143,11 @@ export function useLessonRunner(lesson: Lesson) {
         ) {
           return;
         }
-        dispatch({ type: "apply-code-result", result });
+        dispatch({
+          type: "apply-code-result",
+          result,
+          submittedCode,
+        });
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;

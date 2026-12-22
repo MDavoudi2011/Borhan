@@ -217,10 +217,14 @@ export function toggleHint(state: LessonRunnerState): LessonRunnerState {
 export function applyCodeCheckResult(
   lesson: Lesson,
   state: LessonRunnerState,
-  result: HybridLeanCheckResult | CheckResult
+  result: HybridLeanCheckResult | CheckResult,
+  submittedCode?: string
 ): LessonRunnerState {
   const step = getCurrentStep(lesson, state);
   if (state.status === "correct" || step.type !== "code-write") return state;
+  if (submittedCode !== undefined && state.codeValue !== submittedCode) {
+    return state;
+  }
 
   const previousAttempts = state.attemptsByStep[step.id] ?? 0;
   const isCorrect = result.ok && result.accomplished;
