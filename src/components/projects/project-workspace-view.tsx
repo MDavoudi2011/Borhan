@@ -34,6 +34,7 @@ import {
   verifyProjectFiles,
 } from "@/lib/projects/client";
 import { analyzeProjectProofs } from "@/lib/projects/proof-analyzer";
+import { mergeDraftFilesAfterSave } from "@/lib/projects/save-merge";
 import type {
   MappedProjectDiagnostic,
   ProjectCommentItem,
@@ -196,12 +197,15 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
 
   const handleSaveNotes = useCallback(async () => {
     if (!project || !project.can_edit) return;
+    const submittedNotes = draftNotes;
     setSavingNotes(true);
     try {
-      const res = await updateProject(project.id, { notes_md: draftNotes });
+      const res = await updateProject(project.id, { notes_md: submittedNotes });
       setProject(res.project);
       setSavedNotes(res.project.notes_md);
-      setDraftNotes(res.project.notes_md);
+      setDraftNotes((current) =>
+        current === submittedNotes ? res.project.notes_md : current
+      );
       showFeedback("success", PROJECTS_COPY.workspace.savedLabel);
     } catch (err) {
       showFeedback(
@@ -215,10 +219,11 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
 
   const handleSaveFiles = useCallback(async (): Promise<ProjectFileDraft[] | null> => {
     if (!project || !project.can_edit) return null;
+    const submittedFiles = draftFiles;
     setSavingFiles(true);
     try {
       const res = await updateProject(project.id, {
-        files: draftFiles.map((f, idx) => ({ ...f, order_index: idx })),
+        files: submittedFiles.map((f, idx) => ({ ...f, order_index: idx })),
       });
       const synced: ProjectFileDraft[] = res.files.map((f) => ({
         id: f.id,
@@ -228,9 +233,18 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
       }));
       setProject(res.project);
       setSavedFiles(synced);
-      setDraftFiles(synced);
-      if (selectedTarget !== "notes" && !synced.some((f) => f.id === selectedTarget)) {
-        setSelectedTarget(synced[0]?.id ?? "notes");
+      setDraftFiles((current) =>
+        mergeDraftFilesAfterSave(current, submittedFiles, synced)
+      );
+      if (selectedTarget !== "notes") {
+        const submittedIndex = submittedFiles.findIndex(
+          (f) => f.id === selectedTarget
+        );
+        const syncedId =
+          submittedIndex >= 0 ? synced[submittedIndex]?.id : undefined;
+        if (syncedId && syncedId !== selectedTarget) {
+          setSelectedTarget(syncedId);
+        }
       }
       showFeedback("success", PROJECTS_COPY.workspace.savedLabel);
       return synced;
