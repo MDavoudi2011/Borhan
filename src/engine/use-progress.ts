@@ -16,6 +16,7 @@ import {
   PROGRESS_STORAGE_KEY,
   readGuestPlacementFromStorage,
   readProgressFromStorage,
+  resolveGuestPlacementUnlock,
   writeGuestPlacementToStorage,
   writeProgressToStorage,
   type CompleteLessonResult,
@@ -315,23 +316,20 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
       }
 
       const currentSnapshot = getClientSnapshot();
-      const prevIdx =
-        currentSnapshot.guestPlacementSlug && orderedPlayableSlugs
-          ? orderedPlayableSlugs.indexOf(currentSnapshot.guestPlacementSlug)
-          : -1;
-      const nextIdx = orderedPlayableSlugs
-        ? orderedPlayableSlugs.indexOf(normalized)
-        : -1;
-      const chosen =
-        prevIdx !== -1 && (nextIdx === -1 || prevIdx >= nextIdx)
-          ? currentSnapshot.guestPlacementSlug
-          : normalized;
+      const resolution = resolveGuestPlacementUnlock(
+        currentSnapshot.guestPlacementSlug,
+        normalized,
+        orderedPlayableSlugs ?? []
+      );
+      if (!resolution.ok) return false;
 
-      writeGuestPlacementToStorage(chosen);
-      setProgressStore({
-        ...currentSnapshot,
-        guestPlacementSlug: chosen,
-      });
+      if (resolution.changed) {
+        writeGuestPlacementToStorage(resolution.placementSlug);
+        setProgressStore({
+          ...currentSnapshot,
+          guestPlacementSlug: resolution.placementSlug,
+        });
+      }
       return true;
     },
     [user, orderedPlayableSlugs, setPlacementLessonSlugLocal]

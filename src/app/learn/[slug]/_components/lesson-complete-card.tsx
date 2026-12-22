@@ -20,6 +20,7 @@ export interface LessonCompleteCardProps {
   streak: number;
   nextLesson: NextLessonLink | null;
   jumpTargetSlug?: string | null;
+  jumpUnlockStatus?: "pending" | "success" | "failed";
   syncError?: string;
   onRestart: () => void;
 }
@@ -32,10 +33,14 @@ export function LessonCompleteCard({
   streak,
   nextLesson,
   jumpTargetSlug = null,
+  jumpUnlockStatus = "success",
   syncError = "",
   onRestart,
 }: LessonCompleteCardProps) {
   const isJumpUnlock = Boolean(jumpTargetSlug);
+  const jumpUnlockFailed = isJumpUnlock && jumpUnlockStatus === "failed";
+  const jumpUnlockPending = isJumpUnlock && jumpUnlockStatus === "pending";
+  const jumpUnlockSucceeded = isJumpUnlock && jumpUnlockStatus === "success";
   const accuracyPercent =
     summary.interactiveSteps > 0
       ? Math.round(
@@ -59,12 +64,20 @@ export function LessonCompleteCard({
 
           <div className="flex flex-col items-center gap-1.5">
             <h1 className="text-lg leading-[1.4] font-bold text-foreground sm:text-2xl">
-              {isJumpUnlock
-                ? "میان‌بر با موفقیت باز شد"
-                : "درس با موفقیت کامل شد"}
+              {jumpUnlockFailed
+                ? "بازگشایی میان‌بر ناموفق بود"
+                : jumpUnlockPending
+                  ? "در حال بازگشایی میان‌بر…"
+                  : isJumpUnlock
+                    ? "میان‌بر با موفقیت باز شد"
+                    : "درس با موفقیت کامل شد"}
             </h1>
             <p className="text-xs font-medium text-success-foreground sm:text-sm">
-              {isJumpUnlock ? (
+              {jumpUnlockFailed ? (
+                "باز کردن فصل جدید انجام نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید."
+              ) : jumpUnlockPending ? (
+                "در حال باز کردن فصل جدید برای شما…"
+              ) : isJumpUnlock ? (
                 "آزمون تایید شد و فصل جدید برای شما باز شد."
               ) : (
                 <BidiText text={lessonTitle} />
@@ -73,7 +86,15 @@ export function LessonCompleteCard({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs font-semibold text-success-foreground">
-            {isJumpUnlock ? (
+            {jumpUnlockFailed ? (
+              <span className="rounded-full border border-destructive-border bg-destructive-surface px-3 py-0.5 text-xs font-semibold text-destructive-foreground">
+                بازگشایی ناموفق
+              </span>
+            ) : jumpUnlockPending ? (
+              <span className="rounded-full border border-success-border bg-card px-3 py-0.5 text-xs font-semibold text-success-foreground">
+                در حال بازگشایی
+              </span>
+            ) : isJumpUnlock ? (
               <span className="rounded-full border border-success-border bg-card px-3 py-0.5 text-xs font-semibold text-success-foreground">
                 بازگشایی فصل جدید
               </span>
@@ -133,6 +154,15 @@ export function LessonCompleteCard({
             </div>
           </div>
 
+          {jumpUnlockFailed ? (
+            <div
+              role="alert"
+              className="mt-3 rounded-xl border border-destructive-border bg-destructive-surface px-3.5 py-2.5 text-xs leading-relaxed text-destructive-foreground"
+            >
+              بازگشایی فصل جدید انجام نشد. از مسیر یادگیری دوباره تلاش کنید.
+            </div>
+          ) : null}
+
           {syncError ? (
             <div
               role="alert"
@@ -145,7 +175,7 @@ export function LessonCompleteCard({
 
         <CardFooter className="flex flex-col gap-3 bg-card sm:flex-row sm:items-center sm:justify-between">
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
-            {jumpTargetSlug ? (
+            {jumpUnlockSucceeded && jumpTargetSlug ? (
               <Button
                 variant="success"
                 render={<Link href={`/learn/${jumpTargetSlug}`} />}
@@ -154,7 +184,7 @@ export function LessonCompleteCard({
               >
                 ورود به فصل جدید
               </Button>
-            ) : nextLesson ? (
+            ) : nextLesson && !isJumpUnlock ? (
               <Button
                 variant="success"
                 render={<Link href={`/learn/${nextLesson.slug}`} />}
@@ -174,7 +204,7 @@ export function LessonCompleteCard({
               </Button>
             )}
 
-            {!isJumpUnlock ? (
+            {!isJumpUnlock || jumpUnlockFailed ? (
               <Button
                 type="button"
                 variant="outline"
@@ -187,7 +217,7 @@ export function LessonCompleteCard({
             ) : null}
           </div>
 
-          {nextLesson || jumpTargetSlug ? (
+          {(isJumpUnlock ? jumpUnlockSucceeded : Boolean(nextLesson)) ? (
             <Button
               variant="ghost"
               render={<Link href="/learn" />}

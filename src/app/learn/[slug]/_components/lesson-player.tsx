@@ -7,12 +7,14 @@ import {
   type NextLessonLink,
 } from "@/app/learn/[slug]/_components/lesson-complete-card";
 import { ProofPlayer } from "@/components/proof-player/proof-player";
+import { resolveJumpTargetSlug } from "@/engine/progress-store";
 import type { Lesson } from "@/engine/schema";
 import { useProgress } from "@/engine/use-progress";
 
 export interface LessonPlayerProps {
   lesson: Lesson;
   nextLesson: NextLessonLink | null;
+  playableSlugs: readonly string[];
 }
 
 interface CompletionReward {
@@ -20,12 +22,19 @@ interface CompletionReward {
   readonly isFirstCompletion: boolean;
 }
 
-const VALID_SLUG_RE = /^[a-z0-9-]+$/;
+type JumpUnlockStatus = "idle" | "pending" | "success" | "failed";
 
-export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
+export function LessonPlayer({
+  lesson,
+  nextLesson,
+  playableSlugs,
+}: LessonPlayerProps) {
   const searchParams = useSearchParams();
-  const rawJumpTo = searchParams.get("jumpTo")?.trim() ?? "";
-  const jumpToSlug = VALID_SLUG_RE.test(rawJumpTo) ? rawJumpTo : null;
+  const jumpToSlug = resolveJumpTargetSlug(
+    lesson.slug,
+    searchParams.get("jumpTo"),
+    playableSlugs
+  );
 
   const isJumpMode =
     Boolean(jumpToSlug) && lesson.steps.some((step) => step.type !== "concept");
@@ -39,12 +48,15 @@ export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
     };
   }, [lesson, isJumpMode]);
 
-  const { completeLesson, unlockViaUnitExam, effectiveStreak } = useProgress();
+  const { completeLesson, unlockViaUnitExam, effectiveStreak } =
+    useProgress(playableSlugs);
   const [reward, setReward] = useState<CompletionReward>({
     xpEarned: lesson.xpReward,
     isFirstCompletion: true,
   });
   const [syncError, setSyncError] = useState("");
+  const [jumpUnlockStatus, setJumpUnlockStatus] =
+    useState<JumpUnlockStatus>("idle");
 
   const handleComplete = useCallback(() => {
     setSyncError("");
@@ -62,7 +74,14 @@ export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
     });
 
     if (isJumpMode && jumpToSlug) {
-      void unlockViaUnitExam(jumpToSlug, lesson.slug);
+      setJumpUnlockStatus("pending");
+      void unlockViaUnitExam(jumpToSlug, lesson.slug)
+        .then((unlocked) => {
+          setJumpUnlockStatus(unlocked ? "success" : "failed");
+        })
+        .catch(() => {
+          setJumpUnlockStatus("failed");
+        });
     }
   }, [isJumpMode, jumpToSlug, unlockViaUnitExam, completeLesson, lesson.slug, lesson.xpReward]);
 
@@ -84,6 +103,9 @@ export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
           streak={effectiveStreak}
           nextLesson={nextLesson}
           jumpTargetSlug={isJumpMode ? jumpToSlug : null}
+          jumpUnlockStatus={
+            jumpUnlockStatus === "idle" ? "pending" : jumpUnlockStatus
+          }
           syncError={syncError}
           onRestart={onRestart}
         />

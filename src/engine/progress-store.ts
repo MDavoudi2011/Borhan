@@ -181,6 +181,50 @@ export function isLessonUnlockedInProgress(
   return false;
 }
 
+export function resolveJumpTargetSlug(
+  currentSlug: string,
+  rawJumpTo: string | null | undefined,
+  orderedPlayableSlugs: readonly string[]
+): string | null {
+  const candidate = rawJumpTo?.trim() ?? "";
+  if (!/^[a-z0-9-]+$/.test(candidate)) return null;
+  const currentIndex = orderedPlayableSlugs.indexOf(currentSlug);
+  const targetIndex = orderedPlayableSlugs.indexOf(candidate);
+  if (currentIndex === -1 || targetIndex === -1 || targetIndex <= currentIndex) {
+    return null;
+  }
+  return candidate;
+}
+
+export type GuestPlacementUnlockResult =
+  | { readonly ok: false }
+  | {
+      readonly ok: true;
+      readonly placementSlug: string;
+      readonly changed: boolean;
+    };
+
+export function resolveGuestPlacementUnlock(
+  currentPlacementSlug: string | null,
+  targetSlug: string,
+  orderedPlayableSlugs: readonly string[]
+): GuestPlacementUnlockResult {
+  if (orderedPlayableSlugs.length === 0) return { ok: false };
+  const targetIndex = orderedPlayableSlugs.indexOf(targetSlug);
+  if (targetIndex === -1) return { ok: false };
+
+  if (!currentPlacementSlug) {
+    return { ok: true, placementSlug: targetSlug, changed: true };
+  }
+
+  const currentIndex = orderedPlayableSlugs.indexOf(currentPlacementSlug);
+  if (currentIndex === -1) return { ok: false };
+  if (currentIndex >= targetIndex) {
+    return { ok: true, placementSlug: currentPlacementSlug, changed: false };
+  }
+  return { ok: true, placementSlug: targetSlug, changed: true };
+}
+
 export function getActiveLessonSlug(
   progress: ProgressData,
   orderedPlayableSlugs: readonly string[],

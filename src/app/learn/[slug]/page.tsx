@@ -3,7 +3,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LessonPlayer } from "@/app/learn/[slug]/_components/lesson-player";
 import { RetryErrorCard } from "@/components/ui/retry-error-card";
-import { getPublishedLessonResult } from "@/lib/curriculum";
+import {
+  getPlayableLessonSlugs,
+  getPublishedLessonResult,
+} from "@/lib/curriculum";
 
 type LessonPageProps = {
   params: Promise<{ slug: string }>;
@@ -31,7 +34,10 @@ export async function generateMetadata({
 
 async function LessonPageContent({ params }: LessonPageProps) {
   const { slug } = await params;
-  const result = await getPublishedLessonResult(slug);
+  const [result, playableSlugs] = await Promise.all([
+    getPublishedLessonResult(slug),
+    getPlayableLessonSlugs(),
+  ]);
 
   if (result.status === "error") {
     return (
@@ -55,6 +61,7 @@ async function LessonPageContent({ params }: LessonPageProps) {
       key={result.data.lesson.id}
       lesson={result.data.lesson}
       nextLesson={result.data.nextLesson}
+      playableSlugs={playableSlugs}
     />
   );
 }

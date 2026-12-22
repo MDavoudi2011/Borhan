@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import {
   applyLessonCompletion,
@@ -7,6 +9,8 @@ import {
   getEffectiveStreak,
   isLessonMasteredInProgress,
   isLessonUnlockedInProgress,
+  resolveGuestPlacementUnlock,
+  resolveJumpTargetSlug,
 } from "@/engine/progress-store";
 import {
   getTehranDateString,
@@ -75,5 +79,69 @@ describe("progress-store & Tehran streak dates", () => {
       getActiveLessonSlug(first.next, slugs, "l3"),
       "l3"
     );
+  });
+
+  it("validates jump targets against the ordered playable lessons", () => {
+    const slugs = ["l1", "l2", "l3", "l4"];
+    assert.equal(resolveJumpTargetSlug("l1", "l3", slugs), "l3");
+    assert.equal(resolveJumpTargetSlug("l1", "l1", slugs), null);
+    assert.equal(resolveJumpTargetSlug("l3", "l1", slugs), null);
+    assert.equal(resolveJumpTargetSlug("l1", "unknown", slugs), null);
+    assert.equal(resolveJumpTargetSlug("l1", "Bad Slug!", slugs), null);
+    assert.equal(resolveJumpTargetSlug("missing", "l3", slugs), null);
+    assert.equal(resolveJumpTargetSlug("l1", null, slugs), null);
+  });
+
+  it("never moves guest placement backwards when unlocking a jump target", () => {
+    const slugs = ["l1", "l2", "l3", "l4"];
+    assert.deepEqual(
+      resolveGuestPlacementUnlock("l4", "l2", slugs),
+      { ok: true, placementSlug: "l4", changed: false }
+    );
+    assert.deepEqual(
+      resolveGuestPlacementUnlock("l2", "l4", slugs),
+      { ok: true, placementSlug: "l4", changed: true }
+    );
+    assert.deepEqual(
+      resolveGuestPlacementUnlock(null, "l3", slugs),
+      { ok: true, placementSlug: "l3", changed: true }
+    );
+    assert.deepEqual(
+      resolveGuestPlacementUnlock("l2", "unknown", slugs),
+      { ok: false }
+    );
+    assert.deepEqual(
+      resolveGuestPlacementUnlock("stale", "l3", slugs),
+      { ok: false }
+    );
+    assert.deepEqual(resolveGuestPlacementUnlock("l2", "l3", []), {
+      ok: false,
+    });
+  });
+
+  it("passes playable slugs to progress and reflects failed jump unlock in the card", () => {
+    const player = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "src/app/learn/[slug]/_components/lesson-player.tsx"
+      ),
+      "utf8"
+    );
+    const card = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "src/app/learn/[slug]/_components/lesson-complete-card.tsx"
+      ),
+      "utf8"
+    );
+
+    assert.match(player, /resolveJumpTargetSlug\(/);
+    assert.match(player, /useProgress\(playableSlugs\)/);
+    assert.match(player, /unlockViaUnitExam\(jumpToSlug, lesson\.slug\)/);
+    assert.match(player, /\.then\(\(unlocked\) => \{/);
+    assert.match(player, /setJumpUnlockStatus\(unlocked \? "success" : "failed"\)/);
+    assert.match(card, /jumpUnlockStatus/);
+    assert.match(card, /بازگشایی میان‌بر ناموفق بود/);
+    assert.match(card, /jumpUnlockSucceeded && jumpTargetSlug/);
   });
 });
