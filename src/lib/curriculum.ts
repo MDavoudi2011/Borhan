@@ -138,7 +138,7 @@ async function fetchPublishedCurriculumCached(): Promise<CurriculumOverview> {
       .order("order_index", { ascending: true }),
   ]);
 
-  if (unitsRes.error || lessonsRes.error || !unitsRes.data) {
+  if (unitsRes.error || lessonsRes.error || !unitsRes.data || !lessonsRes.data) {
     throw new Error(
       `Failed to fetch curriculum: ${unitsRes.error?.message ?? lessonsRes.error?.message ?? "no data"}`
     );
