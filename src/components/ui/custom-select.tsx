@@ -31,6 +31,7 @@ export function CustomSelect<T extends string>({
   const [focusedIndex, setFocusedIndex] = useState(() =>
     Math.max(0, options.findIndex((o) => o.value === value))
   );
+  const typeaheadRef = useRef({ buffer: "", at: 0 });
 
   const selectedOption =
     options.find((opt) => opt.value === value) ?? options[0];
@@ -65,7 +66,43 @@ export function CustomSelect<T extends string>({
     triggerRef.current?.focus();
   }
 
+  function findTypeaheadMatch(char: string, timestamp: number): number {
+    const typeahead = typeaheadRef.current;
+    const buffer =
+      timestamp - typeahead.at > 500 ? char.toLowerCase() : typeahead.buffer + char.toLowerCase();
+    typeahead.buffer = buffer;
+    typeahead.at = timestamp;
+
+    const startIndex = open
+      ? buffer.length === 1
+        ? focusedIndex + 1
+        : focusedIndex
+      : Math.max(0, options.findIndex((o) => o.value === value));
+    const total = options.length;
+    for (let offset = 0; offset < total; offset += 1) {
+      const index = (startIndex + offset) % total;
+      if (options[index]?.label.toLowerCase().startsWith(buffer)) return index;
+    }
+    return -1;
+  }
+
   function handleKeyDown(event: React.KeyboardEvent): void {
+    if (
+      event.key.length === 1 &&
+      event.key !== " " &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      const match = findTypeaheadMatch(event.key, event.timeStamp);
+      if (match !== -1) {
+        setFocusedIndex(match);
+        if (!open) setOpen(true);
+      }
+      return;
+    }
+
     if (!open) {
       if (
         event.key === "ArrowDown" ||
@@ -115,7 +152,8 @@ export function CustomSelect<T extends string>({
         aria-label={ariaLabel}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-controls={listboxId}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={open ? `${listboxId}-opt-${focusedIndex}` : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         className="inline-flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl border border-input bg-card px-3.5 text-xs font-semibold text-foreground transition-colors outline-none hover:bg-muted/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40 sm:text-sm"
       >
@@ -144,6 +182,7 @@ export function CustomSelect<T extends string>({
             return (
               <li
                 key={opt.value}
+                id={`${listboxId}-opt-${index}`}
                 role="option"
                 aria-selected={isSelected}
                 onMouseEnter={() => setFocusedIndex(index)}
