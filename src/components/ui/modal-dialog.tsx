@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useId } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { cn } from "@/lib/utils";
 
 export interface ModalDialogProps {
@@ -21,32 +22,20 @@ export function ModalDialog({
   onClose,
   children,
 }: ModalDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") onClose();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, onClose]);
+  const titleId = useId();
+  const dialogRef = useDialogFocus(open, onClose);
 
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       dir="rtl"
       role="dialog"
       aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 outline-none sm:items-center sm:p-4"
     >
       <div
         aria-hidden="true"
@@ -61,7 +50,9 @@ export function ModalDialog({
         )}
       >
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-          <h2 className="text-base font-bold text-foreground">{title}</h2>
+          <h2 id={titleId} className="text-base font-bold text-foreground">
+            {title}
+          </h2>
           <Button
             type="button"
             variant="ghost"

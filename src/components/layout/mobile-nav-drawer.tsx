@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,6 +12,7 @@ import { BorhanLogo } from "@/components/ui/borhan-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { LANDING_NAV } from "@/data/landing";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { cn } from "@/lib/utils";
 
 export interface MobileNavDrawerProps {
@@ -24,25 +25,7 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
   const router = useRouter();
   const { user, displayName, loading, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, onClose]);
+  const dialogRef = useDialogFocus(open, onClose);
 
   async function handleSignOut(): Promise<void> {
     setSigningOut(true);
@@ -56,11 +39,13 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       dir="rtl"
       role="dialog"
       aria-modal="true"
       aria-label="منوی ناوبری"
-      className="fixed inset-0 z-50 md:hidden"
+      className="fixed inset-0 z-50 outline-none md:hidden"
     >
       <div
         aria-hidden="true"
