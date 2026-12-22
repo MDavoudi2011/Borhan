@@ -35,8 +35,8 @@ export function LikeButton({
       className={cn(
         "inline-flex items-center font-semibold transition-[background-color,color,transform] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
         size === "sm"
-          ? "min-h-[36px] gap-1.5 rounded-lg px-2 text-xs"
-          : "min-h-[40px] gap-1.5 rounded-xl px-2.5 text-xs sm:text-[13px]",
+          ? "min-h-[44px] min-w-[44px] justify-center gap-1.5 rounded-lg px-2 text-xs"
+          : "min-h-[44px] min-w-[44px] justify-center gap-1.5 rounded-xl px-2.5 text-xs sm:text-[13px]",
         liked
           ? "text-like hover:bg-muted/60"
           : "text-like/85 hover:bg-muted/60 hover:text-like"

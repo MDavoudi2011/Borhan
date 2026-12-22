@@ -124,7 +124,7 @@ export function PostActionsMenu({
         aria-expanded={open}
         aria-label={COMMUNITY_COPY.detail.moreActionsLabel}
         onClick={() => setOpenMenuPath((prev) => (prev === pathname ? null : pathname))}
-        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MoreHorizontal aria-hidden="true" strokeWidth={2} className="size-4" />
       </button>
@@ -146,7 +146,7 @@ export function PostActionsMenu({
                   setOpenMenuPath(null);
                   onTogglePin();
                 }}
-                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
               >
                 <Pin
                   aria-hidden="true"
@@ -168,7 +168,7 @@ export function PostActionsMenu({
                   setOpenMenuPath(null);
                   onToggleClose();
                 }}
-                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
               >
                 {isClosed ? (
                   <Unlock
@@ -201,7 +201,7 @@ export function PostActionsMenu({
                 setOpenMenuPath(null);
                 onEdit();
               }}
-              className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <Pencil
                 aria-hidden="true"
@@ -222,7 +222,7 @@ export function PostActionsMenu({
                   setOpenMenuPath(null);
                   onDelete();
                 }}
-                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive-surface hover:text-destructive-foreground"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive-surface hover:text-destructive-foreground"
               >
                 <Trash2 aria-hidden="true" strokeWidth={1.85} className="size-3.5" />
                 <span>{COMMUNITY_COPY.detail.deleteLabel}</span>

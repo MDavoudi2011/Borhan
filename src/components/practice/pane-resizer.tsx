@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface PaneResizerProps {
@@ -27,10 +27,19 @@ export function PaneResizer({
   className,
 }: PaneResizerProps) {
   const [dragging, setDragging] = useState(false);
+  const stopDragRef = useRef<(() => void) | null>(null);
   const isVertical = orientation === "vertical";
+
+  useEffect(() => {
+    return () => {
+      stopDragRef.current?.();
+      stopDragRef.current = null;
+    };
+  }, []);
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>): void {
     event.preventDefault();
+    stopDragRef.current?.();
     const target = event.currentTarget;
     target.setPointerCapture(event.pointerId);
     setDragging(true);
@@ -44,15 +53,24 @@ export function PaneResizer({
       onResize(moveEvent.clientX, moveEvent.clientY);
     }
 
-    function handleEnd(): void {
-      setDragging(false);
+    function stopDrag(): void {
       document.body.style.cursor = prevCursor;
       document.body.style.userSelect = prevUserSelect;
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleEnd);
       window.removeEventListener("pointercancel", handleEnd);
+      if (target.hasPointerCapture(event.pointerId)) {
+        target.releasePointerCapture(event.pointerId);
+      }
+      if (stopDragRef.current === stopDrag) stopDragRef.current = null;
     }
 
+    function handleEnd(): void {
+      setDragging(false);
+      stopDrag();
+    }
+
+    stopDragRef.current = stopDrag;
     window.addEventListener("pointermove", handleMove);
     window.addEventListener("pointerup", handleEnd);
     window.addEventListener("pointercancel", handleEnd);
@@ -111,8 +129,8 @@ export function PaneResizer({
         className={cn(
           "absolute",
           isVertical
-            ? "inset-y-0 -inset-x-[5px]"
-            : "-inset-y-[5px] inset-x-0"
+            ? "inset-y-0 -inset-x-[22px]"
+            : "-inset-y-[22px] inset-x-0"
         )}
       />
 

@@ -116,7 +116,7 @@ export function ProjectExplorer({
               }}
               aria-label={PROJECTS_COPY.workspace.addFileAria}
               title={PROJECTS_COPY.workspace.addFileAria}
-              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+              className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
             >
               <FilePlus2 aria-hidden="true" strokeWidth={1.9} className="size-3.5" />
             </button>
@@ -127,7 +127,7 @@ export function ProjectExplorer({
           type="button"
           onClick={onSelectNotes}
           className={cn(
-            "flex min-h-[36px] items-center gap-2 rounded-lg px-2.5 text-start text-xs transition-colors",
+            "flex min-h-[44px] items-center gap-2 rounded-lg px-2.5 text-start text-xs transition-colors",
             selectedTarget === "notes"
               ? "bg-primary/10 font-bold text-primary"
               : "font-medium text-foreground hover:bg-muted"
@@ -165,7 +165,7 @@ export function ProjectExplorer({
                     }}
                     onBlur={() => submitRename(file.id)}
                     autoFocus
-                    className="h-8 min-w-0 flex-1 rounded-md border border-primary bg-background px-2 font-mono text-xs text-foreground outline-none"
+                    className="h-11 min-w-0 flex-1 rounded-md border border-primary bg-background px-2 font-mono text-xs text-foreground outline-none"
                   />
                 </div>
               );
@@ -175,14 +175,14 @@ export function ProjectExplorer({
               <div
                 key={file.id}
                 className={cn(
-                  "group flex min-h-[36px] items-center justify-between gap-1 rounded-lg px-2 transition-colors",
+                  "group flex min-h-[44px] items-center justify-between gap-1 rounded-lg px-2 transition-colors",
                   active ? "bg-primary/10" : "hover:bg-muted"
                 )}
               >
                 <button
                   type="button"
                   onClick={() => onSelectFile(file.id)}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start"
+                  className="flex min-w-0 flex-1 self-stretch items-center gap-1.5 py-1 text-start"
                 >
                   <FileCode2
                     aria-hidden="true"
@@ -210,7 +210,7 @@ export function ProjectExplorer({
                 </button>
 
                 {canEdit ? (
-                  <div className="flex shrink-0 items-center gap-0.5 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                  <div className="flex shrink-0 items-center gap-0.5 opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:transition-opacity pointer-fine:sm:group-hover:opacity-100 pointer-fine:sm:group-focus-within:opacity-100">
                     {files.length > 1 ? (
                       <>
                         <button
@@ -219,7 +219,7 @@ export function ProjectExplorer({
                           onClick={() => onMoveFile(file.id, "up")}
                           aria-label="انتقال فایل به بالا"
                           title="بالا"
-                          className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30"
+                          className="inline-flex size-11 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30"
                         >
                           <ChevronUp aria-hidden="true" strokeWidth={2} className="size-3" />
                         </button>
@@ -229,7 +229,7 @@ export function ProjectExplorer({
                           onClick={() => onMoveFile(file.id, "down")}
                           aria-label="انتقال فایل به پایین"
                           title="پایین"
-                          className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30"
+                          className="inline-flex size-11 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30"
                         >
                           <ChevronDown aria-hidden="true" strokeWidth={2} className="size-3" />
                         </button>
@@ -243,7 +243,7 @@ export function ProjectExplorer({
                         setFileError(null);
                       }}
                       aria-label={PROJECTS_COPY.workspace.renameFileAria}
-                      className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
+                      className="inline-flex size-11 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
                     >
                       <Pencil aria-hidden="true" strokeWidth={1.8} className="size-3" />
                     </button>
@@ -252,7 +252,7 @@ export function ProjectExplorer({
                         type="button"
                         onClick={() => onDeleteFile(file.id)}
                         aria-label={PROJECTS_COPY.workspace.deleteFileAria}
-                        className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-destructive-surface hover:text-destructive"
+                        className="inline-flex size-11 items-center justify-center rounded text-muted-foreground hover:bg-destructive-surface hover:text-destructive"
                       >
                         <Trash2 aria-hidden="true" strokeWidth={1.8} className="size-3" />
                       </button>
@@ -273,7 +273,7 @@ export function ProjectExplorer({
               onChange={(e) => setNewName(e.target.value)}
               placeholder={PROJECTS_COPY.workspace.addFilePlaceholder}
               autoFocus
-              className="h-8 w-full rounded-md border border-input bg-background px-2 font-mono text-xs text-foreground outline-none focus:border-primary"
+              className="h-11 w-full rounded-md border border-input bg-background px-2 font-mono text-xs text-foreground outline-none focus:border-primary"
             />
             <div className="flex items-center justify-end gap-1">
               <button
@@ -283,13 +283,13 @@ export function ProjectExplorer({
                   setNewName("");
                   setFileError(null);
                 }}
-                className="rounded px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
               >
                 {PROJECTS_COPY.directory.cancel}
               </button>
               <button
                 type="submit"
-                className="rounded bg-primary px-2 py-1 text-[11px] font-bold text-primary-foreground hover:bg-primary-hover"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-primary px-2 py-1 text-[11px] font-bold text-primary-foreground hover:bg-primary-hover"
               >
                 افزودن
               </button>
@@ -330,7 +330,7 @@ export function ProjectExplorer({
                   key={node.id}
                   type="button"
                   onClick={() => onJumpToNode(node)}
-                  className="flex min-h-[34px] items-center justify-between gap-2 rounded-lg px-2 py-1 text-start transition-colors hover:bg-muted"
+                  className="flex min-h-[44px] items-center justify-between gap-2 rounded-lg px-2 py-1 text-start transition-colors hover:bg-muted"
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
                     {isDef ? (

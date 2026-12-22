@@ -75,7 +75,7 @@ export function PracticeFilterPanelContent({
                   onClick={() => onSelectDifficulty(item.id)}
                   aria-pressed={active}
                   className={cn(
-                    "flex min-h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-[44px] items-center gap-2.5 rounded-lg px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "bg-primary/10 font-bold text-primary"
                       : "font-medium text-foreground hover:bg-muted"
@@ -121,7 +121,7 @@ export function PracticeFilterPanelContent({
                   onClick={() => onSelectStatus(item.id)}
                   aria-pressed={active}
                   className={cn(
-                    "flex min-h-[38px] items-center gap-2 rounded-lg px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-[44px] items-center gap-2 rounded-lg px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "bg-primary/10 font-bold text-primary"
                       : "font-medium text-foreground hover:bg-muted"
@@ -153,7 +153,7 @@ export function PracticeFilterPanelContent({
             <button
               type="button"
               onClick={onClearAll}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <RotateCcw aria-hidden="true" strokeWidth={2} className="size-3.5" />
               <span>{PRACTICE_COPY.bank.clearFilters}</span>
@@ -165,7 +165,7 @@ export function PracticeFilterPanelContent({
               <button
                 type="button"
                 onClick={onClearQuery}
-                className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-secondary px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-secondary px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
               >
                 <span className="max-w-[140px] truncate">{query.trim()}</span>
                 <X aria-hidden="true" strokeWidth={2} className="size-3 text-muted-foreground" />
@@ -176,7 +176,7 @@ export function PracticeFilterPanelContent({
               <button
                 type="button"
                 onClick={() => onSelectDifficulty("all")}
-                className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-accent px-2.5 text-[11px] font-semibold text-accent-foreground transition-colors hover:bg-accent/80"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-accent px-2.5 text-[11px] font-semibold text-accent-foreground transition-colors hover:bg-accent/80"
               >
                 <span>{DIFFICULTY_LABELS[difficulty]}</span>
                 <X aria-hidden="true" strokeWidth={2} className="size-3" />
@@ -187,7 +187,7 @@ export function PracticeFilterPanelContent({
               <button
                 type="button"
                 onClick={() => onSelectStatus("all")}
-                className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-primary/12 px-2.5 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/20"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-primary/12 px-2.5 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/20"
               >
                 <span>{activeStatusLabel}</span>
                 <X aria-hidden="true" strokeWidth={2} className="size-3" />
