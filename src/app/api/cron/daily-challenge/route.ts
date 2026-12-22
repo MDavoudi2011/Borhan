@@ -1,6 +1,6 @@
-import { timingSafeEqual } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { generateDailyChallengeWithRetry } from "@/lib/ai/generate-daily-challenge";
+import { isAuthorizedCronRequest } from "@/lib/cron/auth";
 import { getTehranDateString } from "@/lib/date";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -8,23 +8,6 @@ export const maxDuration = 60;
 
 const DAILY_XP_REWARD = 50;
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
-
-function isAuthorizedCronRequest(request: NextRequest): boolean {
-  const expectedSecret = process.env.CRON_SECRET?.trim();
-  if (!expectedSecret) {
-    console.error("[cron/daily-challenge] CRON_SECRET is not configured.");
-    return false;
-  }
-
-  const authHeader = (request.headers.get("authorization") ?? "").trim();
-  const expectedHeader = `Bearer ${expectedSecret}`;
-
-  const a = Buffer.from(authHeader);
-  const b = Buffer.from(expectedHeader);
-  if (a.length !== b.length) return false;
-
-  return timingSafeEqual(a, b);
-}
 
 export async function GET(request: NextRequest) {
   if (!isAuthorizedCronRequest(request)) {

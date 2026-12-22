@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveSafeAuthRedirectUrl } from "@/lib/auth/route-guard";
 import { createClient } from "@/lib/supabase/server";
 
 const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
@@ -11,32 +12,12 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "email_change",
 ]);
 
-function resolveSafeRedirectUrl(nextParam: string | null, origin: string): string {
-  const fallback = `${origin}/learn`;
-  if (
-    !nextParam ||
-    !nextParam.startsWith("/") ||
-    nextParam.startsWith("//") ||
-    nextParam.includes("\\") ||
-    /[\r\n]/.test(nextParam)
-  ) {
-    return fallback;
-  }
-
-  try {
-    const resolved = new URL(nextParam, origin);
-    return resolved.origin === origin ? resolved.toString() : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 async function resolvePostAuthRedirect(
   supabase: Awaited<ReturnType<typeof createClient>>,
   nextParam: string | null,
   origin: string
 ): Promise<string> {
-  const target = resolveSafeRedirectUrl(nextParam, origin);
+  const target = resolveSafeAuthRedirectUrl(nextParam, origin);
   const targetPath = new URL(target).pathname;
 
   if (targetPath === "/reset-password") {

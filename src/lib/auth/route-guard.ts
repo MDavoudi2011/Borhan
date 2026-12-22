@@ -40,6 +40,29 @@ export function buildSafeNextPath(pathname: string, search: string): string | nu
   return candidate;
 }
 
+export function resolveSafeAuthRedirectUrl(
+  nextParam: string | null,
+  origin: string
+): string {
+  const fallback = `${origin}/learn`;
+  if (
+    !nextParam ||
+    !nextParam.startsWith("/") ||
+    nextParam.startsWith("//") ||
+    nextParam.includes("\\") ||
+    /[\r\n]/.test(nextParam)
+  ) {
+    return fallback;
+  }
+
+  try {
+    const resolved = new URL(nextParam, origin);
+    return resolved.origin === origin ? resolved.toString() : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export interface RouteAccessInput {
   readonly pathname: string;
   readonly hasEnv: boolean;

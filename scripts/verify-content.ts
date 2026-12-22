@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { checkLeanProof } from "@/engine/lean-checker";
 import { parseLeanProof } from "@/engine/lean-checker/parser";
@@ -384,11 +385,16 @@ function verifyExercises(errors: string[]): void {
   );
 }
 
-function main(): void {
+export function collectContentErrors(): string[] {
   const errors: string[] = [];
   verifyCurriculum(errors);
   verifyAlphaRenaming(errors);
   verifyExercises(errors);
+  return errors;
+}
+
+function main(): void {
+  const errors = collectContentErrors();
 
   if (errors.length > 0) {
     console.error(`\nCONTENT VERIFICATION FAILED (${errors.length} errors):`);
@@ -403,4 +409,9 @@ function main(): void {
   );
 }
 
-main();
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main();
+}
