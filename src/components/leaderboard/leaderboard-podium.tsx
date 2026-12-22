@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 export interface LeaderboardPodiumProps {
   entries: readonly LeaderboardCategoryEntryRow[];
   category: LeaderboardCategory;
-  currentUserId: string | null;
+  currentRank: number | null;
 }
 
 function getMetricDisplay(
@@ -42,7 +42,7 @@ function getMetricDisplay(
 export function LeaderboardPodium({
   entries,
   category,
-  currentUserId,
+  currentRank,
 }: LeaderboardPodiumProps) {
   const first = entries[0];
   const second = entries[1];
@@ -86,9 +86,8 @@ export function LeaderboardPodium({
       className="grid grid-cols-3 items-end gap-2.5 pt-2 sm:gap-3"
     >
       {slots.map(({ entry, rank, avatarClass, pedestalClass, numeralClass }) => {
-        const isCurrent = Boolean(
-          currentUserId && entry.user_id === currentUserId
-        );
+        const isCurrent =
+          currentRank !== null && Number(entry.rank) === currentRank;
         const name =
           entry.display_name?.trim() || LEADERBOARD_COPY.fallbackUserName;
         const metric = getMetricDisplay(entry, category);
@@ -96,7 +95,7 @@ export function LeaderboardPodium({
 
         return (
           <div
-            key={entry.user_id}
+            key={entry.rank}
             className="flex min-w-0 flex-col items-center gap-2 text-center sm:gap-2.5"
           >
             <div className="flex flex-col items-center gap-1.5">

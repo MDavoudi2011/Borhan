@@ -258,7 +258,9 @@ export function LeaderboardView() {
                 <LeaderboardPodium
                   entries={effectiveEntries}
                   category={category}
-                  currentUserId={user?.id ?? null}
+                  currentRank={
+                    effectiveMyRank ? Number(effectiveMyRank.rank) : null
+                  }
                 />
               ) : null}
 
@@ -266,10 +268,13 @@ export function LeaderboardView() {
                 <ol className="flex flex-col gap-2">
                   {listEntries.map((entry) => (
                     <LeaderboardRow
-                      key={entry.user_id}
+                      key={entry.rank}
                       entry={entry}
                       category={category}
-                      isCurrentUser={Boolean(user && entry.user_id === user.id)}
+                      isCurrentUser={Boolean(
+                        effectiveMyRank &&
+                          entry.rank === Number(effectiveMyRank.rank)
+                      )}
                     />
                   ))}
                 </ol>

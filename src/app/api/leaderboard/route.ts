@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
-import type {
-  LeaderboardCategory,
-  LeaderboardCategoryEntryRow,
-} from "@/lib/supabase/types";
+import {
+  toPublicLeaderboardEntry,
+  type LeaderboardRpcEntryRow,
+} from "@/lib/leaderboard/projection";
+import type { LeaderboardCategory } from "@/lib/supabase/types";
 
 function parseCategory(raw: string | null): LeaderboardCategory {
   if (raw === "streak" || raw === "community") return raw;
@@ -40,9 +41,11 @@ export async function GET(request: Request) {
       );
     }
 
-    const entries = (entriesData ?? []) as LeaderboardCategoryEntryRow[];
+    const entries = ((entriesData ?? []) as LeaderboardRpcEntryRow[]).map(
+      toPublicLeaderboardEntry
+    );
 
-    let myRank: LeaderboardCategoryEntryRow | null = null;
+    let myRank = null;
     if (user) {
       const { data: myData, error: myError } = await admin.rpc(
         "get_my_leaderboard_entry",
@@ -57,7 +60,8 @@ export async function GET(request: Request) {
         );
       }
 
-      myRank = (myData?.[0] as LeaderboardCategoryEntryRow | undefined) ?? null;
+      const myRow = (myData?.[0] as LeaderboardRpcEntryRow | undefined) ?? null;
+      myRank = myRow ? toPublicLeaderboardEntry(myRow) : null;
     }
 
     return NextResponse.json(
