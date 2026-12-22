@@ -9,6 +9,33 @@ import { AUTH_COPY } from "@/data/auth";
 import { submitEmailAuth } from "@/lib/supabase/auth-actions";
 import { cn } from "@/lib/utils";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface FieldErrors {
+  email?: string;
+  password?: string;
+}
+
+function validateFields(
+  email: string,
+  password: string,
+  isSignup: boolean
+): FieldErrors {
+  const errors: FieldErrors = {};
+  const trimmedEmail = email.trim();
+  if (!trimmedEmail) {
+    errors.email = AUTH_COPY.validation.emailRequired;
+  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = AUTH_COPY.validation.emailInvalid;
+  }
+  if (!password) {
+    errors.password = AUTH_COPY.validation.passwordRequired;
+  } else if (isSignup && password.length < 8) {
+    errors.password = AUTH_COPY.validation.passwordTooShort;
+  }
+  return errors;
+}
+
 export interface AuthEmailFormProps {
   mode: "login" | "signup";
   initialEmail: string;
@@ -32,6 +59,8 @@ export function AuthEmailForm({
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [offerOtpLink, setOfferOtpLink] = useState(false);
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
   const isSignup = mode === "signup";
   const hasPasswordValue = password.length > 0;
@@ -40,6 +69,16 @@ export function AuthEmailForm({
     event.preventDefault();
     onError("");
     setOfferOtpLink(false);
+
+    const errors = validateFields(email, password, isSignup);
+    setEmailError(errors.email ?? "");
+    setPasswordError(errors.password ?? "");
+    if (errors.email || errors.password) {
+      const invalidId = errors.email ? "auth-email" : "auth-password";
+      document.getElementById(invalidId)?.focus();
+      return;
+    }
+
     setSubmitting(true);
 
     const outcome = await submitEmailAuth({
@@ -78,10 +117,20 @@ export function AuthEmailForm({
           dir="ltr"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={Boolean(emailError)}
+          aria-describedby={emailError ? "auth-email-error" : undefined}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (emailError) setEmailError("");
+          }}
           placeholder={AUTH_COPY.fields.emailPlaceholder}
           className="text-left"
         />
+        {emailError ? (
+          <p id="auth-email-error" className="text-xs leading-relaxed text-destructive">
+            {emailError}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -106,7 +155,12 @@ export function AuthEmailForm({
             dir={hasPasswordValue ? "ltr" : "rtl"}
             autoComplete={isSignup ? "new-password" : "current-password"}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={Boolean(passwordError)}
+            aria-describedby={passwordError ? "auth-password-error" : undefined}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (passwordError) setPasswordError("");
+            }}
             placeholder={
               isSignup
                 ? AUTH_COPY.fields.passwordPlaceholderSignup
@@ -134,6 +188,11 @@ export function AuthEmailForm({
             )}
           </button>
         </div>
+        {passwordError ? (
+          <p id="auth-password-error" className="text-xs leading-relaxed text-destructive">
+            {passwordError}
+          </p>
+        ) : null}
       </div>
 
       <Button type="submit" disabled={submitting} className="mt-1 w-full">
