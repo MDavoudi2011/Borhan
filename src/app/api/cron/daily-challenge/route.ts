@@ -102,6 +102,28 @@ export async function GET(request: NextRequest) {
       .single();
 
     if (insertError) {
+      if (insertError.code === "23505") {
+        const { data: concurrentExisting } = await admin
+          .from("daily_challenges")
+          .select("id, title, challenge_date")
+          .eq("challenge_date", challengeDate)
+          .maybeSingle();
+        if (concurrentExisting) {
+          console.info("[cron/daily-challenge] Concurrent invocation inserted challenge", {
+            challengeDate,
+            id: concurrentExisting.id,
+          });
+          return NextResponse.json(
+            {
+              status: "already_exists",
+              challengeDate: concurrentExisting.challenge_date,
+              id: concurrentExisting.id,
+              title: concurrentExisting.title,
+            },
+            { headers: NO_STORE_HEADERS }
+          );
+        }
+      }
       console.error("[cron/daily-challenge] DB insert failed", {
         challengeDate,
         source: result.source,
@@ -139,7 +161,7 @@ export async function GET(request: NextRequest) {
       err instanceof Error ? err.message : "Daily challenge generation failed.";
     console.error("[cron/daily-challenge] Unhandled error", { error: message });
     return NextResponse.json(
-      { error: message },
+      { error: "Internal server error" },
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }
