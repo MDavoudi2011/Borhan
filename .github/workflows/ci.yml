@@ -40,3 +40,9 @@ jobs:
 
       - name: Verify content
         run: npm run verify:content
+
+      - name: Verify projects
+        run: npm run verify:projects
+
+      - name: Verify hybrid Lean pipeline
+        run: npm run verify:hybrid

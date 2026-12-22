@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test tests/*.test.ts",
-    "verify:content": "tsx scripts/verify-content.ts"
+    "verify:content": "tsx scripts/verify-content.ts",
+    "verify:projects": "tsx scripts/verify-projects.ts",
+    "verify:hybrid": "tsx scripts/verify-hybrid.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

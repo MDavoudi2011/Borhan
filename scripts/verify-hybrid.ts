@@ -14,8 +14,6 @@ import {
 import { verifyHybrid, WARMING_UP_MESSAGE_FA } from "@/lib/lean/verify-hybrid";
 import { pingLeanRunnerHealth } from "@/lib/lean/warmup";
 
-const PUBLIC_HEALTH_URL = "https://borhan-lean-runner.onrender.com";
-
 const MIGRATION_FILES = [
   "supabase/migrations/20261204170000_unit_0_foundations.sql",
   "supabase/migrations/20261204120000_curriculum_v2_units_1_2.sql",
@@ -323,25 +321,31 @@ function testRateLimiter(): void {
   console.log("PASS [rate-limit] 25 req/min sliding window enforced and recovers");
 }
 
-async function testLiveRunnerIfAvailable(): Promise<void> {
+async function testLiveRunnerIfAvailable(): Promise<boolean> {
   const runnerUrl = process.env.LEAN_RUNNER_URL?.trim() || "";
   const runnerSecret = process.env.LEAN_RUNNER_SECRET?.trim() || "";
+  const healthProbeEnabled = process.env.VERIFY_LIVE_RUNNER === "1";
 
-  const healthy = await pingLeanRunnerHealth(
-    15_000,
-    runnerUrl || PUBLIC_HEALTH_URL
-  );
-  if (healthy) {
-    console.log("PASS [live-health] remote Lean 4 runner /health reachable");
+  if (!healthProbeEnabled || !runnerUrl) {
+    console.log(
+      "SKIP [live-health] set VERIFY_LIVE_RUNNER=1 and LEAN_RUNNER_URL to probe the remote runner /health endpoint"
+    );
   } else {
-    console.log("INFO [live-health] remote Lean 4 runner sleeping or unreachable right now (non-blocking)");
+    const healthy = await pingLeanRunnerHealth(15_000, runnerUrl);
+    if (healthy) {
+      console.log("PASS [live-health] remote Lean 4 runner /health reachable");
+    } else {
+      console.log(
+        "SKIP [live-health] remote Lean 4 runner sleeping or unreachable right now (non-blocking)"
+      );
+    }
   }
 
   if (!runnerUrl || !runnerSecret) {
     console.log(
-      "INFO [live-kernel] LEAN_RUNNER_URL / LEAN_RUNNER_SECRET not set locally; skipping authenticated /check probe"
+      "SKIP [live-kernel] LEAN_RUNNER_URL / LEAN_RUNNER_SECRET not set locally; skipping authenticated /check probe"
     );
-    return;
+    return false;
   }
 
   const omegaProof =
@@ -354,6 +358,7 @@ async function testLiveRunnerIfAvailable(): Promise<void> {
   assert.equal(res.ok, true);
   assert.equal(res.accomplished, true);
   console.log("PASS [live-kernel] omega proof verified by real Lean 4 kernel");
+  return true;
 }
 
 async function main(): Promise<void> {
@@ -362,8 +367,12 @@ async function main(): Promise<void> {
   testOutputAdapter();
   await testFallbackAndWarmingUp();
   testRateLimiter();
-  await testLiveRunnerIfAvailable();
-  console.log("\nALL PHASE 13 HYBRID LEAN 4 VERIFICATION CHECKS PASSED!");
+  const liveKernelRan = await testLiveRunnerIfAvailable();
+  console.log(
+    liveKernelRan
+      ? "\nALL PHASE 13 HYBRID LEAN 4 VERIFICATION CHECKS PASSED!"
+      : "\nALL PHASE 13 STATIC HYBRID LEAN 4 CHECKS PASSED (live kernel checks skipped)!"
+  );
 }
 
 void main();

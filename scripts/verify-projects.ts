@@ -188,7 +188,7 @@ function extractSeededProjectsFromMigration(): {
   }));
 }
 
-async function testTemplatesAndSeededProjects(): Promise<void> {
+async function testTemplatesAndSeededProjects(): Promise<boolean> {
   for (const tpl of PROJECT_TEMPLATES) {
     const draftFiles = tpl.files.map((f, idx) => ({
       id: `${tpl.id}-${idx}`,
@@ -245,17 +245,23 @@ async function testTemplatesAndSeededProjects(): Promise<void> {
 
   if (!hasRunnerCreds) {
     console.log(
-      "INFO [seeded-kernel] LEAN_RUNNER_URL / LEAN_RUNNER_SECRET not set locally; skipped live kernel verification of seeded bundles"
+      "SKIP [seeded-kernel] LEAN_RUNNER_URL / LEAN_RUNNER_SECRET not set locally; skipped live kernel verification of seeded bundles"
     );
   }
+
+  return hasRunnerCreds;
 }
 
 async function main(): Promise<void> {
   loadEnvLocalQuietly();
   testBundlerAndLineMapping();
   testProofAnalyzerAndSchemas();
-  await testTemplatesAndSeededProjects();
-  console.log("\nALL PHASE 14 PROJECT ENGINE VERIFICATION CHECKS PASSED!");
+  const liveKernelRan = await testTemplatesAndSeededProjects();
+  console.log(
+    liveKernelRan
+      ? "\nALL PHASE 14 PROJECT ENGINE VERIFICATION CHECKS PASSED!"
+      : "\nALL PHASE 14 STATIC PROJECT ENGINE CHECKS PASSED (live kernel checks skipped)!"
+  );
 }
 
 void main();
