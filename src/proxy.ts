@@ -1,28 +1,25 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  buildSafeNextPath,
+  isProtectedPath,
+  resolveRouteAccess,
+} from "@/lib/auth/route-guard";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import type { Database } from "@/lib/supabase/types";
-
-const ONBOARDING_PATH = "/onboarding";
-const GUARDED_APP_ROUTES = [
-  "/learn",
-  "/practice",
-  "/leaderboard",
-  "/profile",
-] as const;
-
-function matchesRoutePrefix(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
-}
 
 function redirectWithCookies(
   request: NextRequest,
   destinationPath: string,
-  baseResponse: NextResponse
+  baseResponse: NextResponse,
+  nextPath?: string
 ): NextResponse {
   const url = request.nextUrl.clone();
   url.pathname = destinationPath;
   url.search = "";
+  if (nextPath) {
+    url.searchParams.set("next", nextPath);
+  }
   const redirectRes = NextResponse.redirect(url);
   for (const cookie of baseResponse.cookies.getAll()) {
     redirectRes.cookies.set(cookie);
@@ -30,12 +27,27 @@ function redirectWithCookies(
   return redirectRes;
 }
 
+function misconfiguredResponse(): NextResponse {
+  return new NextResponse("Server configuration error", {
+    status: 500,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const { pathname, search } = request.nextUrl;
 
   const env = getSupabaseEnv();
   if (!env) {
-    return response;
+    const decision = resolveRouteAccess({
+      pathname,
+      hasEnv: false,
+      hasUser: false,
+    });
+    return decision.type === "misconfigured"
+      ? misconfiguredResponse()
+      : response;
   }
 
   const supabase = createServerClient<Database>(env.url, env.anonKey, {
@@ -60,40 +72,34 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-  const isOnboardingRoute = matchesRoutePrefix(pathname, ONBOARDING_PATH);
-  const isGuardedAppRoute = GUARDED_APP_ROUTES.some((prefix) =>
-    matchesRoutePrefix(pathname, prefix)
-  );
-
-  if (isOnboardingRoute) {
-    if (!user) {
-      return redirectWithCookies(request, "/login", response);
-    }
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("onboarding_completed")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profile?.onboarding_completed === true) {
-      return redirectWithCookies(request, "/learn", response);
-    }
-
+  if (!isProtectedPath(pathname)) {
     return response;
   }
 
-  if (isGuardedAppRoute && user) {
+  let onboardingCompleted: boolean | null = null;
+  if (user) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("onboarding_completed")
       .eq("id", user.id)
       .maybeSingle();
+    onboardingCompleted = profile?.onboarding_completed === true;
+  }
 
-    if (!profile || profile.onboarding_completed !== true) {
-      return redirectWithCookies(request, ONBOARDING_PATH, response);
-    }
+  const decision = resolveRouteAccess({
+    pathname,
+    hasEnv: true,
+    hasUser: Boolean(user),
+    onboardingCompleted,
+  });
+
+  if (decision.type === "redirect") {
+    return redirectWithCookies(
+      request,
+      decision.to,
+      response,
+      decision.next ? buildSafeNextPath(decision.next, search) ?? undefined : undefined
+    );
   }
 
   return response;
