@@ -48,8 +48,10 @@ const PLACEHOLDER_PATTERNS: readonly {
   { directive: "sorry", pattern: /\bsorry\b/ },
 ];
 
-const EXTRA_TOP_LEVEL_DECL_RE =
-  /\n(?:theorem|lemma|example|def|abbrev|structure|inductive|class|instance|macro|syntax|elab|notation|attribute)\b/;
+const EXTRA_TOP_LEVEL_DECL_RE = new RegExp(
+  "(?:^|[\\s;])(?:(?:private|protected|noncomputable|partial|unsafe|local|scoped|nonrec|public)\\s+)*" +
+    "(?:theorem|lemma|example|def|abbrev|structure|inductive|class|instance|macro_rules|macro|syntax|elab_rules|elab|notation|attribute|axiom|opaque|mutual|namespace|section|open|variable|set_option|#eval)\\b"
+);
 
 function isLeanIdentChar(ch: string | undefined): boolean {
   if (!ch) return false;

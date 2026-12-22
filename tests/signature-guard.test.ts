@@ -118,4 +118,57 @@ describe("validateLeanSubmission", () => {
       if (!result.ok) assert.equal(result.blocked, true);
     }
   });
+
+  it("rejects prefixed, indented and same-line extra declarations", () => {
+    const modifiers = [
+      "noncomputable",
+      "private",
+      "protected",
+      "partial",
+      "unsafe",
+      "local",
+      "scoped",
+    ];
+    for (const modifier of modifiers) {
+      const code = VALID_PROOF + "\n" + modifier + " def helper : Nat := 0";
+      const result = validateLeanSubmission(code, "lesson", STARTER);
+      assert.equal(result.ok, false, "Expected rejection for prefix " + modifier);
+      if (!result.ok && modifier !== "unsafe") {
+        assert.equal(result.messageFa, SIGNATURE_TAMPERED_MESSAGE_FA);
+      }
+    }
+
+    for (const code of [
+      VALID_PROOF + "\n    def helper : Nat := 0",
+      VALID_PROOF + " def helper : Nat := 0",
+      VALID_PROOF + "; def helper : Nat := 0",
+    ]) {
+      const result = validateLeanSubmission(code, "lesson", STARTER);
+      assert.equal(result.ok, false, "Expected rejection: " + code);
+      if (!result.ok) {
+        assert.equal(result.messageFa, SIGNATURE_TAMPERED_MESSAGE_FA);
+      }
+    }
+  });
+
+  it("rejects each appended command keyword after the tactic block", () => {
+    const commands = [
+      "axiom h : False",
+      "opaque h : Nat",
+      "mutual",
+      "namespace Foo",
+      "section Foo",
+      "open Nat",
+      "variable (n : Nat)",
+      "set_option maxHeartbeats 1000",
+      "#eval 1",
+      "macro_rules | `(tactic| trivial) => `(tactic| rfl)",
+      "elab_rules : tactic | `(tactic| trivial) => pure ()",
+    ];
+    for (const command of commands) {
+      const code = VALID_PROOF + "\n" + command;
+      const result = validateLeanSubmission(code, "practice", STARTER);
+      assert.equal(result.ok, false, "Expected rejection for command: " + command);
+    }
+  });
 });
