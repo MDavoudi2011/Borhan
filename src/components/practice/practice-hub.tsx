@@ -7,6 +7,7 @@ import { ExerciseBank } from "@/components/practice/exercise-bank";
 import { PracticePageSkeleton } from "@/components/ui/page-skeletons";
 import { RetryErrorCard } from "@/components/ui/retry-error-card";
 import { PRACTICE_COPY } from "@/data/practice";
+import { resolveCompletionIds } from "@/engine/practice-completions";
 import {
   parseDailyChallengeRow,
   parsePracticeExerciseRow,
@@ -117,8 +118,41 @@ export function PracticeHub() {
           ]);
 
           if (!active) return;
-          dailyIds = (dailyCompRes.data ?? []).map((r) => r.challenge_id);
-          exerciseIds = (exCompRes.data ?? []).map((r) => r.exercise_id);
+
+          if (dailyCompRes.error) {
+            console.error(
+              "[practice-hub] Failed to fetch daily completions:",
+              dailyCompRes.error
+            );
+          }
+          if (exCompRes.error) {
+            console.error(
+              "[practice-hub] Failed to fetch exercise completions:",
+              exCompRes.error
+            );
+          }
+
+          const previousCache = getAppCache<PracticeHubCacheData>(cacheKey);
+          const dailyCompletion = resolveCompletionIds({
+            succeeded: !dailyCompRes.error,
+            queriedIds: (dailyCompRes.data ?? []).map((r) => r.challenge_id),
+            hasCachedValue: previousCache !== null,
+            cachedIds: previousCache?.completedDailyIds ?? [],
+          });
+          const exerciseCompletion = resolveCompletionIds({
+            succeeded: !exCompRes.error,
+            queriedIds: (exCompRes.data ?? []).map((r) => r.exercise_id),
+            hasCachedValue: previousCache !== null,
+            cachedIds: previousCache?.completedExerciseIds ?? [],
+          });
+
+          if (!dailyCompletion.ok || !exerciseCompletion.ok) {
+            setError(true);
+            return;
+          }
+
+          dailyIds = dailyCompletion.ids;
+          exerciseIds = exerciseCompletion.ids;
         } else {
           const guest = readGuestPractice();
           dailyIds = [...guest.dailyIds];
