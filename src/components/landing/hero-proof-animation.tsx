@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { CheckCircle2, Pause, Play } from "lucide-react";
 import { HeroProofCodePane } from "@/components/landing/hero-proof-code-pane";
 import { BidiText } from "@/components/ui/bidi-text";
 import { HERO_ANIMATION_FRAMES, HERO_PROOF_COPY } from "@/data/landing";
@@ -10,19 +10,58 @@ import { cn } from "@/lib/utils";
 
 const STEP_INTERVAL_MS = 2800;
 
+function subscribeReducedMotion(onChange: () => void): () => void {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function getReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getServerReducedMotion(): boolean {
+  return false;
+}
+
 export function HeroProofAnimation() {
   const [frameIndex, setFrameIndex] = useState(0);
+  const [userPaused, setUserPaused] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    getServerReducedMotion
+  );
+  const paused = reducedMotion || userPaused;
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (media.matches) return;
+    if (paused) return;
 
-    const timer = window.setTimeout(() => {
-      setFrameIndex((prev) => (prev + 1) % HERO_ANIMATION_FRAMES.length);
-    }, STEP_INTERVAL_MS);
+    let timer: number | undefined;
 
-    return () => window.clearTimeout(timer);
-  }, [frameIndex]);
+    function schedule(): void {
+      if (document.hidden) return;
+      timer = window.setTimeout(() => {
+        setFrameIndex((prev) => (prev + 1) % HERO_ANIMATION_FRAMES.length);
+      }, STEP_INTERVAL_MS);
+    }
+
+    function handleVisibilityChange(): void {
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+      schedule();
+    }
+
+    schedule();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [frameIndex, paused]);
 
   const frame = HERO_ANIMATION_FRAMES[frameIndex];
 
@@ -47,10 +86,27 @@ export function HeroProofAnimation() {
           </span>
         </div>
 
-        <span className="shrink-0 text-xs font-medium text-muted-foreground">
-          گام {toPersianDigits(frame.stepOrder)} از{" "}
-          {toPersianDigits(HERO_ANIMATION_FRAMES.length)}
-        </span>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="text-xs font-medium text-muted-foreground">
+            گام {toPersianDigits(frame.stepOrder)} از{" "}
+            {toPersianDigits(HERO_ANIMATION_FRAMES.length)}
+          </span>
+          {!reducedMotion ? (
+            <button
+              type="button"
+              onClick={() => setUserPaused((prev) => !prev)}
+              aria-label={userPaused ? "ادامه پخش" : "توقف پخش"}
+              aria-pressed={userPaused}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+            >
+              {userPaused ? (
+                <Play aria-hidden="true" className="size-4" />
+              ) : (
+                <Pause aria-hidden="true" className="size-4" />
+              )}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <HeroProofCodePane
