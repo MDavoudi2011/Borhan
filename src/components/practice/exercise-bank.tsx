@@ -155,6 +155,7 @@ export function ExerciseBank({
                 <Input
                   type="text"
                   inputMode="search"
+                  aria-label={PRACTICE_COPY.bank.searchPlaceholder}
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);

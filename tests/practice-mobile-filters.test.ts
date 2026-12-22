@@ -15,6 +15,7 @@ describe("practice hub mobile filters", () => {
     );
 
     assert.match(bank, /<PracticeMobileFilters/);
+    assert.match(bank, /aria-label=\{PRACTICE_COPY\.bank\.searchPlaceholder\}/);
     assert.doesNotMatch(bank, /className="hidden shrink-0 px-4 lg:inline-flex"/);
     assert.match(bank, /className="shrink-0 px-3 lg:px-4"/);
     assert.match(sidebar, /export function PracticeMobileFilters/);
