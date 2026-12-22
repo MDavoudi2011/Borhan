@@ -127,6 +127,11 @@ export function PostDetailView({ postId }: { postId: string }) {
     };
   }, [postId, isValidUuid, cacheKey, reloadTick]);
 
+  useEffect(() => {
+    if (!post || post.id !== postId) return;
+    setAppCache(cacheKey, { post, answers });
+  }, [postId, cacheKey, post, answers]);
+
   const postIdForRelated = post?.id ?? null;
   const postTypeForRelated = post?.post_type ?? null;
   const postTagsKey = post?.tags.join(",") ?? "";
@@ -185,19 +190,17 @@ export function PostDetailView({ postId }: { postId: string }) {
       const res = await toggleForumVote(targetType, targetId);
       if (targetType === "post") {
         setPost((prev) => {
-          const nextPost = prev
+          return prev
             ? {
                 ...prev,
                 viewer_voted: res.voted,
                 upvotes_count: res.upvotes_count,
               }
             : prev;
-          if (nextPost) setAppCache(cacheKey, { post: nextPost, answers });
-          return nextPost;
         });
       } else {
         setAnswers((prev) => {
-          const nextAnswers = sortForumAnswers(
+          return sortForumAnswers(
             prev.map((a) =>
               a.id === targetId
                 ? {
@@ -209,8 +212,6 @@ export function PostDetailView({ postId }: { postId: string }) {
             ),
             post?.accepted_answer_id ?? null
           );
-          if (post) setAppCache(cacheKey, { post, answers: nextAnswers });
-          return nextAnswers;
         });
       }
     } catch {
@@ -232,7 +233,6 @@ export function PostDetailView({ postId }: { postId: string }) {
       const nextAnswers = sortForumAnswers(answers, nextAcceptedId);
       setPost(nextPost);
       setAnswers(nextAnswers);
-      setAppCache(cacheKey, { post: nextPost, answers: nextAnswers });
     } catch {
       setActionError("ثبت پاسخ پذیرفته‌شده ناموفق بود. لطفاً دوباره تلاش کنید.");
     } finally {
@@ -279,9 +279,6 @@ export function PostDetailView({ postId }: { postId: string }) {
         : null;
       setAnswers(nextAnswers);
       setPost(nextPost);
-      if (nextPost) {
-        setAppCache(cacheKey, { post: nextPost, answers: nextAnswers });
-      }
       setDeleteTarget(null);
     } catch {
       setDeleteError("حذف ناموفق بود. لطفاً دوباره تلاش کنید.");
@@ -444,12 +441,12 @@ export function PostDetailView({ postId }: { postId: string }) {
                     onVote={() => void handleVote("answer", answer.id)}
                     onToggleAccept={() => void handleToggleAccept(answer.id)}
                     onUpdated={(updated) => {
-                      const nextAnswers = sortForumAnswers(
-                        answers.map((a) => (a.id === updated.id ? updated : a)),
-                        post.accepted_answer_id
+                      setAnswers((prev) =>
+                        sortForumAnswers(
+                          prev.map((a) => (a.id === updated.id ? updated : a)),
+                          post.accepted_answer_id
+                        )
                       );
-                      setAnswers(nextAnswers);
-                      setAppCache(cacheKey, { post, answers: nextAnswers });
                     }}
                     onDelete={() => {
                       setDeleteError(null);
@@ -478,7 +475,6 @@ export function PostDetailView({ postId }: { postId: string }) {
               };
               setAnswers(nextAnswers);
               setPost(nextPost);
-              setAppCache(cacheKey, { post: nextPost, answers: nextAnswers });
             }}
           />
         </div>
