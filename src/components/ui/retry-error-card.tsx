@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, RotateCw } from "lucide-react";
@@ -25,32 +25,26 @@ export function RetryErrorCard({
 }: RetryErrorCardProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [retrying, setRetrying] = useState(false);
 
   function handleRetry(): void {
     if (onRetry) {
       onRetry();
       return;
     }
-    setRetrying(true);
     startTransition(() => {
       router.refresh();
-      setRetrying(false);
     });
   }
 
-  const busy = isPending || retrying;
+  const busy = isPending;
 
   return (
-    <div
-      role="alert"
-      className="mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-8 text-center"
-    >
+    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-8 text-center">
       <div className="flex size-11 items-center justify-center rounded-full border border-destructive-border bg-destructive-surface text-destructive">
         <AlertCircle aria-hidden="true" strokeWidth={1.85} className="size-5" />
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div role="alert" className="flex flex-col gap-1.5">
         <h2 className="text-base font-bold text-foreground">{title}</h2>
         <p className="max-w-[34ch] text-xs leading-[1.85] text-muted-foreground sm:text-sm">
           {description}
