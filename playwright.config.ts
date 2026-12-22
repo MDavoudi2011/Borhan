@@ -17,7 +17,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  // The local mock Supabase server keeps global state per test, so tests must run serially.
+  workers: 1,
   timeout: 45_000,
   expect: {
     timeout: 10_000,
