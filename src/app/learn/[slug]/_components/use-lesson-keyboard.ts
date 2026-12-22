@@ -5,6 +5,35 @@ import type { VerificationStatus } from "@/engine/lesson-runner";
 import type { LessonStep } from "@/engine/schema";
 import { shuffleOptionsDeterministically } from "@/engine/shuffle-options";
 
+const INTERACTIVE_TARGET_SELECTOR =
+  "button, a, [role='button'], [role='link'], summary, input, textarea, select, [contenteditable]";
+
+export function isEditableOrInteractiveTarget(
+  target: EventTarget | null
+): boolean {
+  const element = target as HTMLElement | null;
+  if (!element) return false;
+  if (
+    element.tagName === "INPUT" ||
+    element.tagName === "TEXTAREA" ||
+    element.tagName === "SELECT" ||
+    element.isContentEditable
+  ) {
+    return true;
+  }
+  return (
+    typeof element.closest === "function" &&
+    element.closest(INTERACTIVE_TARGET_SELECTOR) !== null
+  );
+}
+
+export function shouldIgnoreLessonKeydown(event: {
+  readonly defaultPrevented: boolean;
+  readonly target: EventTarget | null;
+}): boolean {
+  return event.defaultPrevented || isEditableOrInteractiveTarget(event.target);
+}
+
 export interface UseLessonKeyboardOptions {
   isCompleted: boolean;
   status: VerificationStatus;
@@ -32,13 +61,7 @@ export function useLessonKeyboard({
     function handleKeyDown(event: KeyboardEvent): void {
       if (event.metaKey || event.ctrlKey || event.altKey || isCompleted) return;
 
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable)
-      ) {
+      if (shouldIgnoreLessonKeydown(event)) {
         return;
       }
 
