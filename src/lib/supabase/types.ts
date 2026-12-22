@@ -712,6 +712,20 @@ export interface Database {
         Args: Record<string, never>;
         Returns: LeaderboardEntryRow[];
       };
+      get_leaderboard_entries: {
+        Args: {
+          p_category?: string;
+          p_limit?: number;
+        };
+        Returns: LeaderboardCategoryEntryRow[];
+      };
+      get_my_leaderboard_entry: {
+        Args: {
+          p_category: string;
+          p_user_id: string;
+        };
+        Returns: LeaderboardCategoryEntryRow[];
+      };
       complete_daily_challenge: {
         Args: {
           p_challenge_id: string;

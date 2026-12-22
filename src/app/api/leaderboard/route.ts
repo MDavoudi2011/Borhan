@@ -25,88 +25,40 @@ export async function GET(request: Request) {
     const limit = parseLimit(url.searchParams.get("limit"));
 
     const admin = createAdminClient();
-    const [user, profilesRes, postsRes, answersRes] = await Promise.all([
-      getAuthenticatedUser().catch(() => null),
-      admin
-        .from("profiles")
-        .select("id, display_name, avatar_url, xp, streak, reputation, created_at"),
-      admin.from("forum_posts").select("author_id"),
-      admin.from("forum_answers").select("author_id"),
-    ]);
+    const user = await getAuthenticatedUser().catch(() => null);
 
-    if (profilesRes.error) {
+    const { data: entriesData, error: entriesError } = await admin.rpc(
+      "get_leaderboard_entries",
+      { p_category: category, p_limit: limit }
+    );
+
+    if (entriesError) {
+      console.error("[api/leaderboard] RPC error:", entriesError.message);
       return NextResponse.json(
         { error: "دریافت اطلاعات رتبه‌بندی ناموفق بود." },
         { status: 500 }
       );
     }
 
-    const postCounts = new Map<string, number>();
-    for (const row of postsRes.data ?? []) {
-      postCounts.set(row.author_id, (postCounts.get(row.author_id) ?? 0) + 1);
-    }
+    const entries = (entriesData ?? []) as LeaderboardCategoryEntryRow[];
 
-    const answerCounts = new Map<string, number>();
-    for (const row of answersRes.data ?? []) {
-      answerCounts.set(
-        row.author_id,
-        (answerCounts.get(row.author_id) ?? 0) + 1
+    let myRank: LeaderboardCategoryEntryRow | null = null;
+    if (user) {
+      const { data: myData, error: myError } = await admin.rpc(
+        "get_my_leaderboard_entry",
+        { p_category: category, p_user_id: user.id }
       );
-    }
 
-    const enriched = (profilesRes.data ?? []).map((p) => ({
-      user_id: p.id,
-      display_name: p.display_name,
-      avatar_url: p.avatar_url,
-      xp: p.xp,
-      streak: p.streak,
-      reputation: p.reputation,
-      posts_count: postCounts.get(p.id) ?? 0,
-      answers_count: answerCounts.get(p.id) ?? 0,
-      created_at: p.created_at,
-    }));
-
-    enriched.sort((a, b) => {
-      if (category === "streak") {
-        return (
-          b.streak - a.streak ||
-          b.xp - a.xp ||
-          a.created_at.localeCompare(b.created_at)
+      if (myError) {
+        console.error("[api/leaderboard] my rank RPC error:", myError.message);
+        return NextResponse.json(
+          { error: "دریافت اطلاعات رتبه‌بندی ناموفق بود." },
+          { status: 500 }
         );
       }
-      if (category === "community") {
-        const contribDiff =
-          b.answers_count + b.posts_count - (a.answers_count + a.posts_count);
-        return (
-          b.reputation - a.reputation ||
-          contribDiff ||
-          b.xp - a.xp ||
-          a.created_at.localeCompare(b.created_at)
-        );
-      }
-      return (
-        b.xp - a.xp ||
-        b.streak - a.streak ||
-        a.created_at.localeCompare(b.created_at)
-      );
-    });
 
-    const ranked: LeaderboardCategoryEntryRow[] = enriched.map((row, idx) => ({
-      user_id: row.user_id,
-      display_name: row.display_name,
-      avatar_url: row.avatar_url,
-      xp: row.xp,
-      streak: row.streak,
-      reputation: row.reputation,
-      posts_count: row.posts_count,
-      answers_count: row.answers_count,
-      rank: idx + 1,
-    }));
-
-    const entries = ranked.slice(0, limit);
-    const myRank = user
-      ? (ranked.find((row) => row.user_id === user.id) ?? null)
-      : null;
+      myRank = (myData?.[0] as LeaderboardCategoryEntryRow | undefined) ?? null;
+    }
 
     return NextResponse.json(
       { entries, myRank },
@@ -118,11 +70,11 @@ export async function GET(request: Request) {
         },
       }
     );
-  } catch {
+  } catch (err) {
+    console.error("[api/leaderboard] GET error:", err);
     return NextResponse.json(
       { error: "خطای داخلی در دریافت رتبه‌بندی." },
       { status: 500 }
     );
   }
 }
-
