@@ -101,6 +101,11 @@ export function parseUnsolvedGoals(
     }
 
     if (trimmed.startsWith("⊢")) {
+      if (current?.readingTarget && current.targetLines.length > 0) {
+        const finalized = finalizeGoal(current);
+        if (finalized) goals.push(finalized);
+        current = null;
+      }
       if (!current) current = createGoal();
       current.readingTarget = true;
       const expr = trimmed.slice(1).trim();
