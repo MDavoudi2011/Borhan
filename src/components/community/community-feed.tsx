@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MessagesSquare, Plus } from "lucide-react";
@@ -28,10 +28,11 @@ const PAGE_SIZE = 40;
 function getFeedCacheKey(
   tag: ForumTagSlug | null,
   filter: ForumFeedFilter,
+  postType: ForumPostType | null,
   searchQuery = ""
 ): string {
   const normalizedSearch = searchQuery.trim().toLowerCase();
-  return `community:feed:${tag ?? "all"}:${filter}:${normalizedSearch}`;
+  return `community:feed:${tag ?? "all"}:${filter}:${postType ?? "all"}:${normalizedSearch}`;
 }
 
 function parseInitialTag(raw: string | null): ForumTagSlug | null {
@@ -76,7 +77,12 @@ export function CommunityFeed() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const cacheKey = getFeedCacheKey(selectedTag, filter, debouncedSearch);
+  const cacheKey = getFeedCacheKey(
+    selectedTag,
+    filter,
+    selectedPostType,
+    debouncedSearch
+  );
   const initialCached = getAppCache<ForumFeedItemRow[]>(cacheKey);
 
   const [posts, setPosts] = useState<ForumFeedItemRow[]>(initialCached ?? []);
@@ -89,10 +95,35 @@ export function CommunityFeed() {
     nextTag: ForumTagSlug | null,
     nextFilter: ForumFeedFilter
   ): void {
-    const nextKey = getFeedCacheKey(nextTag, nextFilter, debouncedSearch);
+    const nextKey = getFeedCacheKey(
+      nextTag,
+      nextFilter,
+      selectedPostType,
+      debouncedSearch
+    );
     const cached = getAppCache<ForumFeedItemRow[]>(nextKey);
     setSelectedTag(nextTag);
     setFilter(nextFilter);
+    setError(false);
+    if (cached) {
+      setPosts(cached);
+      setHasMore(cached.length >= PAGE_SIZE);
+      setLoading(false);
+    } else {
+      setHasMore(false);
+      setLoading(true);
+    }
+  }
+
+  function handleSelectPostType(nextPostType: ForumPostType | null): void {
+    const nextKey = getFeedCacheKey(
+      selectedTag,
+      filter,
+      nextPostType,
+      debouncedSearch
+    );
+    const cached = getAppCache<ForumFeedItemRow[]>(nextKey);
+    setSelectedPostType(nextPostType);
     setError(false);
     if (cached) {
       setPosts(cached);
@@ -108,7 +139,7 @@ export function CommunityFeed() {
     setSearch("");
     setDebouncedSearch("");
     setSelectedPostType(null);
-    const nextKey = getFeedCacheKey(null, "latest", "");
+    const nextKey = getFeedCacheKey(null, "latest", null, "");
     const cached = getAppCache<ForumFeedItemRow[]>(nextKey);
     setSelectedTag(null);
     setFilter("latest");
@@ -163,6 +194,7 @@ export function CommunityFeed() {
           tag: selectedTag,
           filter,
           search: debouncedSearch || undefined,
+          postType: selectedPostType,
           limit: PAGE_SIZE,
           offset: 0,
         });
@@ -188,6 +220,7 @@ export function CommunityFeed() {
     cacheKey,
     selectedTag,
     filter,
+    selectedPostType,
     debouncedSearch,
     reloadTick,
     user?.id,
@@ -197,12 +230,21 @@ export function CommunityFeed() {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
+      const last = posts[posts.length - 1];
       const more = await fetchForumFeed({
         tag: selectedTag,
         filter,
         search: debouncedSearch || undefined,
+        postType: selectedPostType,
         limit: PAGE_SIZE,
-        offset: posts.length,
+        cursor: last
+          ? {
+              pinned: last.is_pinned,
+              score: filter === "popular" ? last.upvotes_count : 0,
+              createdAt: last.created_at,
+              id: last.id,
+            }
+          : null,
       });
       setPosts((prev) => {
         const seen = new Set(prev.map((item) => item.id));
@@ -217,19 +259,6 @@ export function CommunityFeed() {
       setLoadingMore(false);
     }
   }
-
-  const visiblePosts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return posts.filter((p) => {
-      if (selectedPostType && p.post_type !== selectedPostType) return false;
-      if (!q) return true;
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.body.toLowerCase().includes(q) ||
-        (p.author_name ?? "").toLowerCase().includes(q)
-      );
-    });
-  }, [posts, selectedPostType, search]);
 
   const hasActiveFilters = Boolean(
     selectedTag || selectedPostType || filter !== "latest" || search.trim()
@@ -261,7 +290,7 @@ export function CommunityFeed() {
             applyQuerySelection(selectedTag, nextFilter)
           }
           selectedPostType={selectedPostType}
-          onSelectPostType={setSelectedPostType}
+          onSelectPostType={handleSelectPostType}
           selectedTag={selectedTag}
           onSelectTag={(nextTag) => applyQuerySelection(nextTag, filter)}
           onClearAllFilters={handleClearAllFilters}
@@ -276,7 +305,7 @@ export function CommunityFeed() {
               applyQuerySelection(selectedTag, nextFilter)
             }
             selectedPostType={selectedPostType}
-            onSelectPostType={setSelectedPostType}
+            onSelectPostType={handleSelectPostType}
             selectedTag={selectedTag}
             onSelectTag={(nextTag) => applyQuerySelection(nextTag, filter)}
             onClearAllFilters={handleClearAllFilters}
@@ -294,7 +323,7 @@ export function CommunityFeed() {
                 setReloadTick((prev) => prev + 1);
               }}
             />
-          ) : visiblePosts.length === 0 ? (
+          ) : posts.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-5 py-10 text-center">
               <span className="flex size-11 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
                 <MessagesSquare
@@ -322,7 +351,7 @@ export function CommunityFeed() {
               aria-label="فهرست گفتگوها"
               className="flex flex-col gap-3"
             >
-              {visiblePosts.map((post) => (
+              {posts.map((post) => (
                 <ForumPostCard
                   key={post.id}
                   post={post}

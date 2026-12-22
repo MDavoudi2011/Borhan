@@ -791,6 +791,11 @@ export interface Database {
           p_search?: string | null;
           p_limit?: number;
           p_offset?: number;
+          p_post_type?: ForumPostType | null;
+          p_cursor_pinned?: boolean | null;
+          p_cursor_score?: number | null;
+          p_cursor_created_at?: string | null;
+          p_cursor_id?: string | null;
         };
         Returns: ForumFeedItemRow[];
       };

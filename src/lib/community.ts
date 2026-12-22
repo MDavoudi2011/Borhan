@@ -13,12 +13,21 @@ import type {
   ForumVoteRpcRow,
 } from "@/lib/supabase/types";
 
+export interface ForumFeedCursor {
+  readonly pinned: boolean;
+  readonly score: number;
+  readonly createdAt: string;
+  readonly id: string;
+}
+
 export interface FetchForumFeedOptions {
   readonly tag?: ForumTagSlug | null;
   readonly filter?: ForumFeedFilter;
   readonly search?: string;
+  readonly postType?: ForumPostType | null;
   readonly limit?: number;
   readonly offset?: number;
+  readonly cursor?: ForumFeedCursor | null;
 }
 
 export async function fetchForumFeed(
@@ -31,6 +40,11 @@ export async function fetchForumFeed(
     p_search: options.search?.trim() || null,
     p_limit: options.limit ?? 50,
     p_offset: options.offset ?? 0,
+    p_post_type: options.postType ?? null,
+    p_cursor_pinned: options.cursor?.pinned ?? null,
+    p_cursor_score: options.cursor?.score ?? null,
+    p_cursor_created_at: options.cursor?.createdAt ?? null,
+    p_cursor_id: options.cursor?.id ?? null,
   });
 
   if (error) {
