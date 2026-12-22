@@ -1,12 +1,9 @@
 import { createClient } from "@/lib/supabase/client";
-import { validateAvatarFile } from "@/lib/supabase/profile-actions";
-
-function resolveFileExtension(file: File): string {
-  if (file.type === "image/png") return "png";
-  if (file.type === "image/webp") return "webp";
-  if (file.type === "image/gif") return "gif";
-  return "jpg";
-}
+import {
+  removeAvatarObject,
+  uploadAvatarFile,
+  validateAvatarFile,
+} from "@/lib/supabase/profile-actions";
 
 export interface CompleteOnboardingOutcome {
   readonly error: string | null;
@@ -14,14 +11,21 @@ export interface CompleteOnboardingOutcome {
   readonly avatarUrl: string | null;
 }
 
-export async function submitOnboardingProfile(params: {
+export interface SubmitOnboardingParams {
   userId: string;
   displayName: string;
   existingAvatarUrl: string | null;
   newAvatarFile: File | null;
   skillLevel: number;
   placementLessonSlug: string | null;
-}): Promise<CompleteOnboardingOutcome> {
+}
+
+type Client = ReturnType<typeof createClient>;
+
+export async function performOnboardingSubmit(
+  supabase: Client,
+  params: SubmitOnboardingParams
+): Promise<CompleteOnboardingOutcome> {
   const trimmedName = params.displayName.trim().slice(0, 60);
   if (trimmedName.length < 2) {
     return {
@@ -31,11 +35,10 @@ export async function submitOnboardingProfile(params: {
     };
   }
 
+  let uploadedAvatarPath: string | null = null;
   let uploadedAvatarUrl: string | null = null;
 
   try {
-    const supabase = createClient();
-
     if (params.newAvatarFile) {
       const fileError = validateAvatarFile(params.newAvatarFile);
       if (fileError) {
@@ -46,28 +49,21 @@ export async function submitOnboardingProfile(params: {
         };
       }
 
-      const ext = resolveFileExtension(params.newAvatarFile);
-      const storagePath = `${params.userId}/avatar-${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(storagePath, params.newAvatarFile, {
-          cacheControl: "3600",
-          upsert: true,
-          contentType: params.newAvatarFile.type,
-        });
-
-      if (uploadError) {
+      const { uploaded, error: uploadError } = await uploadAvatarFile(
+        supabase,
+        params.userId,
+        params.newAvatarFile
+      );
+      if (uploadError || !uploaded) {
         return {
-          error: "بارگذاری تصویر انجام نشد. لطفاً دوباره تلاش کنید.",
+          error:
+            uploadError ?? "بارگذاری تصویر انجام نشد. لطفاً دوباره تلاش کنید.",
           displayName: trimmedName,
           avatarUrl: params.existingAvatarUrl,
         };
       }
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("avatars").getPublicUrl(storagePath);
-      uploadedAvatarUrl = publicUrl;
+      uploadedAvatarPath = uploaded.path;
+      uploadedAvatarUrl = uploaded.url;
     }
 
     const { error: rpcError } = await supabase.rpc("complete_onboarding", {
@@ -78,10 +74,11 @@ export async function submitOnboardingProfile(params: {
     });
 
     if (rpcError) {
+      await removeAvatarObject(supabase, uploadedAvatarPath);
       return {
         error: "ثبت اطلاعات اولیه انجام نشد. لطفاً دوباره تلاش کنید.",
         displayName: trimmedName,
-        avatarUrl: uploadedAvatarUrl ?? params.existingAvatarUrl,
+        avatarUrl: params.existingAvatarUrl,
       };
     }
 
@@ -95,10 +92,25 @@ export async function submitOnboardingProfile(params: {
       avatarUrl: uploadedAvatarUrl ?? params.existingAvatarUrl,
     };
   } catch {
+    await removeAvatarObject(supabase, uploadedAvatarPath);
     return {
       error: "خطایی در ارتباط با سرور رخ داد. لطفاً دوباره تلاش کنید.",
       displayName: trimmedName,
-      avatarUrl: uploadedAvatarUrl ?? params.existingAvatarUrl,
+      avatarUrl: params.existingAvatarUrl,
+    };
+  }
+}
+
+export async function submitOnboardingProfile(
+  params: SubmitOnboardingParams
+): Promise<CompleteOnboardingOutcome> {
+  try {
+    return await performOnboardingSubmit(createClient(), params);
+  } catch {
+    return {
+      error: "خطایی در ارتباط با سرور رخ داد. لطفاً دوباره تلاش کنید.",
+      displayName: params.displayName.trim().slice(0, 60),
+      avatarUrl: params.existingAvatarUrl,
     };
   }
 }

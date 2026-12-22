@@ -74,68 +74,113 @@ export interface SaveProfileOutcome {
   readonly avatarUrl: string | null;
 }
 
-export async function saveProfileChanges(params: {
+export interface SaveProfileParams {
   userId: string;
   displayName: string;
   currentAvatarUrl: string | null;
   newAvatarFile: File | null;
   removeAvatar: boolean;
-}): Promise<SaveProfileOutcome> {
+}
+
+type Client = ReturnType<typeof createClient>;
+
+export interface UploadedAvatar {
+  readonly path: string;
+  readonly url: string;
+}
+
+export async function uploadAvatarFile(
+  supabase: Client,
+  userId: string,
+  file: File
+): Promise<{ uploaded: UploadedAvatar | null; error: string | null }> {
+  const ext = resolveFileExtension(file);
+  const storagePath = `${userId}/avatar-${Date.now()}.${ext}`;
+  const { error: uploadError } = await supabase.storage
+    .from("avatars")
+    .upload(storagePath, file, {
+      cacheControl: "3600",
+      upsert: true,
+      contentType: file.type,
+    });
+
+  if (uploadError) {
+    return {
+      uploaded: null,
+      error: "بارگذاری تصویر انجام نشد. لطفاً دوباره تلاش کنید.",
+    };
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from("avatars").getPublicUrl(storagePath);
+  return { uploaded: { path: storagePath, url: publicUrl }, error: null };
+}
+
+export async function removeAvatarObject(
+  supabase: Client,
+  path: string | null
+): Promise<void> {
+  if (!path) return;
+  try {
+    await supabase.storage.from("avatars").remove([path]);
+  } catch {
+    // Best-effort cleanup; callers surface the original failure.
+  }
+}
+
+export async function performProfileSave(
+  supabase: Client,
+  params: SaveProfileParams
+): Promise<SaveProfileOutcome> {
   const trimmedName = params.displayName.trim().slice(0, 60);
   let nextAvatarUrl = params.removeAvatar ? null : params.currentAvatarUrl;
+  let uploadedPath: string | null = null;
 
-  try {
-    const supabase = createClient();
-
-    if (params.newAvatarFile) {
-      const fileError = validateAvatarFile(params.newAvatarFile);
-      if (fileError) {
-        return {
-          error: fileError,
-          displayName: trimmedName,
-          avatarUrl: params.currentAvatarUrl,
-        };
-      }
-
-      const ext = resolveFileExtension(params.newAvatarFile);
-      const storagePath = `${params.userId}/avatar-${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(storagePath, params.newAvatarFile, {
-          cacheControl: "3600",
-          upsert: true,
-          contentType: params.newAvatarFile.type,
-        });
-
-      if (uploadError) {
-        return {
-          error: "بارگذاری تصویر انجام نشد. لطفاً دوباره تلاش کنید.",
-          displayName: trimmedName,
-          avatarUrl: params.currentAvatarUrl,
-        };
-      }
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("avatars").getPublicUrl(storagePath);
-      nextAvatarUrl = publicUrl;
+  if (params.newAvatarFile) {
+    const fileError = validateAvatarFile(params.newAvatarFile);
+    if (fileError) {
+      return {
+        error: fileError,
+        displayName: trimmedName,
+        avatarUrl: params.currentAvatarUrl,
+      };
     }
 
-    const [profileRes, authRes] = await Promise.all([
-      supabase.from("profiles").upsert(
-        {
-          id: params.userId,
-          display_name: trimmedName,
-          avatar_url: nextAvatarUrl,
-        },
-        { onConflict: "id" }
-      ),
-      supabase.auth.updateUser({
-        data: { full_name: trimmedName },
-      }),
-    ]);
+    const { uploaded, error: uploadError } = await uploadAvatarFile(
+      supabase,
+      params.userId,
+      params.newAvatarFile
+    );
+    if (uploadError || !uploaded) {
+      return {
+        error: uploadError ?? "بارگذاری تصویر انجام نشد. لطفاً دوباره تلاش کنید.",
+        displayName: trimmedName,
+        avatarUrl: params.currentAvatarUrl,
+      };
+    }
+    uploadedPath = uploaded.path;
+    nextAvatarUrl = uploaded.url;
+  }
+
+  try {
+    const { data: previousProfile } = await supabase
+      .from("profiles")
+      .select("display_name, avatar_url")
+      .eq("id", params.userId)
+      .maybeSingle();
+
+    const profileRes = await supabase.from("profiles").upsert(
+      {
+        id: params.userId,
+        display_name: trimmedName,
+        avatar_url: nextAvatarUrl,
+      },
+      { onConflict: "id" }
+    );
 
     if (profileRes.error) {
+      await removeAvatarObject(supabase, uploadedPath);
       return {
         error: "ذخیرهٔ تغییرات پروفایل انجام نشد. لطفاً دوباره تلاش کنید.",
         displayName: trimmedName,
@@ -143,7 +188,31 @@ export async function saveProfileChanges(params: {
       };
     }
 
+    const authRes = await supabase.auth.updateUser({
+      data: { full_name: trimmedName },
+    });
+
     if (authRes.error) {
+      const previous = previousProfile as {
+        display_name?: string | null;
+        avatar_url?: string | null;
+      } | null;
+      const rollback = await supabase.from("profiles").upsert(
+        {
+          id: params.userId,
+          display_name: previous?.display_name ?? trimmedName,
+          avatar_url: previous?.avatar_url ?? params.currentAvatarUrl,
+        },
+        { onConflict: "id" }
+      );
+      if (!rollback.error) {
+        await removeAvatarObject(supabase, uploadedPath);
+        return {
+          error: mapSupabaseAuthError(authRes.error.message).message,
+          displayName: trimmedName,
+          avatarUrl: params.currentAvatarUrl,
+        };
+      }
       return {
         error: mapSupabaseAuthError(authRes.error.message).message,
         displayName: trimmedName,
@@ -157,16 +226,29 @@ export async function saveProfileChanges(params: {
         params.currentAvatarUrl,
         params.userId
       );
-      if (oldPath) {
-        await supabase.storage.from("avatars").remove([oldPath]);
-      }
+      await removeAvatarObject(supabase, oldPath);
     }
 
     return { error: null, displayName: trimmedName, avatarUrl: nextAvatarUrl };
   } catch {
+    await removeAvatarObject(supabase, uploadedPath);
     return {
       error: "خطایی در ارتباط با سرور رخ داد. لطفاً دوباره تلاش کنید.",
       displayName: trimmedName,
+      avatarUrl: params.currentAvatarUrl,
+    };
+  }
+}
+
+export async function saveProfileChanges(
+  params: SaveProfileParams
+): Promise<SaveProfileOutcome> {
+  try {
+    return await performProfileSave(createClient(), params);
+  } catch {
+    return {
+      error: "خطایی در ارتباط با سرور رخ داد. لطفاً دوباره تلاش کنید.",
+      displayName: params.displayName.trim().slice(0, 60),
       avatarUrl: params.currentAvatarUrl,
     };
   }
