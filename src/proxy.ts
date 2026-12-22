@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   buildSafeNextPath,
+  isApiPath,
   isProtectedPath,
   resolveRouteAccess,
 } from "@/lib/auth/route-guard";
@@ -37,6 +38,12 @@ function misconfiguredResponse(): NextResponse {
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { pathname, search } = request.nextUrl;
+
+  // API route handlers authenticate themselves (Bearer CRON_SECRET, Supabase
+  // session, etc.); skip the proxy's Supabase auth round-trip for them.
+  if (isApiPath(pathname)) {
+    return response;
+  }
 
   const env = getSupabaseEnv();
   if (!env) {

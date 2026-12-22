@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildSafeNextPath,
+  isApiPath,
   resolveRouteAccess,
 } from "../src/lib/auth/route-guard";
 
@@ -57,6 +58,15 @@ test("missing Supabase env fails closed on protected routes only", () => {
     resolveRouteAccess({ pathname: "/", hasEnv: false, hasUser: false }),
     { type: "next" }
   );
+});
+
+test("api paths bypass the proxy auth guard", () => {
+  for (const pathname of ["/api", "/api/lean/check", "/api/cron/daily-challenge"]) {
+    assert.equal(isApiPath(pathname), true);
+  }
+  for (const pathname of ["/learn", "/api-docs", "/"]) {
+    assert.equal(isApiPath(pathname), false);
+  }
 });
 
 test("safe next path rejects protocol-relative and backslash payloads", () => {

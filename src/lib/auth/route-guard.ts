@@ -23,6 +23,10 @@ export function isGuardedAppPath(pathname: string): boolean {
   return GUARDED_APP_ROUTES.some((prefix) => matchesRoutePrefix(pathname, prefix));
 }
 
+export function isApiPath(pathname: string): boolean {
+  return matchesRoutePrefix(pathname, "/api");
+}
+
 export function isProtectedPath(pathname: string): boolean {
   return isOnboardingPath(pathname) || isGuardedAppPath(pathname);
 }
