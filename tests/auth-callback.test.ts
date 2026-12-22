@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { resolveSafeAuthRedirectUrl } from "@/lib/auth/route-guard";
+import {
+  resolveSafeAuthRedirectUrl,
+  sanitizeNextPath,
+} from "@/lib/auth/route-guard";
 
 const ORIGIN = "https://app.example";
 
@@ -31,6 +34,27 @@ describe("resolveSafeAuthRedirectUrl", () => {
     ];
     for (const payload of payloads) {
       assert.equal(resolveSafeAuthRedirectUrl(payload, ORIGIN), fallback);
+    }
+  });
+});
+
+describe("sanitizeNextPath", () => {
+  it("accepts safe relative paths and falls back for unsafe ones", () => {
+    assert.equal(sanitizeNextPath("/learn?x=1"), "/learn?x=1");
+    assert.equal(sanitizeNextPath("/reset-password"), "/reset-password");
+    for (const payload of [
+      undefined,
+      null,
+      "",
+      "https://evil.example/steal",
+      "//evil.example/steal",
+      "/\\evil.example",
+      "/learn\r\nSet-Cookie: x=1",
+      "/learn\nnext",
+      "javascript:alert(1)",
+      "not-a-path",
+    ]) {
+      assert.equal(sanitizeNextPath(payload), "/learn");
     }
   });
 });

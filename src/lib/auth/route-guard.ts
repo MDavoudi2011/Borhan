@@ -42,11 +42,11 @@ export function buildSafeNextPath(pathname: string, search: string): string | nu
   return candidate;
 }
 
-export function resolveSafeAuthRedirectUrl(
-  nextParam: string | null,
-  origin: string
+export const SAFE_AUTH_FALLBACK_PATH = "/learn";
+
+export function sanitizeNextPath(
+  nextParam: string | null | undefined
 ): string {
-  const fallback = `${origin}/learn`;
   if (
     !nextParam ||
     !nextParam.startsWith("/") ||
@@ -54,11 +54,20 @@ export function resolveSafeAuthRedirectUrl(
     nextParam.includes("\\") ||
     /[\r\n]/.test(nextParam)
   ) {
-    return fallback;
+    return SAFE_AUTH_FALLBACK_PATH;
   }
+  return nextParam;
+}
+
+export function resolveSafeAuthRedirectUrl(
+  nextParam: string | null,
+  origin: string
+): string {
+  const fallback = `${origin}${SAFE_AUTH_FALLBACK_PATH}`;
+  const candidate = sanitizeNextPath(nextParam);
 
   try {
-    const resolved = new URL(nextParam, origin);
+    const resolved = new URL(candidate, origin);
     return resolved.origin === origin ? resolved.toString() : fallback;
   } catch {
     return fallback;

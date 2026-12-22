@@ -1,4 +1,5 @@
 import { AUTH_COPY } from "@/data/auth";
+import { sanitizeNextPath } from "@/lib/auth/route-guard";
 import { mapSupabaseAuthError } from "@/lib/supabase/auth-errors";
 import { createClient } from "@/lib/supabase/client";
 
@@ -77,12 +78,7 @@ export async function submitEmailAuth(params: {
     }
 
     const trimmedName = params.displayName?.trim();
-    const safeNext =
-      params.nextPath &&
-      params.nextPath.startsWith("/") &&
-      !params.nextPath.startsWith("//")
-        ? params.nextPath
-        : "/learn";
+    const safeNext = sanitizeNextPath(params.nextPath);
     const { data, error } = await supabase.auth.signUp({
       email: trimmedEmail,
       password: params.password,
