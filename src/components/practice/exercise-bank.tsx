@@ -4,7 +4,10 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Shuffle, X } from "lucide-react";
 import { ExerciseCard } from "@/components/practice/exercise-card";
-import { PracticeFilterSidebar } from "@/components/practice/practice-filter-sidebar";
+import {
+  PracticeFilterSidebar,
+  PracticeMobileFilters,
+} from "@/components/practice/practice-filter-sidebar";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
@@ -191,14 +194,16 @@ export function ExerciseBank({
                 disabled={filtered.length === 0}
                 onClick={handlePickRandom}
                 aria-label={PRACTICE_COPY.bank.pickRandomAria}
-                className="hidden shrink-0 px-4 lg:inline-flex"
+                className="shrink-0 px-3 lg:px-4"
               >
                 <Shuffle
                   aria-hidden="true"
                   strokeWidth={2}
                   data-icon="inline-start"
                 />
-                <span>{PRACTICE_COPY.bank.pickRandomCta}</span>
+                <span className="hidden sm:inline">
+                  {PRACTICE_COPY.bank.pickRandomCta}
+                </span>
               </Button>
             </div>
 
@@ -230,6 +235,25 @@ export function ExerciseBank({
                 );
               })}
             </div>
+
+            <PracticeMobileFilters
+              query={query}
+              onClearQuery={() => {
+                setQuery("");
+                setPage(1);
+              }}
+              difficulty={difficulty}
+              onSelectDifficulty={(next) => {
+                setDifficulty(next);
+                setPage(1);
+              }}
+              statusFilter={statusFilter}
+              onSelectStatus={(next) => {
+                setStatusFilter(next);
+                setPage(1);
+              }}
+              onClearAll={handleClearAll}
+            />
           </div>
 
           <div className="min-h-[260px]">
