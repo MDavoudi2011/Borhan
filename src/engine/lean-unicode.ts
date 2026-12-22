@@ -140,5 +140,8 @@ export function normalizeLeanUnicode(source: string): string {
       out = out.split(abbr).join(sym);
     }
   }
-  return out;
+  return out
+    .replace(/\\N(?![A-Za-z0-9_'])/g, "Nat")
+    .replace(/ℕ/g, "Nat")
+    .replace(/ℤ/g, "Int");
 }

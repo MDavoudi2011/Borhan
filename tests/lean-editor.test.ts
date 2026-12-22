@@ -29,6 +29,10 @@ describe("lean editor helpers", () => {
     assert.equal(tabRes.value, "a ⟨");
 
     assert.equal(normalizeLeanUnicode(src), "theorem t : ∀ a : Nat, a = a := by ");
+    assert.equal(
+      normalizeLeanUnicode("(n : \\nat) (m : \\N) (i : ℤ)"),
+      "(n : Nat) (m : Nat) (i : Int)"
+    );
   });
 
   it("provides context-aware autocomplete items and skips comments", () => {

@@ -3,6 +3,15 @@ import { describe, it } from "node:test";
 import { checkLeanProof } from "@/engine/lean-checker";
 
 describe("lean-checker engine", () => {
+  it("verifies proofs using nat unicode abbreviations and symbols", () => {
+    for (const type of ["\\nat", "\\Nat", "\\N", "ℕ"]) {
+      const proof = `theorem unicode_nat (n : ${type}) : n = n := by\n  rfl`;
+      const res = checkLeanProof(proof);
+      assert.equal(res.ok, true, `Expected ${type} to verify`);
+      assert.equal(res.accomplished, true);
+    }
+  });
+
   it("supports intros with explicit variable names", () => {
     const starter =
       "theorem imp_three (P Q : Prop) : P → Q → P := by\n  sorry";
