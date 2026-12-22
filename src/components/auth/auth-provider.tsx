@@ -11,6 +11,10 @@ import {
 } from "react";
 import type { User } from "@supabase/supabase-js";
 import { clearAppCachePrefix } from "@/lib/app-cache";
+import {
+  resolveProfileSnapshot,
+  retryOnError,
+} from "@/lib/auth/profile-hydration";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import type { ProfileRole } from "@/lib/supabase/types";
@@ -217,6 +221,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearAppCachePrefix("projects:");
         setVerified(false);
         setProfileLoaded(false);
+        setOnboardingCompleted(null);
+        setSkillLevel(1);
+        setPlacementLessonSlug(null);
+        setReputation(0);
+        setRole("user");
+        setAvatarUrl(null);
       }
 
       setUser(sessionUser);
@@ -239,20 +249,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Verify JWT with Auth server AND load profile row in parallel (single round-trip).
       const [userRes, profileRes] = await Promise.all([
-        supabase.auth.getUser(),
-        supabase
-          .from("profiles")
-          .select(
-            "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug, reputation, role"
-          )
-          .eq("id", sessionUser.id)
-          .maybeSingle(),
+        retryOnError(
+          () => supabase.auth.getUser(),
+          (res) => Boolean(res.error)
+        ),
+        retryOnError(
+          () =>
+            supabase
+              .from("profiles")
+              .select(
+                "display_name, avatar_url, onboarding_completed, skill_level, placement_lesson_slug, reputation, role"
+              )
+              .eq("id", sessionUser.id)
+              .maybeSingle(),
+          (res) => Boolean(res.error)
+        ),
       ]);
 
       if (seq !== requestSeqRef.current) return;
 
       const verifiedUser = userRes.data.user;
       if (!verifiedUser) {
+        if (userRes.error) {
+          console.error("[auth] user verification failed:", userRes.error);
+          setLoading(false);
+          return;
+        }
         resetSignedOutState();
         return;
       }
@@ -260,23 +282,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       verifiedUserIdRef.current = verifiedUser.id;
       setUser(verifiedUser);
 
-      const data = profileRes.data;
-      const resolvedOnboarding = data?.onboarding_completed ?? false;
-      const resolvedSkillLevel = data?.skill_level ?? 1;
-      const resolvedPlacementSlug = data?.placement_lesson_slug ?? null;
-      const resolvedReputation = data?.reputation ?? 0;
-      const resolvedRole: ProfileRole = data?.role === "admin" ? "admin" : "user";
-      const resolvedName =
-        data?.display_name || deriveFallbackDisplayName(verifiedUser);
+      if (profileRes.error) {
+        console.error("[auth] profile hydration failed:", profileRes.error);
+        setVerified(true);
+        if (cached) {
+          setProfileLoaded(true);
+        }
+        setLoading(false);
+        return;
+      }
 
-      let resolvedAvatar: string | null = data?.avatar_url ?? null;
       const metaAvatar = deriveMetadataAvatar(verifiedUser);
-      if (
-        !resolvedAvatar &&
-        metaAvatar &&
-        !isAvatarRemovalMarked(verifiedUser.id)
-      ) {
-        resolvedAvatar = metaAvatar;
+      const resolved = resolveProfileSnapshot({
+        data: profileRes.data,
+        fallbackName: deriveFallbackDisplayName(verifiedUser),
+        metaAvatar,
+        avatarRemovalMarked: isAvatarRemovalMarked(verifiedUser.id),
+      });
+
+      if (resolved.shouldUpsertMetadataAvatar && metaAvatar) {
         void supabase
           .from("profiles")
           .upsert(
@@ -285,32 +309,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           );
       }
 
-      setDisplayName(resolvedName);
-      setAvatarUrl(resolvedAvatar);
-      setOnboardingCompleted(resolvedOnboarding);
-      setSkillLevel(resolvedSkillLevel);
-      setPlacementLessonSlug(resolvedPlacementSlug);
-      setReputation(resolvedReputation);
-      setRole(resolvedRole);
+      setDisplayName(resolved.displayName);
+      setAvatarUrl(resolved.avatarUrl);
+      setOnboardingCompleted(resolved.onboardingCompleted);
+      setSkillLevel(resolved.skillLevel);
+      setPlacementLessonSlug(resolved.placementLessonSlug);
+      setReputation(resolved.reputation);
+      setRole(resolved.role);
       setVerified(true);
       setProfileLoaded(true);
       setLoading(false);
 
       writeProfileCache({
         userId: verifiedUser.id,
-        displayName: resolvedName,
-        avatarUrl: resolvedAvatar,
-        onboardingCompleted: resolvedOnboarding,
-        skillLevel: resolvedSkillLevel,
-        placementLessonSlug: resolvedPlacementSlug,
-        reputation: resolvedReputation,
-        role: resolvedRole,
+        displayName: resolved.displayName,
+        avatarUrl: resolved.avatarUrl,
+        onboardingCompleted: resolved.onboardingCompleted,
+        skillLevel: resolved.skillLevel,
+        placementLessonSlug: resolved.placementLessonSlug,
+        reputation: resolved.reputation,
+        role: resolved.role,
       });
-    } catch {
+    } catch (error) {
       if (seq === requestSeqRef.current) {
+        console.error("[auth] hydration failed:", error);
         setLoading(false);
-        setProfileLoaded(true);
-        setVerified(true);
       }
     }
   }, [isConfigured, resetSignedOutState]);
