@@ -44,12 +44,21 @@ export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
     xpEarned: lesson.xpReward,
     isFirstCompletion: true,
   });
+  const [syncError, setSyncError] = useState("");
 
   const handleComplete = useCallback(() => {
+    setSyncError("");
     const result = completeLesson(lesson.slug, lesson.xpReward);
     setReward({
       xpEarned: result.xpEarned,
       isFirstCompletion: result.isFirstCompletion,
+    });
+    void result.persisted?.then((ok) => {
+      if (!ok) {
+        setSyncError(
+          "ذخیره پیشرفت روی سرور انجام نشد و پیشرفت این درس بازگردانده شد. اتصال خود را بررسی کنید و دوباره تلاش کنید."
+        );
+      }
     });
 
     if (isJumpMode && jumpToSlug) {
@@ -74,6 +83,7 @@ export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
           streak={effectiveStreak}
           nextLesson={nextLesson}
           jumpTargetSlug={isJumpMode ? jumpToSlug : null}
+          syncError={syncError}
           onRestart={onRestart}
         />
       )}

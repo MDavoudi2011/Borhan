@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchRemoteProgress } from "@/engine/progress-sync";
+import {
+  fetchRemoteProgress,
+  persistLessonCompletionViaRpc,
+} from "@/engine/progress-sync";
 import type { Database } from "@/lib/supabase/types";
 
 interface QueryResult {
@@ -29,6 +32,33 @@ function createMockSupabase(results: {
     },
   } as unknown as SupabaseClient<Database>;
 }
+
+function createMockRpcSupabase(result: QueryResult): SupabaseClient<Database> {
+  return {
+    rpc: () => Promise.resolve(result),
+  } as unknown as SupabaseClient<Database>;
+}
+
+describe("persistLessonCompletionViaRpc", () => {
+  it("rejects when complete_lesson RPC errors", async () => {
+    const supabase = createMockRpcSupabase({
+      data: null,
+      error: { message: "rate limited" },
+    });
+    await assert.rejects(persistLessonCompletionViaRpc(supabase, "l1"), {
+      message: "Failed to persist lesson completion",
+    });
+  });
+
+  it("maps the RPC result row", async () => {
+    const supabase = createMockRpcSupabase({
+      data: [{ newly_completed: true, xp_awarded: 25 }],
+      error: null,
+    });
+    const outcome = await persistLessonCompletionViaRpc(supabase, "l1");
+    assert.deepEqual(outcome, { newlyCompleted: true, xpAwarded: 25 });
+  });
+});
 
 describe("fetchRemoteProgress", () => {
   it("rejects when the profiles query errors", async () => {

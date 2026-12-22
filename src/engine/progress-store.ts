@@ -29,6 +29,8 @@ export interface CompleteLessonResult {
   readonly next: ProgressData;
   readonly xpEarned: number;
   readonly isFirstCompletion: boolean;
+  /** Resolves false when remote persistence failed and the optimistic state was rolled back. */
+  readonly persisted?: Promise<boolean>;
 }
 
 export const DEFAULT_PROGRESS: ProgressData = {

@@ -245,24 +245,35 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
           ...optimisticResult.next,
           xp: isFirstCompletion ? current.xp + xpReward : current.xp,
         };
+        const previousSnapshot = currentSnapshot;
         setProgressStore({
           ...currentSnapshot,
           data: alignedNext,
           syncedUserId: user.id,
         });
 
+        const userId = user.id;
         const supabase = createClient();
-        void persistLessonCompletionViaRpc(supabase, slug)
+        const persisted = persistLessonCompletionViaRpc(supabase, slug)
           .then(() => {
             clearAppCachePrefix("leaderboard:");
             return refreshRemoteProgress();
           })
-          .catch(() => {});
+          .then(() => true)
+          .catch((error: unknown) => {
+            console.error("[useProgress] complete_lesson persistence failed:", error);
+            const latest = getClientSnapshot();
+            if (latest.syncedUserId === userId && latest.data === alignedNext) {
+              setProgressStore(previousSnapshot);
+            }
+            return false;
+          });
 
         return {
           next: alignedNext,
           xpEarned: isFirstCompletion ? xpReward : 0,
           isFirstCompletion,
+          persisted,
         };
       }
 
@@ -286,7 +297,11 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
       if (user) {
         const supabase = createClient();
         if (gatingExamSlug) {
-          await persistLessonCompletionViaRpc(supabase, gatingExamSlug);
+          try {
+            await persistLessonCompletionViaRpc(supabase, gatingExamSlug);
+          } catch (error) {
+            console.error("[useProgress] gating exam completion failed:", error);
+          }
         }
         const { data, error } = await supabase.rpc("unlock_via_unit_exam", {
           p_target_lesson_slug: normalized,

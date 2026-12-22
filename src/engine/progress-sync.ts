@@ -114,7 +114,7 @@ export async function persistLessonCompletionViaRpc(
 
   if (error) {
     console.error("[progress-sync] complete_lesson RPC failed:", error);
-    return { newlyCompleted: false, xpAwarded: 0 };
+    throw new Error("Failed to persist lesson completion", { cause: error });
   }
 
   const row = data?.[0];

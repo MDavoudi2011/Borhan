@@ -20,6 +20,7 @@ export interface LessonCompleteCardProps {
   streak: number;
   nextLesson: NextLessonLink | null;
   jumpTargetSlug?: string | null;
+  syncError?: string;
   onRestart: () => void;
 }
 
@@ -31,6 +32,7 @@ export function LessonCompleteCard({
   streak,
   nextLesson,
   jumpTargetSlug = null,
+  syncError = "",
   onRestart,
 }: LessonCompleteCardProps) {
   const isJumpUnlock = Boolean(jumpTargetSlug);
@@ -130,6 +132,15 @@ export function LessonCompleteCard({
               </span>
             </div>
           </div>
+
+          {syncError ? (
+            <div
+              role="alert"
+              className="mt-3 rounded-xl border border-destructive-border bg-destructive-surface px-3.5 py-2.5 text-xs leading-relaxed text-destructive-foreground"
+            >
+              {syncError}
+            </div>
+          ) : null}
         </CardContent>
 
         <CardFooter className="flex flex-col gap-3 bg-card sm:flex-row sm:items-center sm:justify-between">
