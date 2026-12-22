@@ -193,6 +193,13 @@ export function updateCodeValue(
   };
 }
 
+export function isActiveCheckRequest(
+  active: AbortController | null,
+  request: AbortController
+): boolean {
+  return active === request;
+}
+
 export function resetCodeValue(
   lesson: Lesson,
   state: LessonRunnerState

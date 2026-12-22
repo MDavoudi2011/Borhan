@@ -6,6 +6,7 @@ import type { CheckResult } from "@/engine/lean-checker";
 import {
   applyCodeCheckResult,
   createInitialRunnerState,
+  isActiveCheckRequest,
   updateCodeValue,
 } from "@/engine/lesson-runner";
 import type { Lesson } from "@/engine/schema";
@@ -65,6 +66,24 @@ describe("lesson runner stale code check result", () => {
     assert.equal(applied.status, "correct");
     assert.equal(applied.firstTryCorrectCount, 1);
     assert.equal(applied.attemptsByStep["step-1"], 1);
+  });
+
+  it("ignores cleanup events from superseded check requests", () => {
+    const first = new AbortController();
+    const second = new AbortController();
+
+    assert.equal(isActiveCheckRequest(second, second), true);
+    assert.equal(isActiveCheckRequest(second, first), false);
+    assert.equal(isActiveCheckRequest(null, first), false);
+
+    const source = readFileSync(
+      path.resolve(process.cwd(), "src/engine/use-lesson-runner.ts"),
+      "utf8"
+    );
+    assert.match(
+      source,
+      /if \(isActiveCheckRequest\(abortRef\.current, controller\)\) \{\s*abortRef\.current = null;\s*checkingRef\.current = false;\s*setIsChecking\(false\);\s*\}/
+    );
   });
 
   it("dispatches submittedCode with async check results", () => {

@@ -15,6 +15,7 @@ import {
   getDisplayedProofState,
   getProgressPercent,
   getSelectedOption,
+  isActiveCheckRequest,
   resetCodeValue,
   selectOption,
   toggleHint,
@@ -153,11 +154,11 @@ export function useLessonRunner(lesson: Lesson) {
         if (err instanceof DOMException && err.name === "AbortError") return;
       })
       .finally(() => {
-        if (abortRef.current === controller) {
+        if (isActiveCheckRequest(abortRef.current, controller)) {
           abortRef.current = null;
+          checkingRef.current = false;
+          setIsChecking(false);
         }
-        checkingRef.current = false;
-        setIsChecking(false);
       });
   }, [currentStep, lesson.slug, state.codeValue, state.status]);
 
