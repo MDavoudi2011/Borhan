@@ -84,7 +84,7 @@ select throws_ok(
      values ('44444444-4444-4444-8444-444444444444',
              '11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa')$q$,
   '42501',
-  'new row violates row-level security policy for table "daily_challenge_completions"',
+  'permission denied for table daily_challenge_completions',
   'direct daily completion insert is rejected by RLS'
 );
 
@@ -93,7 +93,7 @@ select throws_ok(
      values ('44444444-4444-4444-8444-444444444444',
              '22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb')$q$,
   '42501',
-  'new row violates row-level security policy for table "practice_completions"',
+  'permission denied for table practice_completions',
   'direct practice completion insert is rejected by RLS'
 );
 
