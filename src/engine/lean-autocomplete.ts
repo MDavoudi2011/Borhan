@@ -16,7 +16,7 @@ export interface AutocompleteResult {
   readonly items: readonly AutocompleteItem[];
 }
 
-const TACTIC_ITEMS: readonly AutocompleteItem[] = [
+export const TACTIC_ITEMS: readonly AutocompleteItem[] = [
   { id: "tac-rfl", label: "rfl", insertText: "rfl", kind: "tactic", detail: "تساوی بازتابی" },
   { id: "tac-rw", label: "rw […]", insertText: "rw []", cursorBack: 1, kind: "tactic", detail: "بازنویسی با فرض یا لم" },
   { id: "tac-intro", label: "intro", insertText: "intro ", kind: "tactic", detail: "معرفی متغیر یا فرض" },
@@ -36,9 +36,6 @@ const TACTIC_ITEMS: readonly AutocompleteItem[] = [
   { id: "tac-contradiction", label: "contradiction", insertText: "contradiction", kind: "tactic", detail: "بستن هدف با تناقض" },
   { id: "tac-simp", label: "simp", insertText: "simp", kind: "tactic", detail: "ساده‌سازی خودکار" },
   { id: "tac-have", label: "have", insertText: "have ", kind: "tactic", detail: "تعریف لم میانی" },
-  { id: "tac-show", label: "show", insertText: "show ", kind: "tactic", detail: "بازنویسی صورت هدف" },
-  { id: "tac-omega", label: "omega", insertText: "omega", kind: "tactic", detail: "حل خطی اعداد" },
-  { id: "tac-decide", label: "decide", insertText: "decide", kind: "tactic", detail: "بررسی تصمیم‌پذیر" },
 ];
 
 const LEMMA_ITEMS: readonly AutocompleteItem[] = [

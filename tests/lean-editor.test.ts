@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getLeanCompletions } from "@/engine/lean-autocomplete";
+import { getLeanCompletions, TACTIC_ITEMS } from "@/engine/lean-autocomplete";
+import { checkLeanProof } from "@/engine/lean-checker";
 import {
   applyAutoPairKey,
   applyOutdent,
@@ -38,6 +39,22 @@ describe("lean editor helpers", () => {
 
     const commentCode = "theorem t : a = a := by\n  -- rw";
     assert.equal(getLeanCompletions(commentCode, commentCode.length, false), null);
+  });
+
+  it("offers only tactics recognized by the local checker", () => {
+    const header = "theorem tactic_check (P : Prop) (hp : P) : P := by";
+    for (const item of TACTIC_ITEMS) {
+      const tactic =
+        item.insertText.trim() === "induction"
+          ? "induction n"
+          : item.insertText;
+      const res = checkLeanProof(`${header}\n  ${tactic}`);
+      const message = res.error?.messageFa ?? "";
+      assert.ok(
+        !message.includes("شناخته نشد یا پشتیبانی نمی‌شود"),
+        `Autocomplete tactic "${item.label}" is rejected as unsupported: ${message}`
+      );
+    }
   });
 
   it("handles smart indentation, auto-pairing, and outdenting", () => {
