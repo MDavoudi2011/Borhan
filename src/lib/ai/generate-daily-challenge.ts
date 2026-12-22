@@ -22,7 +22,10 @@ const CHALLENGE_RESPONSE_SCHEMA: Schema = {
     title: { type: Type.STRING },
     summary: { type: Type.STRING },
     statement: { type: Type.STRING },
-    difficulty: { type: Type.STRING, enum: ["easy", "medium", "hard"] },
+    difficulty: {
+      type: Type.STRING,
+      enum: ["easy", "medium", "hard", "expert"],
+    },
     starter_code: { type: Type.STRING },
     solution_code: { type: Type.STRING },
   },
@@ -80,7 +83,7 @@ STRICT ENGINE COMPATIBILITY RULES:
 - Avoid repeating these recent daily challenge titles:
 ${avoidList}
 
-Return a JSON object with keys: title (Persian 2-5 words), summary (Persian 1 crisp line), statement (Persian + LaTeX, zero hints), difficulty ("easy" | "medium" | "hard"), starter_code, solution_code.`;
+Return a JSON object with keys: title (Persian 2-5 words), summary (Persian 1 crisp line), statement (Persian + LaTeX, zero hints), difficulty ("easy" | "medium" | "hard" | "expert"), starter_code, solution_code.`;
 
   if (!retryFeedback) return basePrompt;
   return `${basePrompt}\n\nPREVIOUS ATTEMPT FAILED VERIFICATION. Fix the errors below and return valid JSON:\n${retryFeedback}`;

@@ -94,5 +94,16 @@ export const DAILY_CHALLENGE_FALLBACKS: readonly GeneratedCodingChallenge[] = [
     solution_code:
       "theorem daily_mul_zero_add (a b : Nat) : a * 0 + b = b := by\n  rw [Nat.mul_zero, Nat.zero_add]",
   },
+  {
+    title: "جابه‌جایی جمع با جملهٔ مرکب",
+    summary: "بازنویسی جابه‌جایی جمع روی یک عبارت مرکب.",
+    statement:
+      "برای هر سه عدد طبیعی $a, b, c \\in \\mathbb{N}$ ثابت کنید:\n\n$$(a + b) + c = c + (a + b)$$",
+    difficulty: "expert",
+    starter_code:
+      "theorem daily_expert_reassoc (a b c : Nat) : (a + b) + c = c + (a + b) := by\n  sorry",
+    solution_code:
+      "theorem daily_expert_reassoc (a b c : Nat) : (a + b) + c = c + (a + b) := by\n  rw [Nat.add_comm (a + b) c]",
+  },
 ];
 
