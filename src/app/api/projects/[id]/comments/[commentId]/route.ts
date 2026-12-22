@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { isUuid } from "@/lib/projects/schemas";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,8 +11,15 @@ type RouteContext = {
   params: Promise<{ id: string; commentId: string }>;
 };
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { error: "درخواست از مبدأ نامعتبر رد شد." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const user = await getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PROJECT_TEMPLATES } from "@/data/projects";
 import { readJsonWithLimit } from "@/lib/http/read-json";
+import { isSameOriginRequest } from "@/lib/http/same-origin";
 import {
   MAX_PROJECT_OFFSET,
   MAX_PROJECT_SEARCH_LENGTH,
@@ -243,6 +244,13 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { error: "درخواست از مبدأ نامعتبر رد شد." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const user = await getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { readJsonWithLimit } from "@/lib/http/read-json";
 import {
   hasDuplicateFileNames,
@@ -48,6 +49,13 @@ export async function GET(_request: Request, context: RouteContext) {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { error: "درخواست از مبدأ نامعتبر رد شد." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const viewer = await getAuthenticatedUser();
     if (!viewer) {
       return NextResponse.json(
@@ -249,8 +257,15 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { error: "درخواست از مبدأ نامعتبر رد شد." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const viewer = await getAuthenticatedUser();
     if (!viewer) {
       return NextResponse.json(

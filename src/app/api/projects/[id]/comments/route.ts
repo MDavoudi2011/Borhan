@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readJsonWithLimit } from "@/lib/http/read-json";
+import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { createProjectCommentSchema } from "@/lib/projects/schemas";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
@@ -15,6 +16,13 @@ type RouteContext = {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { error: "درخواست از مبدأ نامعتبر رد شد." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const user = await getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(

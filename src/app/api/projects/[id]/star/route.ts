@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
 import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
@@ -9,8 +10,15 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-export async function POST(_request: Request, context: RouteContext) {
+export async function POST(request: Request, context: RouteContext) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { error: "درخواست از مبدأ نامعتبر رد شد." },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const user = await getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(

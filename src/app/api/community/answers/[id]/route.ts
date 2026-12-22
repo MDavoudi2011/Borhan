@@ -5,6 +5,7 @@ import {
   updateAnswerSchema,
 } from "@/engine/community-schema";
 import { readJsonWithLimit } from "@/lib/http/read-json";
+import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
 import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
@@ -22,6 +23,13 @@ type RouteContext = {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json(
+        { error: "درخواست از مبدأ نامعتبر رد شد." },
+        { status: 403 }
+      );
+    }
+
     const user = await getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(
