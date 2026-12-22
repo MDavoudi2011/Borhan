@@ -53,6 +53,12 @@ export async function POST(request: Request, context: RouteContext) {
     });
 
     if (error || !data?.[0]) {
+      if (error?.message?.includes("fork_rate_limited")) {
+        return NextResponse.json(
+          { error: "در ۲۴ ساعت گذشته بیش از حد مجاز انشعاب ساخته‌اید. لطفاً بعداً دوباره تلاش کنید." },
+          { status: 429, headers: NO_STORE_HEADERS }
+        );
+      }
       return NextResponse.json(
         { error: "انشعاب‌گیری از پروژه ناموفق بود." },
         { status: 500, headers: NO_STORE_HEADERS }
