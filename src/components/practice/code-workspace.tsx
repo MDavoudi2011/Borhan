@@ -158,6 +158,8 @@ export function CodeWorkspace({
         code,
         expectedStarterCode: starterCode,
         mode: "practice",
+        slug: mode === "exercise" ? exerciseSlug : undefined,
+        challengeId: mode === "daily" ? entityId : undefined,
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -177,7 +179,7 @@ export function CodeWorkspace({
       checkingRef.current = false;
       setIsChecking(false);
     }
-  }, [code, starterCode, persistCompletion]);
+  }, [code, starterCode, persistCompletion, mode, exerciseSlug, entityId]);
 
   const handleReset = useCallback(() => {
     abortRef.current?.abort();

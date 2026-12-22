@@ -13,6 +13,9 @@ export interface CheckLeanProofRemoteOptions {
   readonly code: string;
   readonly expectedStarterCode?: string;
   readonly mode: LeanVerificationMode;
+  readonly slug?: string;
+  readonly stepId?: string;
+  readonly challengeId?: string;
   readonly signal?: AbortSignal;
 }
 
@@ -31,6 +34,9 @@ export async function checkLeanProofRemote({
   code,
   expectedStarterCode,
   mode,
+  slug,
+  stepId,
+  challengeId,
   signal,
 }: CheckLeanProofRemoteOptions): Promise<HybridLeanCheckResult> {
   try {
@@ -39,8 +45,10 @@ export async function checkLeanProofRemote({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         code,
-        expectedStarterCode,
         mode,
+        slug,
+        stepId,
+        challengeId,
       }),
       cache: "no-store",
       signal,

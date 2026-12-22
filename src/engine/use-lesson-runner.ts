@@ -123,6 +123,8 @@ export function useLessonRunner(lesson: Lesson) {
       code: submittedCode,
       expectedStarterCode: starterCode,
       mode: "lesson",
+      slug: lesson.slug,
+      stepId: stepIdAtStart,
       signal: controller.signal,
     })
       .then((result) => {
@@ -144,7 +146,7 @@ export function useLessonRunner(lesson: Lesson) {
         checkingRef.current = false;
         setIsChecking(false);
       });
-  }, [currentStep, state.codeValue, state.status]);
+  }, [currentStep, lesson.slug, state.codeValue, state.status]);
 
   const displayedProofState = getDisplayedProofState(currentStep, state.status);
   const selectedOption = getSelectedOption(currentStep, state.selectedOptionId);

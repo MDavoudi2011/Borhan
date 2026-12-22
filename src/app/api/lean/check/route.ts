@@ -1,21 +1,13 @@
 import { after, NextResponse } from "next/server";
-import { z } from "zod";
+import { checkRequestSchema, MAX_CHECK_CODE_BYTES } from "@/lib/lean/check-request";
+import { resolveAuthoritativeStarter } from "@/lib/lean/authoritative-starter";
 import { checkRateLimit, getClientIpKey } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
 import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
 
 export const maxDuration = 20;
 
-const MAX_CODE_BYTES = 16_384;
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
-
-const checkRequestSchema = z.object({
-  code: z
-    .string()
-    .max(MAX_CODE_BYTES, "حجم کد بیش از حد مجاز (۱۶ کیلوبایت) است."),
-  expectedStarterCode: z.string().max(MAX_CODE_BYTES).optional(),
-  mode: z.enum(["lesson", "practice", "community"]).default("community"),
-});
 
 export async function POST(request: Request) {
   try {
@@ -52,13 +44,37 @@ export async function POST(request: Request) {
       );
     }
 
-    const { code, expectedStarterCode, mode } = parsed.data;
-    if (Buffer.byteLength(code, "utf8") > MAX_CODE_BYTES) {
+    const { code, mode, slug, stepId, challengeId } = parsed.data;
+    if (Buffer.byteLength(code, "utf8") > MAX_CHECK_CODE_BYTES) {
       return NextResponse.json(
         { error: "حجم کد بیش از حد مجاز (۱۶ کیلوبایت) است." },
         { status: 400, headers: NO_STORE_HEADERS }
       );
     }
+
+    const starter = await resolveAuthoritativeStarter({
+      mode,
+      slug,
+      stepId,
+      challengeId,
+    });
+
+    if (starter.status === "not-found") {
+      return NextResponse.json(
+        { error: "تمرین یا درس مورد نظر یافت نشد." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (starter.status === "unavailable") {
+      return NextResponse.json(
+        { error: "سرویس بررسی کد در حال حاضر در دسترس نیست." },
+        { status: 503, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const expectedStarterCode =
+      mode === "community" ? undefined : starter.starterCode;
 
     const result = await verifyHybrid(code, {
       mode,
