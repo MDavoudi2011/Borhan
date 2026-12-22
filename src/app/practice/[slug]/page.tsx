@@ -14,7 +14,7 @@ type PracticeExercisePageProps = {
 
 async function ExercisePageContent({ params }: PracticeExercisePageProps) {
   const { slug } = await params;
-  return <ExerciseLoader slug={slug} />;
+  return <ExerciseLoader key={slug} slug={slug} />;
 }
 
 export default function PracticeExercisePage({

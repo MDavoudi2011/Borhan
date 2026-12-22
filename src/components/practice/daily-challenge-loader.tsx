@@ -101,6 +101,7 @@ export function DailyChallengeLoader() {
 
   return (
     <CodeWorkspace
+      key={challenge.id}
       mode="daily"
       entityId={challenge.id}
       title={challenge.title}
