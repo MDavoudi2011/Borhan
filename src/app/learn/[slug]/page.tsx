@@ -52,6 +52,7 @@ async function LessonPageContent({ params }: LessonPageProps) {
 
   return (
     <LessonPlayer
+      key={result.data.lesson.id}
       lesson={result.data.lesson}
       nextLesson={result.data.nextLesson}
     />

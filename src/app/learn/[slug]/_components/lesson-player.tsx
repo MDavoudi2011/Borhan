@@ -68,6 +68,7 @@ export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
 
   return (
     <ProofPlayer
+      key={effectiveLesson.id}
       lesson={effectiveLesson}
       closeHref="/learn"
       closeAriaLabel="خروج و بازگشت به مسیر یادگیری"
