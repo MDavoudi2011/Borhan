@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   collectContentErrors,
+  extractIconMapSlugs,
   extractLessonsFromSql,
   extractSummaryUpdateSlugs,
   validateLessonKinds,
   validateLessonOrders,
+  validateReferenceSlugs,
   validateSummaryMigrationSql,
   type ExtractedLesson,
 } from "../scripts/verify-content";
@@ -196,6 +198,51 @@ describe("content verification", () => {
         error.includes(
           'Placeholder lesson "a" shares a slug with a live lesson'
         )
+      )
+    );
+  });
+
+  it("cross-checks onboarding and icon slugs against live lessons", () => {
+    const iconSource = `const LESSON_ICON_MAP: Record<string, LucideIcon> = {
+  // comment
+  "intro": Equal,
+  "unit-0-exam": GraduationCap,
+};
+
+const OTHER = 1;`;
+    assert.deepEqual(extractIconMapSlugs(iconSource), ["intro", "unit-0-exam"]);
+    assert.deepEqual(
+      validateReferenceSlugs(
+        ["intro", "unit-0-exam"],
+        ["intro"],
+        ["intro", "unit-0-exam"]
+      ),
+      []
+    );
+
+    const errors = validateReferenceSlugs(
+      ["intro", "unit-0-exam"],
+      ["intro", "missing-target", "missing-fallback"],
+      ["intro", "stale-icon"]
+    );
+    assert.ok(
+      errors.some((error) =>
+        error.includes('Onboarding references unknown lesson slug "missing-target"')
+      )
+    );
+    assert.ok(
+      errors.some((error) =>
+        error.includes('Onboarding references unknown lesson slug "missing-fallback"')
+      )
+    );
+    assert.ok(
+      errors.some((error) =>
+        error.includes('Lesson icon map references unknown lesson slug "stale-icon"')
+      )
+    );
+    assert.ok(
+      errors.some((error) =>
+        error.includes('Live lesson "unit-0-exam" has no icon map entry')
       )
     );
   });

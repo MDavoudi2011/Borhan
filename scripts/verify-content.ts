@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { checkLeanProof } from "@/engine/lean-checker";
 import { parseLeanProof } from "@/engine/lean-checker/parser";
+import { ONBOARDING_LEVELS } from "@/data/onboarding";
 import { PracticeDifficultySchema } from "@/engine/practice-schema";
 import { LessonStepSchema } from "@/engine/schema";
 
@@ -188,6 +189,47 @@ export function validateLessonOrders(
   return errors;
 }
 
+export function extractIconMapSlugs(source: string): string[] {
+  const block = source.match(
+    /const LESSON_ICON_MAP: Record<string, LucideIcon> = \{([\s\S]*?)\n\};/
+  );
+  if (!block) {
+    return [];
+  }
+  const slugs: string[] = [];
+  for (const match of block[1].matchAll(/^\s*"([^"]+)":\s*[A-Za-z]/gm)) {
+    slugs.push(match[1]);
+  }
+  return slugs;
+}
+
+export function validateReferenceSlugs(
+  liveSlugs: readonly string[],
+  onboardingSlugs: readonly string[],
+  iconSlugs: readonly string[]
+): string[] {
+  const errors: string[] = [];
+  const live = new Set(liveSlugs);
+  const icons = new Set(iconSlugs);
+
+  for (const slug of onboardingSlugs) {
+    if (!live.has(slug)) {
+      errors.push(`Onboarding references unknown lesson slug "${slug}".`);
+    }
+  }
+  for (const slug of iconSlugs) {
+    if (!live.has(slug)) {
+      errors.push(`Lesson icon map references unknown lesson slug "${slug}".`);
+    }
+  }
+  for (const slug of live) {
+    if (!icons.has(slug)) {
+      errors.push(`Live lesson "${slug}" has no icon map entry.`);
+    }
+  }
+  return errors;
+}
+
 export function extractSummaryUpdateSlugs(
   sql: string,
   table: "units" | "lessons"
@@ -315,6 +357,27 @@ function verifyCurriculum(errors: string[]): void {
 
   const liveLessonSlugs = playable.map((lesson) => lesson.slug);
   const liveUnitSlugs = [...new Set(playable.map((lesson) => lesson.unitSlug))];
+
+  const onboardingSlugs = ONBOARDING_LEVELS.flatMap((level) =>
+    [level.targetLessonSlug, level.fallbackLessonSlug].filter(
+      (slug): slug is string => slug !== null
+    )
+  );
+  const iconSource = readFileSync(
+    path.resolve(
+      process.cwd(),
+      "src/app/(app)/learn/_components/lesson-icons.tsx"
+    ),
+    "utf8"
+  );
+  errors.push(
+    ...validateReferenceSlugs(
+      liveLessonSlugs,
+      onboardingSlugs,
+      extractIconMapSlugs(iconSource)
+    )
+  );
+
   let summaryUnitUpdates = 0;
   let summaryLessonUpdates = 0;
   for (const file of CURRICULUM_FILES) {
