@@ -9,7 +9,7 @@ import {
 } from "@/components/projects/project-badges";
 import { StarButton } from "@/components/projects/star-button";
 import { BidiText } from "@/components/ui/bidi-text";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { PROJECTS_COPY } from "@/data/projects";
 import { formatRelativePersianTime } from "@/engine/community-schema";
@@ -60,7 +60,7 @@ export function ProjectCard({
         </div>
 
         {project.summary ? (
-          <MathText
+          <LazyMathText
             text={project.summary}
             className="gap-0 text-xs leading-[1.85] text-muted-foreground sm:text-[13px] [&>p]:line-clamp-2"
           />

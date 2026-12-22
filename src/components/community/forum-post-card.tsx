@@ -14,7 +14,7 @@ import {
 } from "@/components/community/forum-badges";
 import { LikeButton } from "@/components/community/like-button";
 import { BidiText } from "@/components/ui/bidi-text";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { COMMUNITY_COPY, getVisiblePostTags } from "@/data/community";
 import { toPersianDigits } from "@/lib/format";
 import type { ForumFeedItemRow, ForumTagSlug } from "@/lib/supabase/types";
@@ -109,7 +109,7 @@ export function ForumPostCard({
         </h2>
 
         {excerpt ? (
-          <MathText
+          <LazyMathText
             text={excerpt}
             className="text-xs leading-[1.85] text-muted-foreground sm:text-[13px] [&>p]:line-clamp-2"
           />
