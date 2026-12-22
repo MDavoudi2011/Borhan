@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { analyzeProjectProofs } from "@/lib/projects/proof-analyzer";
 import { isUuid } from "@/lib/projects/schemas";
 import type { ProjectListItem, ProjectOwnerSummary } from "@/lib/projects/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -7,6 +6,9 @@ import { getAuthenticatedUser } from "@/lib/supabase/server";
 import type { ForumPostType } from "@/lib/supabase/types";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
+
+const PROFILE_PROJECT_COLUMNS =
+  "id, owner_id, slug, title, summary, visibility, tags, forked_from_id, is_verified, last_verified_engine, stars_count, forks_count, comments_count, files_count, declarations_count, created_at, updated_at";
 
 export interface PublicProfileBundle {
   readonly profile: {
@@ -78,7 +80,7 @@ export async function GET(_request: Request, context: RouteContext) {
     ] = await Promise.all([
       admin
         .from("projects")
-        .select("*")
+        .select(PROFILE_PROJECT_COLUMNS)
         .eq("owner_id", profileRow.id)
         .eq("visibility", "public")
         .order("stars_count", { ascending: false })
@@ -110,37 +112,14 @@ export async function GET(_request: Request, context: RouteContext) {
     const projectRows = projectsRes.data ?? [];
     const projectIds = projectRows.map((p) => p.id);
 
-    const [filesRes, viewerStarsRes] =
-      projectIds.length > 0
-        ? await Promise.all([
-            admin
-              .from("project_files")
-              .select("id, project_id, name, content, order_index")
-              .in("project_id", projectIds),
-            viewer
-              ? admin
-                  .from("project_stars")
-                  .select("project_id")
-                  .eq("user_id", viewer.id)
-                  .in("project_id", projectIds)
-              : Promise.resolve({ data: [] }),
-          ])
-        : [{ data: [] }, { data: [] }];
-
-    const filesByProject = new Map<
-      string,
-      { id: string; name: string; content: string; order_index: number }[]
-    >();
-    for (const file of filesRes.data ?? []) {
-      const list = filesByProject.get(file.project_id) ?? [];
-      list.push({
-        id: file.id,
-        name: file.name,
-        content: file.content,
-        order_index: file.order_index,
-      });
-      filesByProject.set(file.project_id, list);
-    }
+    const viewerStarsRes =
+      projectIds.length > 0 && viewer
+        ? await admin
+            .from("project_stars")
+            .select("project_id")
+            .eq("user_id", viewer.id)
+            .in("project_id", projectIds)
+        : { data: [] };
 
     const starredSet = new Set(
       (viewerStarsRes.data ?? []).map((s) => s.project_id)
@@ -155,7 +134,6 @@ export async function GET(_request: Request, context: RouteContext) {
     };
 
     const projects: ProjectListItem[] = projectRows.map((row) => {
-      const pFiles = filesByProject.get(row.id) ?? [];
       return {
         id: row.id,
         owner_id: row.owner_id,
@@ -171,8 +149,8 @@ export async function GET(_request: Request, context: RouteContext) {
         stars_count: row.stars_count,
         forks_count: row.forks_count,
         comments_count: row.comments_count,
-        files_count: pFiles.length,
-        declarations_count: analyzeProjectProofs(pFiles).summary.total,
+        files_count: row.files_count,
+        declarations_count: row.declarations_count,
         viewer_starred: starredSet.has(row.id),
         created_at: row.created_at,
         updated_at: row.updated_at,

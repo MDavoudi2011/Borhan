@@ -582,6 +582,8 @@ export interface Database {
           stars_count: number;
           forks_count: number;
           comments_count: number;
+          files_count: number;
+          declarations_count: number;
           created_at: string;
           updated_at: string;
         };
@@ -600,6 +602,8 @@ export interface Database {
           stars_count?: number;
           forks_count?: number;
           comments_count?: number;
+          files_count?: number;
+          declarations_count?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -618,6 +622,8 @@ export interface Database {
           stars_count?: number;
           forks_count?: number;
           comments_count?: number;
+          files_count?: number;
+          declarations_count?: number;
           created_at?: string;
           updated_at?: string;
         };
