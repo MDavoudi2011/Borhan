@@ -2,20 +2,14 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import {
-  clearGuestPractice,
-  hasGuestPracticeData,
-  readGuestPractice,
-} from "@/engine/practice-storage";
+import { readGuestPractice } from "@/engine/practice-storage";
 import {
   applyLessonCompletion,
-  clearProgressFromStorage,
   DEFAULT_LESSON_XP,
   DEFAULT_PROGRESS,
   getActiveLessonSlug,
   getEffectiveStreak,
   GUEST_PLACEMENT_STORAGE_KEY,
-  hasProgressData,
   isLessonCompletedInProgress,
   isLessonMasteredInProgress,
   isLessonUnlockedInProgress,
@@ -28,6 +22,7 @@ import {
   type ProgressData,
 } from "@/engine/progress-store";
 import {
+  clearSyncedGuestData,
   fetchRemoteProgress,
   persistLessonCompletionViaRpc,
   syncProgressOnLogin,
@@ -176,26 +171,31 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
       guestPractice,
       guestPlacement
     )
-      .then(({ progress: merged, syncedPlacementSlug }) => {
+      .then((syncResult) => {
         if (inFlightSyncUserId !== userId) return;
         inFlightSyncUserId = null;
+        const { progress: merged, syncedPlacementSlug } = syncResult;
 
         if (syncedPlacementSlug) {
           setPlacementLessonSlugLocal(syncedPlacementSlug);
           writeGuestPlacementToStorage(null);
         }
-        if (hasProgressData(guestProgress)) {
-          clearProgressFromStorage();
-        }
-        if (hasGuestPracticeData(guestPractice)) {
-          clearGuestPractice();
+
+        const { clearedProgress, clearedPractice } = clearSyncedGuestData(
+          syncResult,
+          guestProgress,
+          guestPractice
+        );
+        if (clearedPractice) {
           clearAppCachePrefix("practice:");
         }
-        if (
-          hasProgressData(guestProgress) ||
-          hasGuestPracticeData(guestPractice)
-        ) {
+        if (clearedProgress || clearedPractice) {
           clearAppCachePrefix("leaderboard:");
+        }
+        if (!syncResult.lessonsSynced || !syncResult.practiceSynced) {
+          console.error(
+            "[useProgress] guest data sync incomplete; retained guest data for retry"
+          );
         }
 
         setProgressStore({

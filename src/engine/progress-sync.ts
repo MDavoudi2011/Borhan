@@ -1,7 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GuestPracticeState } from "@/engine/practice-storage";
 import {
+  clearGuestPractice,
+  hasGuestPracticeData,
+  type GuestPracticeState,
+} from "@/engine/practice-storage";
+import {
+  clearProgressFromStorage,
   DEFAULT_PROGRESS,
+  hasProgressData,
   type CompletedLessonRecord,
   type ProgressData,
 } from "@/engine/progress-store";
@@ -15,6 +21,34 @@ export interface LessonRpcOutcome {
 export interface LoginSyncResult {
   readonly progress: ProgressData;
   readonly syncedPlacementSlug: string | null;
+  readonly lessonsSynced: boolean;
+  readonly practiceSynced: boolean;
+}
+
+/**
+ * Clears guest-local progress/practice keys only for the parts that the server
+ * confirmed syncing, so failed RPCs leave the guest data for a later retry.
+ */
+export function clearSyncedGuestData(
+  result: { readonly lessonsSynced: boolean; readonly practiceSynced: boolean },
+  guestProgress: ProgressData,
+  guestPractice?: GuestPracticeState
+): { readonly clearedProgress: boolean; readonly clearedPractice: boolean } {
+  const clearedProgress =
+    result.lessonsSynced && hasProgressData(guestProgress);
+  if (clearedProgress) {
+    clearProgressFromStorage();
+  }
+
+  const clearedPractice =
+    result.practiceSynced &&
+    guestPractice !== undefined &&
+    hasGuestPracticeData(guestPractice);
+  if (clearedPractice) {
+    clearGuestPractice();
+  }
+
+  return { clearedProgress, clearedPractice };
 }
 
 export async function fetchRemoteProgress(
@@ -66,14 +100,20 @@ export async function syncProgressOnLogin(
   const guestSlugs = Object.keys(guestProgress.completedLessons);
   const guestSyncBatchSize = 10;
 
+  let lessonsSynced = true;
   for (let i = 0; i < guestSlugs.length; i += guestSyncBatchSize) {
-    await supabase.rpc("sync_guest_lessons", {
+    const { error } = await supabase.rpc("sync_guest_lessons", {
       p_lesson_slugs: guestSlugs.slice(i, i + guestSyncBatchSize),
     });
+    if (error) {
+      console.error("[progress-sync] sync_guest_lessons failed:", error);
+      lessonsSynced = false;
+    }
   }
 
+  let practiceSynced = true;
   if (guestPractice) {
-    const practiceOps: PromiseLike<unknown>[] = [
+    const practiceOps: PromiseLike<{ error: unknown }>[] = [
       ...guestPractice.dailyIds.map((challengeId) =>
         supabase.rpc("complete_daily_challenge", {
           p_challenge_id: challengeId,
@@ -86,7 +126,15 @@ export async function syncProgressOnLogin(
       ),
     ];
     if (practiceOps.length > 0) {
-      await Promise.allSettled(practiceOps);
+      const results = await Promise.allSettled(practiceOps);
+      practiceSynced = results.every(
+        (entry) => entry.status === "fulfilled" && !entry.value.error
+      );
+      if (!practiceSynced) {
+        console.error(
+          "[progress-sync] one or more practice sync RPCs failed; retaining guest practice data"
+        );
+      }
     }
   }
 
@@ -101,7 +149,7 @@ export async function syncProgressOnLogin(
   }
 
   const progress = await fetchRemoteProgress(supabase, userId);
-  return { progress, syncedPlacementSlug };
+  return { progress, syncedPlacementSlug, lessonsSynced, practiceSynced };
 }
 
 export async function persistLessonCompletionViaRpc(
