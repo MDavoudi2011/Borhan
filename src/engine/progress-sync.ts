@@ -33,6 +33,12 @@ export async function fetchRemoteProgress(
       .eq("user_id", userId),
   ]);
 
+  const queryError = profileRes.error ?? completionsRes.error;
+  if (queryError) {
+    console.error("[progress-sync] fetchRemoteProgress failed:", queryError);
+    throw new Error("Failed to fetch remote progress", { cause: queryError });
+  }
+
   const completedLessons: Record<string, CompletedLessonRecord> = {};
   for (const row of completionsRes.data ?? []) {
     completedLessons[row.lesson_slug] = {
