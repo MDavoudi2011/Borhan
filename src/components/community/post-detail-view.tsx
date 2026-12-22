@@ -81,6 +81,8 @@ export function PostDetailView({ postId }: { postId: string }) {
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const initialRelated = isValidUuid
     ? getAppCache<ForumFeedItemRow[]>(`community:related:${postId}`)
@@ -177,6 +179,7 @@ export function PostDetailView({ postId }: { postId: string }) {
       return;
     }
     const key = `${targetType}:${targetId}`;
+    setActionError(null);
     setVotingKey(key);
     try {
       const res = await toggleForumVote(targetType, targetId);
@@ -211,7 +214,7 @@ export function PostDetailView({ postId }: { postId: string }) {
         });
       }
     } catch {
-      // Self-vote or network failure safely ignored
+      setActionError("ثبت رأی ناموفق بود. لطفاً دوباره تلاش کنید.");
     } finally {
       setVotingKey(null);
     }
@@ -219,6 +222,7 @@ export function PostDetailView({ postId }: { postId: string }) {
 
   async function handleToggleAccept(answerId: string): Promise<void> {
     if (!post) return;
+    setActionError(null);
     setAcceptingId(answerId);
     try {
       const nextTarget = post.accepted_answer_id === answerId ? null : answerId;
@@ -230,7 +234,7 @@ export function PostDetailView({ postId }: { postId: string }) {
       setAnswers(nextAnswers);
       setAppCache(cacheKey, { post: nextPost, answers: nextAnswers });
     } catch {
-      // Ignore unauthorized attempts
+      setActionError("ثبت پاسخ پذیرفته‌شده ناموفق بود. لطفاً دوباره تلاش کنید.");
     } finally {
       setAcceptingId(null);
     }
@@ -238,11 +242,14 @@ export function PostDetailView({ postId }: { postId: string }) {
 
   async function handleToggleAdminFlag(flag: "is_pinned" | "is_closed"): Promise<void> {
     if (!post || !isAdmin) return;
+    setActionError(null);
     setAdminBusy(true);
     try {
       const nextVal = !post[flag];
       await adminUpdateForumPostFlags(post.id, { [flag]: nextVal });
       setPost((prev) => (prev ? { ...prev, [flag]: nextVal } : prev));
+    } catch {
+      setActionError("تغییر وضعیت گفتگو ناموفق بود. لطفاً دوباره تلاش کنید.");
     } finally {
       setAdminBusy(false);
     }
@@ -250,6 +257,7 @@ export function PostDetailView({ postId }: { postId: string }) {
 
   async function handleConfirmDelete(): Promise<void> {
     if (!deleteTarget) return;
+    setDeleteError(null);
     setDeleting(true);
     try {
       if (deleteTarget.type === "post") {
@@ -275,6 +283,8 @@ export function PostDetailView({ postId }: { postId: string }) {
         setAppCache(cacheKey, { post: nextPost, answers: nextAnswers });
       }
       setDeleteTarget(null);
+    } catch {
+      setDeleteError("حذف ناموفق بود. لطفاً دوباره تلاش کنید.");
     } finally {
       setDeleting(false);
     }
@@ -352,6 +362,15 @@ export function PostDetailView({ postId }: { postId: string }) {
         ]}
       />
 
+      {actionError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive sm:text-sm"
+        >
+          {actionError}
+        </div>
+      ) : null}
+
       <div className="animate-page-enter grid grid-cols-1 items-start gap-6 lg:grid-cols-[316px_minmax(0,1fr)]">
         <PostDetailSidebar
           post={post}
@@ -370,7 +389,10 @@ export function PostDetailView({ postId }: { postId: string }) {
             adminBusy={adminBusy}
             onVote={() => void handleVote("post", post.id)}
             onEdit={() => setEditPostOpen(true)}
-            onDelete={() => setDeleteTarget({ type: "post", id: post.id })}
+            onDelete={() => {
+              setDeleteError(null);
+              setDeleteTarget({ type: "post", id: post.id });
+            }}
             onReport={() => handleOpenReport("post", post.id)}
             onTogglePin={() => void handleToggleAdminFlag("is_pinned")}
             onToggleClose={() => void handleToggleAdminFlag("is_closed")}
@@ -429,9 +451,10 @@ export function PostDetailView({ postId }: { postId: string }) {
                       setAnswers(nextAnswers);
                       setAppCache(cacheKey, { post, answers: nextAnswers });
                     }}
-                    onDelete={() =>
-                      setDeleteTarget({ type: "answer", id: answer.id })
-                    }
+                    onDelete={() => {
+                      setDeleteError(null);
+                      setDeleteTarget({ type: "answer", id: answer.id });
+                    }}
                     onReport={() => handleOpenReport("answer", answer.id)}
                   />
                 ))}
@@ -504,7 +527,10 @@ export function PostDetailView({ postId }: { postId: string }) {
             ? COMMUNITY_COPY.detail.confirmDeletePostTitle
             : COMMUNITY_COPY.detail.confirmDeleteAnswerTitle
         }
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => {
+          setDeleteTarget(null);
+          setDeleteError(null);
+        }}
       >
         <div className="flex flex-col gap-4">
           <p className="text-xs leading-[1.85] text-muted-foreground sm:text-sm">
@@ -512,12 +538,20 @@ export function PostDetailView({ postId }: { postId: string }) {
               ? COMMUNITY_COPY.detail.confirmDeletePostBody
               : COMMUNITY_COPY.detail.confirmDeleteAnswerBody}
           </p>
+          {deleteError ? (
+            <p role="alert" className="text-xs text-destructive sm:text-sm">
+              {deleteError}
+            </p>
+          ) : null}
           <div className="flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="ghost"
               disabled={deleting}
-              onClick={() => setDeleteTarget(null)}
+              onClick={() => {
+                setDeleteTarget(null);
+                setDeleteError(null);
+              }}
             >
               {COMMUNITY_COPY.detail.cancelLabel}
             </Button>
