@@ -94,4 +94,28 @@ describe("validateLeanSubmission", () => {
     assert.equal(findForbiddenDirective("-- sorry\ntheorem a : 1 = 1 := by rfl"), null);
     assert.equal(findForbiddenDirective("/- import Mathlib -/\n-- ok"), null);
   });
+
+  it("does not let char literals or raw strings hide directives", () => {
+    const starter = "theorem add_zero_thm (n : Nat) : n + 0 = n := by\n  sorry";
+    const hiddenPlaceholders = [
+      "theorem add_zero_thm (n : Nat) : n + 0 = n := by\n  have c : Char := '\"'\n  sorry",
+      "theorem add_zero_thm (n : Nat) : n + 0 = n := by\n  have c : Char := '\\''\n  sorry",
+      "theorem add_zero_thm (n : Nat) : n + 0 = n := by\n  have s := r#\"quote \" and \\ slash\"#\n  sorry",
+    ];
+    for (const code of hiddenPlaceholders) {
+      const result = validateLeanSubmission(code, "lesson", starter);
+      assert.equal(result.ok, false, `Expected placeholder rejection: ${code}`);
+      if (!result.ok) assert.equal(result.isPlaceholder, true);
+    }
+
+    for (const code of [
+      "theorem t : True := by\n  have c : Char := '\"'\n  trivial\naxiom hack : False",
+      "theorem t : True := by\n  have c : Char := '\\''\n  trivial\n#eval 1",
+      "theorem t : True := by\n  have s := r#\"raw \" # text\"#\n  trivial\nunsafe def u : Nat := 0",
+    ]) {
+      const result = validateLeanSubmission(code, "community");
+      assert.equal(result.ok, false, `Expected blocked rejection: ${code}`);
+      if (!result.ok) assert.equal(result.blocked, true);
+    }
+  });
 });

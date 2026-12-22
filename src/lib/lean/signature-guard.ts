@@ -51,6 +51,35 @@ const PLACEHOLDER_PATTERNS: readonly {
 const EXTRA_TOP_LEVEL_DECL_RE =
   /\n(?:theorem|lemma|example|def|abbrev|structure|inductive|class|instance|macro|syntax|elab|notation|attribute)\b/;
 
+function isLeanIdentChar(ch: string | undefined): boolean {
+  if (!ch) return false;
+  return /[A-Za-z0-9_']/.test(ch) || ch.charCodeAt(0) > 127;
+}
+
+function getRawStringHashes(input: string, index: number): number | null {
+  if (input[index] !== "r") return null;
+  if (isLeanIdentChar(input[index - 1])) return null;
+  let j = index + 1;
+  while (input[j] === "#") j++;
+  if (input[j] !== '"') return null;
+  return j - (index + 1);
+}
+
+function findLeanCharLiteralEnd(input: string, start: number): number {
+  let j = start + 1;
+  if (j >= input.length || input[j] === "\n") return -1;
+  while (j < input.length && input[j] !== "\n") {
+    if (input[j] === "\\" && j + 1 < input.length && input[j + 1] !== "\n") {
+      j += 2;
+      continue;
+    }
+    if (input[j] === "'") return j;
+    if (j - start > 16) return -1;
+    j++;
+  }
+  return -1;
+}
+
 export function stripLeanCommentsPreservingLines(source: string): string {
   const input = source.replace(/\r\n/g, "\n");
   let out = "";
@@ -92,6 +121,37 @@ export function stripLeanCommentsPreservingLines(source: string): string {
       out += ch === "\n" ? "\n" : " ";
       i++;
       continue;
+    }
+
+    if (ch === "r") {
+      const hashes = getRawStringHashes(input, i);
+      if (hashes !== null) {
+        out += " ".repeat(2 + hashes);
+        i += 2 + hashes;
+        while (i < input.length) {
+          if (input[i] === '"') {
+            let h = 0;
+            while (h < hashes && input[i + 1 + h] === "#") h++;
+            if (h === hashes) {
+              out += " ".repeat(1 + hashes);
+              i += 1 + hashes;
+              break;
+            }
+          }
+          out += input[i] === "\n" ? "\n" : " ";
+          i++;
+        }
+        continue;
+      }
+    }
+
+    if (ch === "'" && !isLeanIdentChar(input[i - 1])) {
+      const end = findLeanCharLiteralEnd(input, i);
+      if (end >= 0) {
+        out += " ".repeat(end - i + 1);
+        i = end + 1;
+        continue;
+      }
     }
 
     if (ch === '"') {
