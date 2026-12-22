@@ -58,10 +58,11 @@ export async function syncProgressOnLogin(
   guestPlacementSlug?: string | null
 ): Promise<LoginSyncResult> {
   const guestSlugs = Object.keys(guestProgress.completedLessons);
+  const guestSyncBatchSize = 10;
 
-  if (guestSlugs.length > 0) {
+  for (let i = 0; i < guestSlugs.length; i += guestSyncBatchSize) {
     await supabase.rpc("sync_guest_lessons", {
-      p_lesson_slugs: guestSlugs,
+      p_lesson_slugs: guestSlugs.slice(i, i + guestSyncBatchSize),
     });
   }
 
