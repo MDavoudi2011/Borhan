@@ -4,6 +4,7 @@ import {
   checkRateLimit,
   checkUserRateLimit,
   getClientIpKey,
+  rateLimitBucketCount,
   rateLimitHeaders,
   resetRateLimitBuckets,
 } from "../src/lib/lean/rate-limit";
@@ -56,4 +57,35 @@ test("distinct auth sessions get distinct buckets without IP headers", () => {
   assert.notEqual(keyA, keyB);
   assert.ok(keyA.startsWith("check:session:"));
   assert.ok(!keyA.includes("session-a"));
+});
+
+test("prunes expired buckets on an interval instead of every request", () => {
+  resetRateLimitBuckets();
+  const now = 1_000;
+  for (let i = 0; i < 1_001; i++) {
+    checkRateLimit(`k${i}`, { maxRequests: 1, windowMs: 1_000, now });
+  }
+  assert.equal(rateLimitBucketCount(), 1_001);
+
+  checkRateLimit("fresh", {
+    maxRequests: 1,
+    windowMs: 60_000,
+    now: now + 2_000,
+  });
+  assert.equal(rateLimitBucketCount(), 1_002);
+
+  checkRateLimit("fresh2", {
+    maxRequests: 1,
+    windowMs: 1_000,
+    now: now + 62_000,
+  });
+  assert.equal(rateLimitBucketCount(), 1);
+});
+
+test("caps bucket count with LRU eviction", () => {
+  resetRateLimitBuckets();
+  for (let i = 0; i < 10_050; i++) {
+    checkRateLimit(`lru-${i}`, { maxRequests: 1, now: 1_000 });
+  }
+  assert.equal(rateLimitBucketCount(), 10_000);
 });

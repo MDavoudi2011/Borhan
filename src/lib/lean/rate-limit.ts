@@ -15,8 +15,11 @@ export interface RateLimitResult {
 const DEFAULT_MAX_REQUESTS = 25;
 const DEFAULT_WINDOW_MS = 60_000;
 const PRUNE_THRESHOLD = 1_000;
+const PRUNE_INTERVAL_MS = 60_000;
+const MAX_BUCKETS = 10_000;
 
 const buckets = new Map<string, number[]>();
+let lastPruneAt = -Infinity;
 
 function pruneBuckets(cutoff: number): void {
   for (const [key, timestamps] of buckets) {
@@ -38,12 +41,17 @@ export function checkRateLimit(
   const now = options.now ?? Date.now();
   const cutoff = now - windowMs;
 
-  if (buckets.size > PRUNE_THRESHOLD) {
+  if (
+    buckets.size > PRUNE_THRESHOLD &&
+    now - lastPruneAt >= PRUNE_INTERVAL_MS
+  ) {
     pruneBuckets(cutoff);
+    lastPruneAt = now;
   }
 
-  const existing = buckets.get(key) ?? [];
-  const active = existing.filter((t) => t > cutoff);
+  const existing = buckets.get(key);
+  if (existing) buckets.delete(key);
+  const active = (existing ?? []).filter((t) => t > cutoff);
 
   if (active.length >= maxRequests) {
     buckets.set(key, active);
@@ -57,6 +65,10 @@ export function checkRateLimit(
   }
 
   active.push(now);
+  if (!existing && buckets.size >= MAX_BUCKETS) {
+    const oldestKey = buckets.keys().next().value;
+    if (oldestKey !== undefined) buckets.delete(oldestKey);
+  }
   buckets.set(key, active);
   return {
     allowed: true,
@@ -67,6 +79,11 @@ export function checkRateLimit(
 
 export function resetRateLimitBuckets(): void {
   buckets.clear();
+  lastPruneAt = -Infinity;
+}
+
+export function rateLimitBucketCount(): number {
+  return buckets.size;
 }
 
 export function checkUserRateLimit(
