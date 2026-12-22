@@ -2,7 +2,7 @@ import { after, NextResponse } from "next/server";
 import { readJsonWithLimit } from "@/lib/http/read-json";
 import { checkRateLimit, getClientIpKey } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
-import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
+import { warmupRunnerIfDue } from "@/lib/lean/warmup";
 import {
   bundleProjectFiles,
   mapDiagnosticLineToFile,
@@ -104,11 +104,9 @@ export async function POST(request: Request, context: RouteContext) {
       mode: "community",
       timeoutMs: 12_000,
       onFallback: () => {
-        if (shouldTriggerWarmup(30_000)) {
-          after(async () => {
-            await pingLeanRunnerHealth(15_000);
-          });
-        }
+        after(async () => {
+          await warmupRunnerIfDue(30_000, 15_000);
+        });
       },
     });
 

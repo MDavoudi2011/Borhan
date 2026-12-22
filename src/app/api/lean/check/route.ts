@@ -4,7 +4,7 @@ import { checkRequestSchema, MAX_CHECK_CODE_BYTES } from "@/lib/lean/check-reque
 import { resolveAuthoritativeStarter } from "@/lib/lean/authoritative-starter";
 import { checkRateLimit, getClientIpKey } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
-import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
+import { warmupRunnerIfDue } from "@/lib/lean/warmup";
 
 export const maxDuration = 20;
 
@@ -88,11 +88,9 @@ export async function POST(request: Request) {
       expectedStarterCode,
       timeoutMs: 8_000,
       onFallback: () => {
-        if (shouldTriggerWarmup(30_000)) {
-          after(async () => {
-            await pingLeanRunnerHealth(15_000);
-          });
-        }
+        after(async () => {
+          await warmupRunnerIfDue(30_000, 15_000);
+        });
       },
     });
 

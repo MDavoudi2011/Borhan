@@ -8,7 +8,7 @@ import { readJsonWithLimit } from "@/lib/http/read-json";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
-import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
+import { warmupRunnerIfDue } from "@/lib/lean/warmup";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import type { ForumAnswerDetailRow } from "@/lib/supabase/types";
@@ -115,11 +115,9 @@ export async function PATCH(request: Request, context: RouteContext) {
         mode: "community",
         timeoutMs: 12_000,
         onFallback: () => {
-          if (shouldTriggerWarmup(30_000)) {
-            after(async () => {
-              await pingLeanRunnerHealth(15_000);
-            });
-          }
+          after(async () => {
+            await warmupRunnerIfDue(30_000, 15_000);
+          });
         },
       });
       isProofVerified = Boolean(verification.ok && verification.accomplished);
