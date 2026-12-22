@@ -17,6 +17,27 @@ test("unauthenticated access to guarded routes redirects to login with safe next
   }
 });
 
+test("public app routes stay accessible to guests", () => {
+  for (const pathname of [
+    "/projects",
+    "/projects/new",
+    "/projects/my-lean-project",
+    "/community",
+    "/community/new",
+    "/community/abc",
+    "/u/some-user",
+  ]) {
+    assert.deepEqual(
+      resolveRouteAccess({ pathname, hasEnv: true, hasUser: false }),
+      { type: "next" }
+    );
+    assert.deepEqual(
+      resolveRouteAccess({ pathname, hasEnv: true, hasUser: true, onboardingCompleted: false }),
+      { type: "next" }
+    );
+  }
+});
+
 test("authenticated guard matrix depends on onboarding state", () => {
   assert.deepEqual(
     resolveRouteAccess({ pathname: "/learn", hasEnv: true, hasUser: true, onboardingCompleted: false }),

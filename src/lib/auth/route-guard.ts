@@ -1,4 +1,6 @@
 export const ONBOARDING_PATH = "/onboarding";
+// Routes under src/app/(app) that require auth + completed onboarding.
+// /projects, /community and /u are intentionally public and guest-readable.
 export const GUARDED_APP_ROUTES = [
   "/learn",
   "/practice",

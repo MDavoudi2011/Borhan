@@ -41,7 +41,9 @@ Interactive Persian-language platform for learning mathematical proof with Lean 
 
    Open [http://localhost:3000](http://localhost:3000).
 
-The landing page lives at `src/app/(marketing)/page.tsx`; the authenticated app routes are under `src/app/(app)/`.
+The landing page lives at `src/app/(marketing)/page.tsx`; the app routes are under `src/app/(app)/`.
+
+Route access is enforced in `src/lib/auth/route-guard.ts` (used by `src/proxy.ts`): `/learn`, `/practice`, `/leaderboard`, and `/profile` require authentication and completed onboarding. `/projects`, `/community`, and `/u/[id]` are public and guest-readable; signed-in users who have not finished onboarding are redirected client-side by `OnboardingGuard`.
 
 ## Environment variables
 
