@@ -46,17 +46,15 @@ export function LessonPlayer({ lesson, nextLesson }: LessonPlayerProps) {
   });
 
   const handleComplete = useCallback(() => {
-    if (isJumpMode && jumpToSlug) {
-      setReward({ xpEarned: 0, isFirstCompletion: false });
-      void unlockViaUnitExam(jumpToSlug);
-      return;
-    }
-
     const result = completeLesson(lesson.slug, lesson.xpReward);
     setReward({
       xpEarned: result.xpEarned,
       isFirstCompletion: result.isFirstCompletion,
     });
+
+    if (isJumpMode && jumpToSlug) {
+      void unlockViaUnitExam(jumpToSlug, lesson.slug);
+    }
   }, [isJumpMode, jumpToSlug, unlockViaUnitExam, completeLesson, lesson.slug, lesson.xpReward]);
 
   return (

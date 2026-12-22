@@ -279,12 +279,15 @@ export function useProgress(orderedPlayableSlugs?: readonly string[]) {
   );
 
   const unlockViaUnitExam = useCallback(
-    async (targetSlug: string): Promise<boolean> => {
+    async (targetSlug: string, gatingExamSlug?: string): Promise<boolean> => {
       const normalized = targetSlug.trim();
       if (!normalized) return false;
 
       if (user) {
         const supabase = createClient();
+        if (gatingExamSlug) {
+          await persistLessonCompletionViaRpc(supabase, gatingExamSlug);
+        }
         const { data, error } = await supabase.rpc("unlock_via_unit_exam", {
           p_target_lesson_slug: normalized,
         });
