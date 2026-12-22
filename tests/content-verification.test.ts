@@ -6,11 +6,13 @@ import {
   extractLessonsFromSql,
   extractSummaryUpdateSlugs,
   validateLessonKinds,
+  validateDailyFallbacks,
   validateLessonOrders,
   validateReferenceSlugs,
   validateSummaryMigrationSql,
   type ExtractedLesson,
 } from "../scripts/verify-content";
+import type { GeneratedCodingChallenge } from "@/engine/practice-schema";
 
 describe("content verification", () => {
   it("seeded lessons, alpha renaming checks and practice exercises have no errors", () => {
@@ -244,6 +246,79 @@ const OTHER = 1;`;
       errors.some((error) =>
         error.includes('Live lesson "unit-0-exam" has no icon map entry')
       )
+    );
+  });
+
+  it("validates daily fallback coverage and uniqueness against exercises", () => {
+    const make = (
+      difficulty: GeneratedCodingChallenge["difficulty"],
+      index: number
+    ): GeneratedCodingChallenge => ({
+      title: `چالش نمونه ${index}`,
+      summary: "خلاصه‌ای کوتاه برای آزمون",
+      statement: "برای هر $a$ ثابت کنید $a + 0 = a$.",
+      difficulty,
+      starter_code: `theorem daily_test_${index} (a : Nat) : a + 0 = a := by\n  sorry`,
+      solution_code: `theorem daily_test_${index} (a : Nat) : a + 0 = a := by\n  rw [Nat.add_zero]`,
+    });
+    const four = [
+      make("easy", 1),
+      make("medium", 2),
+      make("hard", 3),
+      make("expert", 4),
+    ];
+    const exercises = [
+      {
+        title: "تمرین مجزا",
+        starterCode: "theorem ex_other (a : Nat) : a = a := by\n  sorry",
+      },
+    ];
+    assert.deepEqual(validateDailyFallbacks(four, exercises), []);
+
+    const duplicateTitle = four.map((fallback, index) =>
+      index === 1 ? { ...fallback, title: four[0].title } : fallback
+    );
+    assert.ok(
+      validateDailyFallbacks(duplicateTitle, exercises).some((error) =>
+        error.includes("Duplicate daily fallback title")
+      )
+    );
+
+    const duplicateTheorem = four.map((fallback, index) =>
+      index === 1
+        ? {
+            ...fallback,
+            starter_code: four[0].starter_code,
+            solution_code: four[0].solution_code,
+          }
+        : fallback
+    );
+    assert.ok(
+      validateDailyFallbacks(duplicateTheorem, exercises).some((error) =>
+        error.includes("Duplicate daily fallback theorem")
+      )
+    );
+
+    const collisions = validateDailyFallbacks(four, [
+      {
+        title: four[0].title,
+        starterCode: "theorem daily_test_1 (a : Nat) : a = a := by\n  sorry",
+      },
+    ]);
+    assert.ok(
+      collisions.some((error) =>
+        error.includes("duplicates a practice exercise title")
+      )
+    );
+    assert.ok(
+      collisions.some((error) =>
+        error.includes("duplicates a practice exercise theorem")
+      )
+    );
+
+    const missingTier = validateDailyFallbacks(four.slice(0, 3), exercises);
+    assert.ok(
+      missingTier.some((error) => error.includes('no "expert" challenge'))
     );
   });
 

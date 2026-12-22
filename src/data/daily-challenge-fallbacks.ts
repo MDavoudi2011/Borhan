@@ -73,26 +73,26 @@ export const DAILY_CHALLENGE_FALLBACKS: readonly GeneratedCodingChallenge[] = [
       "theorem daily_and_to_or (P Q : Prop) : P ∧ Q → P ∨ Q := by\n  intro h\n  rcases h with ⟨hp, hq⟩\n  left\n  exact hp",
   },
   {
-    title: "جابه‌جایی دو جملهٔ آغازین جمع",
-    summary: "ترکیب شرکت‌پذیری و جابه‌جایی برای جابه‌جایی دو جمله در جمع سه‌تایی.",
+    title: "بازآرایی جمع با دو جابه‌جایی",
+    summary: "ترکیب جابه‌جایی و شرکت‌پذیری برای بازنویسی جمع سه‌تایی.",
     statement:
-      "برای هر سه عدد طبیعی $a, b, c \\in \\mathbb{N}$ ثابت کنید:\n\n$$a + (b + c) = b + (a + c)$$",
+      "برای هر سه عدد طبیعی $a, b, c \\in \\mathbb{N}$ ثابت کنید:\n\n$$(a + b) + c = (c + a) + b$$",
     difficulty: "hard",
     starter_code:
-      "theorem daily_add_left_comm (a b c : Nat) : a + (b + c) = b + (a + c) := by\n  sorry",
+      "theorem daily_mixed_reassoc (a b c : Nat) : (a + b) + c = (c + a) + b := by\n  sorry",
     solution_code:
-      "theorem daily_add_left_comm (a b c : Nat) : a + (b + c) = b + (a + c) := by\n  rw [← Nat.add_assoc]\n  rw [Nat.add_comm a b]\n  rw [Nat.add_assoc]",
+      "theorem daily_mixed_reassoc (a b c : Nat) : (a + b) + c = (c + a) + b := by\n  rw [Nat.add_comm (a + b) c, Nat.add_assoc]",
   },
   {
-    title: "ضرب در صفر و جمع با صفر",
-    summary: "ساده‌سازی ترکیب ضرب در صفر و جمع با صفر.",
+    title: "حذف صفر و ضرب در یک در یک گام",
+    summary: "ترکیب ساده‌سازی ضرب در یک و جمع با صفر در یک تساوی.",
     statement:
-      "برای هر دو عدد طبیعی $a, b \\in \\mathbb{N}$ ثابت کنید:\n\n$$a \\cdot 0 + b = b$$",
+      "برای هر عدد طبیعی $a \\in \\mathbb{N}$ ثابت کنید:\n\n$$a \\cdot 1 + 0 = a$$",
     difficulty: "medium",
     starter_code:
-      "theorem daily_mul_zero_add (a b : Nat) : a * 0 + b = b := by\n  sorry",
+      "theorem daily_id_zero (a : Nat) : a * 1 + 0 = a := by\n  sorry",
     solution_code:
-      "theorem daily_mul_zero_add (a b : Nat) : a * 0 + b = b := by\n  rw [Nat.mul_zero, Nat.zero_add]",
+      "theorem daily_id_zero (a : Nat) : a * 1 + 0 = a := by\n  rw [Nat.mul_one, Nat.add_zero]",
   },
   {
     title: "جابه‌جایی جمع با جملهٔ مرکب",

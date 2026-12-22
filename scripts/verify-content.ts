@@ -4,8 +4,13 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { checkLeanProof } from "@/engine/lean-checker";
 import { parseLeanProof } from "@/engine/lean-checker/parser";
+import { DAILY_CHALLENGE_FALLBACKS } from "@/data/daily-challenge-fallbacks";
 import { ONBOARDING_LEVELS } from "@/data/onboarding";
-import { PracticeDifficultySchema } from "@/engine/practice-schema";
+import {
+  GeneratedCodingChallengeSchema,
+  PracticeDifficultySchema,
+  type GeneratedCodingChallenge,
+} from "@/engine/practice-schema";
 import { LessonStepSchema } from "@/engine/schema";
 
 const CURRICULUM_FILES = [
@@ -227,6 +232,112 @@ export function validateReferenceSlugs(
       errors.push(`Live lesson "${slug}" has no icon map entry.`);
     }
   }
+  return errors;
+}
+
+const THEOREM_NAME_RE = /\btheorem\s+([A-Za-z_][A-Za-z0-9_']*)/;
+
+export function extractTheoremName(code: string): string | null {
+  const match = THEOREM_NAME_RE.exec(code);
+  return match ? match[1] : null;
+}
+
+export function validateDailyFallbacks(
+  fallbacks: readonly GeneratedCodingChallenge[],
+  exercises: readonly { readonly title: string; readonly starterCode: string }[]
+): string[] {
+  const errors: string[] = [];
+  const normalizeTitle = (value: string) => value.trim().replace(/\s+/g, " ");
+
+  const exerciseTitles = new Set(exercises.map((ex) => normalizeTitle(ex.title)));
+  const exerciseTheorems = new Set<string>();
+  for (const exercise of exercises) {
+    const theorem = extractTheoremName(exercise.starterCode);
+    if (theorem) exerciseTheorems.add(theorem);
+  }
+
+  const fallbackTitles = new Set<string>();
+  const fallbackTheorems = new Set<string>();
+  const coveredDifficulties = new Set<string>();
+
+  for (const fallback of fallbacks) {
+    const parsed = GeneratedCodingChallengeSchema.safeParse(fallback);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        errors.push(
+          `Invalid daily fallback "${fallback.title}" (${issue.path.join(".")}): ${issue.message}`
+        );
+      }
+    } else {
+      coveredDifficulties.add(parsed.data.difficulty);
+    }
+
+    const title = normalizeTitle(fallback.title);
+    if (fallbackTitles.has(title)) {
+      errors.push(`Duplicate daily fallback title: ${fallback.title}`);
+    }
+    fallbackTitles.add(title);
+    if (exerciseTitles.has(title)) {
+      errors.push(
+        `Daily fallback title "${fallback.title}" duplicates a practice exercise title.`
+      );
+    }
+
+    const theorem = extractTheoremName(fallback.starter_code);
+    if (!theorem) {
+      errors.push(`Daily fallback "${fallback.title}" has no theorem name.`);
+    } else {
+      if (fallbackTheorems.has(theorem)) {
+        errors.push(`Duplicate daily fallback theorem: ${theorem}`);
+      }
+      fallbackTheorems.add(theorem);
+      if (exerciseTheorems.has(theorem)) {
+        errors.push(
+          `Daily fallback theorem "${theorem}" duplicates a practice exercise theorem.`
+        );
+      }
+    }
+
+    if (!/\bsorry\b/.test(fallback.starter_code)) {
+      errors.push(`Daily fallback "${fallback.title}" is missing sorry.`);
+    }
+
+    try {
+      parseLeanProof(fallback.starter_code);
+    } catch (err) {
+      errors.push(
+        `Daily fallback starter_code parse failed in "${fallback.title}": ${err instanceof Error ? err.message : String(err)}`
+      );
+      continue;
+    }
+
+    const starterRes = checkLeanProof(fallback.starter_code, fallback.starter_code);
+    if (starterRes.accomplished) {
+      errors.push(
+        `Daily fallback starter_code accomplished unexpectedly in "${fallback.title}".`
+      );
+    }
+
+    const solutionRes = checkLeanProof(
+      fallback.solution_code,
+      fallback.starter_code
+    );
+    if (!solutionRes.ok || !solutionRes.accomplished) {
+      const detail = solutionRes.error
+        ? `line ${solutionRes.error.line}: ${solutionRes.error.detailEn ?? solutionRes.error.messageFa}`
+        : `open goals: ${solutionRes.goals.map((g) => g.target).join("; ")}`;
+      errors.push(
+        `Daily fallback solution_code failed in "${fallback.title}": ${detail}`
+      );
+    }
+  }
+
+  for (const tier of ["easy", "medium", "hard", "expert"] as const) {
+    if (!coveredDifficulties.has(tier)) {
+      errors.push(`Daily fallback pool has no "${tier}" challenge.`);
+    }
+  }
+
   return errors;
 }
 
@@ -656,6 +767,17 @@ function verifyExercises(errors: string[]): void {
     if (counts[tier] !== 15) {
       errors.push(`Expected 15 exercises for tier "${tier}", found ${counts[tier]}.`);
     }
+  }
+
+  const fallbackErrors = validateDailyFallbacks(
+    DAILY_CHALLENGE_FALLBACKS,
+    exercises
+  );
+  errors.push(...fallbackErrors);
+  if (fallbackErrors.length === 0) {
+    console.log(
+      `PASS [daily-fallbacks] ${DAILY_CHALLENGE_FALLBACKS.length} verified fallback challenges`
+    );
   }
 
   console.log(
