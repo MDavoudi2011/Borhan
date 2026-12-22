@@ -841,6 +841,18 @@ export interface Database {
           slug: string;
         }[];
       };
+      reconcile_project_files: {
+        Args: {
+          p_project_id: string;
+          p_files: {
+            id?: string;
+            name: string;
+            content: string;
+            order_index?: number;
+          }[];
+        };
+        Returns: boolean;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
