@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { getLeanCompletions, TACTIC_ITEMS } from "@/engine/lean-autocomplete";
 import { checkLeanProof } from "@/engine/lean-checker";
@@ -78,5 +80,27 @@ describe("lean editor helpers", () => {
     const outdented = applyOutdent("  rfl", 5);
     assert.ok(outdented);
     assert.equal(outdented.value, "rfl");
+  });
+
+  it("exposes autocomplete as an ARIA combobox/listbox pair", () => {
+    const editor = readFileSync(
+      path.resolve(process.cwd(), "src/components/practice/lean-code-editor.tsx"),
+      "utf8"
+    );
+    const autocomplete = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "src/components/practice/editor-autocomplete.tsx"
+      ),
+      "utf8"
+    );
+    assert.match(editor, /useId\(\)/);
+    assert.match(editor, /role="combobox"/);
+    assert.match(editor, /aria-autocomplete="list"/);
+    assert.match(editor, /aria-expanded=\{isAutocompleteOpen\}/);
+    assert.match(editor, /aria-controls=\{isAutocompleteOpen \? listboxId : undefined\}/);
+    assert.match(editor, /aria-activedescendant=\{activeOptionId\}/);
+    assert.match(autocomplete, /id=\{id\}/);
+    assert.match(autocomplete, /id=\{`\$\{id\}-option-\$\{idx\}`\}/);
   });
 });

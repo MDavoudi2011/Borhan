@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Loader2, Play, RotateCcw } from "lucide-react";
 import { EditorAutocomplete } from "@/components/practice/editor-autocomplete";
 import type { ProofTokenKind } from "@/components/ui/proof-block";
@@ -73,6 +73,8 @@ export function LeanCodeEditor({
   const [completion, setCompletion] = useState<AutocompleteResult | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [popupPos, setPopupPos] = useState<PopupPos>({ top: 38, left: 14 });
+  const autocompleteId = useId();
+  const listboxId = `${autocompleteId}-listbox`;
 
   const rawLines = value.replace(/\r\n/g, "\n").split("\n");
   const highlightedLines = toProofLines(rawLines);
@@ -319,6 +321,16 @@ export function LeanCodeEditor({
     }
   }
 
+  const isAutocompleteOpen = Boolean(completion && completion.items.length > 0);
+  const activeOptionIndex =
+    completion && completion.items.length > 0
+      ? Math.min(selectedIndex, completion.items.length - 1)
+      : -1;
+  const activeOptionId =
+    isAutocompleteOpen && activeOptionIndex >= 0
+      ? `${listboxId}-option-${activeOptionIndex}`
+      : undefined;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-code">
       <div
@@ -464,12 +476,18 @@ export function LeanCodeEditor({
             autoComplete="off"
             autoCorrect="off"
             wrap="off"
+            role="combobox"
             aria-label="ویرایشگر کد Lean 4"
+            aria-autocomplete="list"
+            aria-expanded={isAutocompleteOpen}
+            aria-controls={isAutocompleteOpen ? listboxId : undefined}
+            aria-activedescendant={activeOptionId}
             className="absolute inset-0 size-full resize-none overflow-auto bg-transparent p-3.5 font-mono text-[13px] leading-6 font-normal whitespace-pre text-transparent caret-foreground outline-none selection:bg-primary/25"
           />
 
           {completion ? (
             <EditorAutocomplete
+              id={listboxId}
               items={completion.items}
               selectedIndex={selectedIndex}
               top={popupPos.top}

@@ -19,6 +19,7 @@ const KIND_STYLES: Record<CompletionKind, string> = {
 };
 
 export interface EditorAutocompleteProps {
+  id: string;
   items: readonly AutocompleteItem[];
   selectedIndex: number;
   top: number;
@@ -28,6 +29,7 @@ export interface EditorAutocompleteProps {
 }
 
 export function EditorAutocomplete({
+  id,
   items,
   selectedIndex,
   top,
@@ -39,6 +41,7 @@ export function EditorAutocomplete({
 
   return (
     <ul
+      id={id}
       role="listbox"
       aria-label="پیشنهادهای خودکار کد"
       style={{ top, left }}
@@ -48,6 +51,7 @@ export function EditorAutocomplete({
         const active = idx === selectedIndex;
         return (
           <li
+            id={`${id}-option-${idx}`}
             key={item.id}
             role="option"
             aria-selected={active}
