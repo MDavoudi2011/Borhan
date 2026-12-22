@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import { ApplicationsSection } from "@/components/landing/applications-section";
 import { ClosingCtaSection } from "@/components/landing/closing-cta-section";
 import { CurriculumPreviewSection } from "@/components/landing/curriculum-preview-section";
 import { HeroSection } from "@/components/landing/hero-section";
 import { WhatIsLeanSection } from "@/components/landing/what-is-lean-section";
 import { Separator } from "@/components/ui/separator";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function LandingPage() {
   return (

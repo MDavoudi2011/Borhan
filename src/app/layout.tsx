@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Vazirmatn } from "next/font/google";
 import Script from "next/script";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { ThemeInitializer } from "@/components/theme-toggle";
+import { getSiteUrl } from "@/lib/site";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
@@ -22,6 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: "برهان | یادگیری تعاملی اثبات با Lean 4",
   description:
     "پلتفرم فارسی و تعاملی یادگیری اثبات قضایای ریاضی و منطق صوری با Lean 4.",
@@ -43,6 +45,17 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F2F5FA" },
+    { media: "(prefers-color-scheme: dark)", color: "#0E131B" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
