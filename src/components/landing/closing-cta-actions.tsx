@@ -6,18 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CLOSING_CTA_COPY } from "@/data/landing";
 
 export function ClosingCtaActions() {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <div
-          aria-hidden="true"
-          className="h-11 w-40 animate-pulse rounded-xl bg-primary-foreground/20"
-        />
-      </div>
-    );
-  }
+  const { user } = useAuth();
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-3">
