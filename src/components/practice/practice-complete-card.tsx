@@ -16,6 +16,7 @@ export interface PracticeCompleteCardProps {
   rewardState: WorkspaceRewardState;
   elapsedFormatted: string;
   streak: number;
+  onRetryCompletion: () => void;
   onInspectCode: () => void;
 }
 
@@ -26,6 +27,7 @@ export function PracticeCompleteCard({
   rewardState,
   elapsedFormatted,
   streak,
+  onRetryCompletion,
   onInspectCode,
 }: PracticeCompleteCardProps) {
   const heading =
@@ -72,6 +74,10 @@ export function PracticeCompleteCard({
               <span>{PRACTICE_COPY.workspace.savingReward}</span>
             ) : rewardState.kind === "review" ? (
               <span>{PRACTICE_COPY.workspace.reviewCompleted}</span>
+            ) : rewardState.kind === "failed" ? (
+              <span className="text-destructive-foreground">
+                {PRACTICE_COPY.workspace.saveFailed}
+              </span>
             ) : rewardState.kind === "guest" ? (
               <span>ورود برای ثبت امتیاز</span>
             ) : null}
@@ -139,6 +145,25 @@ export function PracticeCompleteCard({
               </span>
             </div>
           </div>
+
+          {rewardState.kind === "failed" ? (
+            <div
+              role="alert"
+              className="flex flex-col gap-2.5 rounded-xl border border-destructive-border bg-destructive-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <p className="min-w-0 flex-1 text-xs leading-[1.8] text-destructive-foreground">
+                {PRACTICE_COPY.workspace.saveError}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={onRetryCompletion}
+                className="shrink-0"
+              >
+                {PRACTICE_COPY.workspace.retrySave}
+              </Button>
+            </div>
+          ) : null}
 
           {rewardState.kind === "guest" ? (
             <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-secondary/45 px-4 py-3">

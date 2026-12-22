@@ -126,24 +126,40 @@ export function CodeWorkspace({
 
     void Promise.resolve(rpc)
       .then(async ({ data, error }) => {
-        clearAppCachePrefix("practice:");
-        clearAppCachePrefix("leaderboard:");
         if (error) {
-          setRewardState({ kind: "review" });
+          console.error("[code-workspace] completion RPC failed:", error);
+          claimedRef.current = false;
+          setRewardState({ kind: "failed" });
           return;
         }
         const row = data?.[0];
-        if (row?.newly_completed && row.xp_awarded > 0) {
+        if (!row) {
+          console.error("[code-workspace] completion RPC returned no row");
+          claimedRef.current = false;
+          setRewardState({ kind: "failed" });
+          return;
+        }
+        clearAppCachePrefix("practice:");
+        clearAppCachePrefix("leaderboard:");
+        if (row.newly_completed) {
           setRewardState({ kind: "awarded", xpAwarded: row.xp_awarded });
           await refreshRemoteProgress();
         } else {
           setRewardState({ kind: "review" });
         }
       })
-      .catch(() => {
-        setRewardState({ kind: "review" });
+      .catch((error: unknown) => {
+        console.error("[code-workspace] completion RPC error:", error);
+        claimedRef.current = false;
+        setRewardState({ kind: "failed" });
       });
   }, [user, mode, entityId, xpReward, refreshRemoteProgress]);
+
+  const handleRetryCompletion = useCallback(() => {
+    if (rewardState.kind !== "failed") return;
+    claimedRef.current = false;
+    persistCompletion();
+  }, [rewardState.kind, persistCompletion]);
 
   const handleRun = useCallback(async () => {
     if (checkingRef.current) return;
@@ -234,6 +250,7 @@ export function CodeWorkspace({
             rewardState={rewardState}
             elapsedFormatted={elapsedFormatted}
             streak={effectiveStreak}
+            onRetryCompletion={handleRetryCompletion}
             onInspectCode={() => setShowCompletionView(false)}
           />
         </main>

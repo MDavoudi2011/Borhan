@@ -81,6 +81,10 @@ export const PRACTICE_COPY = {
     verifiedSub: "Goals accomplished",
     savingReward: "در حال ثبت امتیاز...",
     reviewCompleted: "مرور کامل شد",
+    saveFailed: "ثبت امتیاز ناموفق بود",
+    saveError:
+      "ذخیره امتیاز روی سرور انجام نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
+    retrySave: "تلاش دوباره",
     guestHint: "برای ذخیرهٔ دائمی امتیاز در حساب و رتبه‌بندی وارد شوید.",
     guestCta: "ورود / ثبت‌نام",
     backToPractice: "بازگشت به تمرین‌ها",

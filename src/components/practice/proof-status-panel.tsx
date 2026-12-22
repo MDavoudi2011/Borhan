@@ -11,6 +11,7 @@ export type WorkspaceRewardState =
   | { readonly kind: "saving" }
   | { readonly kind: "awarded"; readonly xpAwarded: number }
   | { readonly kind: "review" }
+  | { readonly kind: "failed" }
   | { readonly kind: "guest"; readonly potentialXp: number };
 
 export interface ProofStatusPanelProps {
