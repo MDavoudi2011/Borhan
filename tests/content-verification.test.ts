@@ -5,6 +5,7 @@ import {
   extractLessonsFromSql,
   extractSummaryUpdateSlugs,
   validateLessonKinds,
+  validateLessonOrders,
   validateSummaryMigrationSql,
   type ExtractedLesson,
 } from "../scripts/verify-content";
@@ -48,10 +49,10 @@ describe("content verification", () => {
   )`;
     const lessons = extractLessonsFromSql(sql);
     assert.deepEqual(
-      lessons.map((lesson) => [lesson.slug, lesson.lessonKind]),
+      lessons.map((lesson) => [lesson.slug, lesson.orderIndex, lesson.lessonKind]),
       [
-        ["unit-0-exam", "exam"],
-        ["lesson-one", "lesson"],
+        ["unit-0-exam", 4, "exam"],
+        ["lesson-one", 1, "lesson"],
       ]
     );
   });
@@ -62,6 +63,7 @@ describe("content verification", () => {
       base.push({
         unitSlug: `unit-${unit}`,
         slug: `unit-${unit}-exam`,
+        orderIndex: 10,
         title: "Exam",
         comingSoon: false,
         lessonKind: "exam",
@@ -71,6 +73,7 @@ describe("content verification", () => {
     base.push({
       unitSlug: "unit-0",
       slug: "intro",
+      orderIndex: 1,
       title: "Intro",
       comingSoon: false,
       lessonKind: "lesson",
@@ -110,6 +113,7 @@ describe("content verification", () => {
       ...Array.from({ length: 6 }, (_, unit) => ({
         unitSlug: `unit-${unit}`,
         slug: `unit-${unit}-exam`,
+        orderIndex: 10,
         title: "Exam",
         comingSoon: false,
         lessonKind: "exam" as const,
@@ -118,6 +122,7 @@ describe("content verification", () => {
       {
         unitSlug: "unit-0",
         slug: "intro",
+        orderIndex: 1,
         title: "Intro",
         comingSoon: false,
         lessonKind: "exam" as const,
@@ -128,6 +133,69 @@ describe("content verification", () => {
     assert.ok(
       errors.some((error) =>
         error.includes("Non-exam lesson \"intro\" must not have lesson_kind 'exam'")
+      )
+    );
+  });
+
+  it("fails on duplicate live order_index and placeholder conflicts", () => {
+    const lesson = (
+      overrides: Partial<ExtractedLesson> & Pick<ExtractedLesson, "slug" | "orderIndex">
+    ): ExtractedLesson => ({
+      unitSlug: "unit-3",
+      title: "Lesson",
+      comingSoon: false,
+      lessonKind: "lesson",
+      stepsJson: "[]",
+      ...overrides,
+    });
+    assert.deepEqual(
+      validateLessonOrders([
+        lesson({ slug: "a", orderIndex: 1 }),
+        lesson({ slug: "b", orderIndex: 2 }),
+        lesson({
+          slug: "placeholder",
+          orderIndex: 3,
+          comingSoon: true,
+        }),
+      ]),
+      []
+    );
+
+    const duplicateErrors = validateLessonOrders([
+      lesson({ slug: "a", orderIndex: 1 }),
+      lesson({ slug: "b", orderIndex: 1 }),
+    ]);
+    assert.ok(
+      duplicateErrors.some((error) =>
+        error.includes('Duplicate live order_index 1 in unit-3: "a" and "b"')
+      )
+    );
+
+    const placeholderErrors = validateLessonOrders([
+      lesson({ slug: "a", orderIndex: 1 }),
+      lesson({
+        slug: "old-placeholder",
+        orderIndex: 1,
+        comingSoon: true,
+      }),
+      lesson({
+        slug: "a",
+        orderIndex: 9,
+        comingSoon: true,
+      }),
+    ]);
+    assert.ok(
+      placeholderErrors.some((error) =>
+        error.includes(
+          'Placeholder lesson "old-placeholder" shares order_index 1 with live lesson "a" in unit-3'
+        )
+      )
+    );
+    assert.ok(
+      placeholderErrors.some((error) =>
+        error.includes(
+          'Placeholder lesson "a" shares a slug with a live lesson'
+        )
       )
     );
   });

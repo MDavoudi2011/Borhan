@@ -2501,30 +2501,6 @@ values
 ]$json$::jsonb,
   false,
   true
-),
-(
-  (select id from public.units where slug = 'unit-3'),
-  'induction-basics',
-  1,
-  'آشنایی با استقرای ریاضی',
-  'استقرای ریاضی',
-  'گام پایه و گام استقرا برای اثبات قضایا روی تمام اعداد طبیعی.',
-  35,
-  $json$[]$json$::jsonb,
-  true,
-  true
-),
-(
-  (select id from public.units where slug = 'unit-3'),
-  'nat-add-comm',
-  2,
-  'اثبات جابه‌جایی جمع',
-  'جابه‌جایی جمع',
-  'ساختن اثبات کامل خاصیت جابه‌جایی جمع روی اعداد طبیعی با استقرا.',
-  40,
-  $json$[]$json$::jsonb,
-  true,
-  true
 )
 on conflict (slug) do update
   set unit_id = excluded.unit_id,
@@ -2538,7 +2514,7 @@ on conflict (slug) do update
       is_published = excluded.is_published;
 
 delete from public.lessons
-where slug not in ('anatomy-of-proof', 'intro-rfl-rw', 'hypotheses-exact', 'rewriting-rw', 'reverse-chain-rw', 'nat-lemmas', 'implication-intro', 'chaining-apply', 'forall-quantifier', 'conjunction-and', 'disjunction-or-capstone', 'induction-basics', 'nat-add-comm');
+where slug not in ('anatomy-of-proof', 'intro-rfl-rw', 'hypotheses-exact', 'rewriting-rw', 'reverse-chain-rw', 'nat-lemmas', 'implication-intro', 'chaining-apply', 'forall-quantifier', 'conjunction-and', 'disjunction-or-capstone');
 
 delete from public.units
 where slug not in ('unit-1', 'unit-2', 'unit-3');

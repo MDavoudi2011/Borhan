@@ -49,6 +49,7 @@ const FORBIDDEN_TERM_WORD = /ترم/;
 export interface ExtractedLesson {
   readonly unitSlug: string;
   readonly slug: string;
+  readonly orderIndex: number;
   readonly title: string;
   readonly comingSoon: boolean;
   readonly lessonKind: "lesson" | "exam";
@@ -68,17 +69,18 @@ interface ExtractedExercise {
 
 export function extractLessonsFromSql(sql: string): ExtractedLesson[] {
   const regex =
-    /\(\s*\(select id from public\.units where slug = '([^']+)'\),\s*'([^']+)',\s*\d+,\s*'([^']+)',\s*'[^']+',\s*'[^']+',\s*\d+,\s*\$json\$([\s\S]*?)\$json\$::jsonb,\s*(true|false),\s*true(?:\s*,\s*'(lesson|exam)')?\s*\)/g;
+    /\(\s*\(select id from public\.units where slug = '([^']+)'\),\s*'([^']+)',\s*(\d+),\s*'([^']+)',\s*'[^']+',\s*'[^']+',\s*\d+,\s*\$json\$([\s\S]*?)\$json\$::jsonb,\s*(true|false),\s*true(?:\s*,\s*'(lesson|exam)')?\s*\)/g;
 
   const out: ExtractedLesson[] = [];
   for (const match of sql.matchAll(regex)) {
     out.push({
       unitSlug: match[1],
       slug: match[2],
-      title: match[3],
-      stepsJson: match[4],
-      comingSoon: match[5] === "true",
-      lessonKind: match[6] === "exam" ? "exam" : "lesson",
+      orderIndex: Number(match[3]),
+      title: match[4],
+      stepsJson: match[5],
+      comingSoon: match[6] === "true",
+      lessonKind: match[7] === "exam" ? "exam" : "lesson",
     });
   }
   return out;
@@ -137,6 +139,48 @@ export function validateLessonKinds(
     if (count !== 1) {
       errors.push(
         `Expected exactly 1 live exam in ${unitSlug}, found ${count}.`
+      );
+    }
+  }
+
+  return errors;
+}
+
+export function validateLessonOrders(
+  lessons: readonly ExtractedLesson[]
+): string[] {
+  const errors: string[] = [];
+  const live = lessons.filter((lesson) => !lesson.comingSoon);
+  const placeholders = lessons.filter((lesson) => lesson.comingSoon);
+
+  const liveByUnit = new Map<string, Map<number, string>>();
+  for (const lesson of live) {
+    let orders = liveByUnit.get(lesson.unitSlug);
+    if (!orders) {
+      orders = new Map<number, string>();
+      liveByUnit.set(lesson.unitSlug, orders);
+    }
+    const existing = orders.get(lesson.orderIndex);
+    if (existing) {
+      errors.push(
+        `Duplicate live order_index ${lesson.orderIndex} in ${lesson.unitSlug}: "${existing}" and "${lesson.slug}".`
+      );
+    } else {
+      orders.set(lesson.orderIndex, lesson.slug);
+    }
+  }
+
+  const liveSlugs = new Set(live.map((lesson) => lesson.slug));
+  for (const placeholder of placeholders) {
+    const conflict = liveByUnit.get(placeholder.unitSlug)?.get(placeholder.orderIndex);
+    if (conflict) {
+      errors.push(
+        `Placeholder lesson "${placeholder.slug}" shares order_index ${placeholder.orderIndex} with live lesson "${conflict}" in ${placeholder.unitSlug}.`
+      );
+    }
+    if (liveSlugs.has(placeholder.slug)) {
+      errors.push(
+        `Placeholder lesson "${placeholder.slug}" shares a slug with a live lesson.`
       );
     }
   }
@@ -267,6 +311,7 @@ function verifyCurriculum(errors: string[]): void {
   }
 
   errors.push(...validateLessonKinds(allLessons));
+  errors.push(...validateLessonOrders(allLessons));
 
   const liveLessonSlugs = playable.map((lesson) => lesson.slug);
   const liveUnitSlugs = [...new Set(playable.map((lesson) => lesson.unitSlug))];
