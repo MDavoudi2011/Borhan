@@ -21,6 +21,9 @@ export interface ProjectCommentsTabProps {
   comments: readonly ProjectCommentItem[];
   viewerId: string | null;
   canModerate: boolean;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
   onCommentAdded: (comment: ProjectCommentItem) => void;
   onCommentDeleted: (commentId: string) => void;
 }
@@ -31,6 +34,9 @@ export function ProjectCommentsTab({
   comments,
   viewerId,
   canModerate,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   onCommentAdded,
   onCommentDeleted,
 }: ProjectCommentsTabProps) {
@@ -76,6 +82,30 @@ export function ProjectCommentsTab({
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-3">
+        {hasMore ? (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={loadingMore}
+              onClick={onLoadMore}
+            >
+              {loadingMore ? (
+                <Loader2
+                  aria-hidden="true"
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                  className="animate-spin"
+                />
+              ) : null}
+              <span>
+                {loadingMore
+                  ? PROJECTS_COPY.comments.loadingMore
+                  : PROJECTS_COPY.comments.loadMore}
+              </span>
+            </Button>
+          </div>
+        ) : null}
         {comments.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/60 px-5 py-10 text-center">
             <p className="text-sm font-bold text-foreground">

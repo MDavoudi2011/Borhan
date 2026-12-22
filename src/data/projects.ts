@@ -260,6 +260,8 @@ export const PROJECTS_COPY = {
     submitting: "در حال ارسال...",
     deleteAria: "حذف نظر",
     loginHint: "برای ثبت نظر وارد حساب کاربری خود شوید.",
+    loadMore: "بارگذاری نظرات پیشین",
+    loadingMore: "در حال بارگذاری نظرات...",
   },
   discussions: {
     heading: "گفتگوهای مرتبط در انجمن",

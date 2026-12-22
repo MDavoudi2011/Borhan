@@ -2,8 +2,15 @@ import { NextResponse } from "next/server";
 import { readJsonWithLimit } from "@/lib/http/read-json";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
+import {
+  normalizeProjectCommentsLimit,
+  parseProjectCommentsCursor,
+} from "@/lib/projects/comments-pagination";
 import { createProjectCommentSchema } from "@/lib/projects/schemas";
-import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
+import {
+  loadProjectCommentsPage,
+  resolveProjectByIdOrSlug,
+} from "@/lib/projects/server-helpers";
 import type { ProjectCommentItem } from "@/lib/projects/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
@@ -13,6 +20,45 @@ const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
+
+export async function GET(request: Request, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const viewer = await getAuthenticatedUser().catch(() => null);
+    const access = await resolveProjectByIdOrSlug(id, viewer);
+    if (!access) {
+      return NextResponse.json(
+        { error: "پروژه مورد نظر یافت نشد." },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const url = new URL(request.url);
+    const cursor = parseProjectCommentsCursor(url.searchParams.get("cursor"));
+    const limit = normalizeProjectCommentsLimit(url.searchParams.get("limit"));
+    if (cursor === null || limit === null) {
+      return NextResponse.json(
+        { error: "پارامترهای صفحه‌بندی نظرات نامعتبر است." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const page = await loadProjectCommentsPage(access.row.id, {
+      cursor,
+      limit,
+    });
+    return NextResponse.json(page, {
+      status: 200,
+      headers: NO_STORE_HEADERS,
+    });
+  } catch (err) {
+    console.error("[api/projects/[id]/comments] GET error:", err);
+    return NextResponse.json(
+      { error: "دریافت نظرات ناموفق بود." },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
+}
 
 export async function POST(request: Request, context: RouteContext) {
   try {

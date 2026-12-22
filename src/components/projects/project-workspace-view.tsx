@@ -27,12 +27,14 @@ import { PROJECTS_COPY } from "@/data/projects";
 import { triggerLeanWarmup } from "@/lib/lean/client";
 import {
   downloadBundledLeanFile,
+  fetchProjectComments,
   fetchProjectDetail,
   forkProject,
   toggleProjectStar,
   updateProject,
   verifyProjectFiles,
 } from "@/lib/projects/client";
+import { shiftProjectCommentsCursor } from "@/lib/projects/comments-pagination";
 import { analyzeProjectProofs } from "@/lib/projects/proof-analyzer";
 import { mergeDraftFilesAfterSave } from "@/lib/projects/save-merge";
 import type {
@@ -62,6 +64,11 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
   const [savedNotes, setSavedNotes] = useState("");
   const [draftNotes, setDraftNotes] = useState("");
   const [comments, setComments] = useState<ProjectCommentItem[]>([]);
+  const [commentsNextCursor, setCommentsNextCursor] = useState<string | null>(
+    null
+  );
+  const [commentsTotal, setCommentsTotal] = useState(0);
+  const [loadingMoreComments, setLoadingMoreComments] = useState(false);
   const [discussions, setDiscussions] = useState<ProjectDiscussionItem[]>([]);
 
   const [loading, setLoading] = useState(true);
@@ -147,6 +154,8 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
         setSavedNotes(bundle.project.notes_md);
         setDraftNotes(bundle.project.notes_md);
         setComments([...bundle.comments]);
+        setCommentsNextCursor(bundle.comments_next_cursor);
+        setCommentsTotal(bundle.comments_total);
         setDiscussions([...bundle.discussions]);
         setSelectedTarget(
           bundle.project.notes_md.trim().length > 0
@@ -258,6 +267,28 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
       setSavingFiles(false);
     }
   }, [project, draftFiles, selectedTarget, showFeedback]);
+
+  const handleLoadMoreComments = useCallback(async () => {
+    if (!project || commentsNextCursor === null || loadingMoreComments) return;
+    setLoadingMoreComments(true);
+    try {
+      const page = await fetchProjectComments(project.id, commentsNextCursor);
+      setComments((prev) => {
+        const seen = new Set(prev.map((c) => c.id));
+        const older = page.comments.filter((c) => !seen.has(c.id));
+        return [...older, ...prev];
+      });
+      setCommentsNextCursor(page.next_cursor);
+      setCommentsTotal(page.total);
+    } catch (err) {
+      showFeedback(
+        "error",
+        err instanceof Error ? err.message : "بارگذاری نظرات ناموفق بود."
+      );
+    } finally {
+      setLoadingMoreComments(false);
+    }
+  }, [project, commentsNextCursor, loadingMoreComments, showFeedback]);
 
   const handleVerify = useCallback(async () => {
     if (!project || draftFiles.length === 0) return;
@@ -481,7 +512,7 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
     {
       id: "comments",
       label: PROJECTS_COPY.workspace.tabComments,
-      count: comments.length,
+      count: commentsTotal,
       Icon: MessageSquare,
     },
     {
@@ -624,14 +655,25 @@ export function ProjectWorkspaceView({ slugOrId }: ProjectWorkspaceViewProps) {
               comments={comments}
               viewerId={user?.id ?? null}
               canModerate={project.can_edit}
+              hasMore={commentsNextCursor !== null}
+              loadingMore={loadingMoreComments}
+              onLoadMore={() => void handleLoadMoreComments()}
               onCommentAdded={(created) => {
                 setComments((prev) => [...prev, created]);
+                setCommentsTotal((prev) => prev + 1);
+                setCommentsNextCursor((prev) =>
+                  shiftProjectCommentsCursor(prev, 1)
+                );
                 setProject((prev) =>
                   prev ? { ...prev, comments_count: prev.comments_count + 1 } : prev
                 );
               }}
               onCommentDeleted={(commentId) => {
                 setComments((prev) => prev.filter((c) => c.id !== commentId));
+                setCommentsTotal((prev) => Math.max(0, prev - 1));
+                setCommentsNextCursor((prev) =>
+                  shiftProjectCommentsCursor(prev, -1)
+                );
                 setProject((prev) =>
                   prev
                     ? {

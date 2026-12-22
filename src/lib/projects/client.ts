@@ -4,6 +4,7 @@ import { clearAppCachePrefix } from "@/lib/app-cache";
 import { bundleProjectFiles } from "@/lib/projects/lean-bundler";
 import type {
   ProjectCommentItem,
+  ProjectCommentsPage,
   ProjectDetail,
   ProjectDetailBundle,
   ProjectFileDraft,
@@ -79,7 +80,36 @@ export async function fetchProjectDetail(
     project: payload.project,
     files: payload.files ?? [],
     comments: payload.comments ?? [],
+    comments_next_cursor: payload.comments_next_cursor ?? null,
+    comments_total: payload.comments_total ?? payload.comments?.length ?? 0,
     discussions: payload.discussions ?? [],
+  };
+}
+
+export async function fetchProjectComments(
+  idOrSlug: string,
+  cursor?: string | null
+): Promise<ProjectCommentsPage> {
+  const qs = new URLSearchParams();
+  if (cursor) qs.set("cursor", cursor);
+  const query = qs.toString();
+  const response = await fetch(
+    `/api/projects/${encodeURIComponent(idOrSlug)}/comments${query ? `?${query}` : ""}`,
+    { method: "GET", cache: "no-store" }
+  );
+
+  const payload = (await response.json().catch(() => null)) as
+    | (ProjectCommentsPage & { error?: string })
+    | null;
+
+  if (!response.ok || !payload?.comments) {
+    throw new Error(payload?.error ?? "دریافت نظرات ناموفق بود.");
+  }
+
+  return {
+    comments: payload.comments,
+    next_cursor: payload.next_cursor ?? null,
+    total: payload.total ?? payload.comments.length,
   };
 }
 

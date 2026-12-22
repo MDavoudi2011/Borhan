@@ -1,7 +1,13 @@
 import type { User } from "@supabase/supabase-js";
+import {
+  MAX_PROJECT_COMMENTS_PAGE_SIZE,
+  PROJECT_COMMENTS_PAGE_SIZE,
+  computeProjectCommentsNextCursor,
+} from "@/lib/projects/comments-pagination";
 import { isUuid } from "@/lib/projects/schemas";
 import type {
   ProjectCommentItem,
+  ProjectCommentsPage,
   ProjectDetail,
   ProjectDiscussionItem,
   ProjectFileItem,
@@ -128,6 +134,65 @@ export async function loadForkedFromSummary(
   };
 }
 
+export async function loadProjectCommentsPage(
+  projectId: string,
+  options: { readonly cursor?: number; readonly limit?: number } = {}
+): Promise<ProjectCommentsPage> {
+  const admin = createAdminClient();
+  const offset = Math.max(0, Math.floor(options.cursor ?? 0));
+  const limit = Math.max(
+    1,
+    Math.min(
+      Math.floor(options.limit ?? PROJECT_COMMENTS_PAGE_SIZE),
+      MAX_PROJECT_COMMENTS_PAGE_SIZE
+    )
+  );
+
+  const { data, error, count } = await admin
+    .from("project_comments")
+    .select("id, project_id, author_id, body, created_at, updated_at", {
+      count: "exact",
+    })
+    .eq("project_id", projectId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (error) {
+    throw new Error(`Failed to load project comments: ${error.message}`);
+  }
+
+  const rows = data ?? [];
+  const total = count ?? rows.length;
+  const nextCursor = computeProjectCommentsNextCursor(
+    offset,
+    rows.length,
+    total
+  );
+  const authors = await loadProjectOwnerMap(rows.map((r) => r.author_id));
+  const comments: ProjectCommentItem[] = [...rows].reverse().map((c) => {
+    const author = authors.get(c.author_id) ?? fallbackOwner(c.author_id);
+    return {
+      id: c.id,
+      project_id: c.project_id,
+      author_id: c.author_id,
+      author_name: author.display_name,
+      author_avatar_url: author.avatar_url,
+      author_reputation: author.reputation,
+      author_role: author.role,
+      body: c.body,
+      created_at: c.created_at,
+      updated_at: c.updated_at,
+    };
+  });
+
+  return {
+    comments,
+    next_cursor: nextCursor,
+    total,
+  };
+}
+
 export async function buildProjectDetailBundle(
   access: ResolvedProjectAccess,
   viewer: User | null
@@ -135,50 +200,50 @@ export async function buildProjectDetailBundle(
   project: ProjectDetail;
   files: ProjectFileItem[];
   comments: ProjectCommentItem[];
+  comments_next_cursor: string | null;
+  comments_total: number;
   discussions: ProjectDiscussionItem[];
 }> {
   const admin = createAdminClient();
   const { row, isAdmin, isOwner, canEdit } = access;
 
-  const [filesRes, commentsRes, discussionsRes, starRes, forkedFrom, owners] =
-    await Promise.all([
-      admin
-        .from("project_files")
-        .select("*")
-        .eq("project_id", row.id)
-        .order("order_index", { ascending: true })
-        .order("name", { ascending: true }),
-      admin
-        .from("project_comments")
-        .select("*")
-        .eq("project_id", row.id)
-        .order("created_at", { ascending: true }),
-      admin
-        .from("forum_posts")
-        .select(
-          "id, title, post_type, author_id, upvotes_count, answers_count, accepted_answer_id, created_at"
-        )
-        .eq("linked_project_id", row.id)
-        .order("created_at", { ascending: false })
-        .limit(20),
-      viewer
-        ? admin
-            .from("project_stars")
-            .select("project_id")
-            .eq("user_id", viewer.id)
-            .eq("project_id", row.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      loadForkedFromSummary(row.forked_from_id, viewer, isAdmin),
-      loadProjectOwnerMap([row.owner_id]),
-    ]);
-
-  const commentAuthorIds = (commentsRes.data ?? []).map((c) => c.author_id);
-  const discussionAuthorIds = (discussionsRes.data ?? []).map((d) => d.author_id);
-  const extraOwners = await loadProjectOwnerMap([
-    ...commentAuthorIds,
-    ...discussionAuthorIds,
+  const [
+    filesRes,
+    commentsPage,
+    discussionsRes,
+    starRes,
+    forkedFrom,
+    owners,
+  ] = await Promise.all([
+    admin
+      .from("project_files")
+      .select("*")
+      .eq("project_id", row.id)
+      .order("order_index", { ascending: true })
+      .order("name", { ascending: true }),
+    loadProjectCommentsPage(row.id),
+    admin
+      .from("forum_posts")
+      .select(
+        "id, title, post_type, author_id, upvotes_count, answers_count, accepted_answer_id, created_at"
+      )
+      .eq("linked_project_id", row.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    viewer
+      ? admin
+          .from("project_stars")
+          .select("project_id")
+          .eq("user_id", viewer.id)
+          .eq("project_id", row.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    loadForkedFromSummary(row.forked_from_id, viewer, isAdmin),
+    loadProjectOwnerMap([row.owner_id]),
   ]);
+
+  const discussionAuthorIds = (discussionsRes.data ?? []).map((d) => d.author_id);
+  const extraOwners = await loadProjectOwnerMap(discussionAuthorIds);
   for (const [k, v] of extraOwners) {
     owners.set(k, v);
   }
@@ -207,22 +272,6 @@ export async function buildProjectDetailBundle(
     updated_at: row.updated_at,
   };
 
-  const comments: ProjectCommentItem[] = (commentsRes.data ?? []).map((c) => {
-    const author = owners.get(c.author_id) ?? fallbackOwner(c.author_id);
-    return {
-      id: c.id,
-      project_id: c.project_id,
-      author_id: c.author_id,
-      author_name: author.display_name,
-      author_avatar_url: author.avatar_url,
-      author_reputation: author.reputation,
-      author_role: author.role,
-      body: c.body,
-      created_at: c.created_at,
-      updated_at: c.updated_at,
-    };
-  });
-
   const discussions: ProjectDiscussionItem[] = (discussionsRes.data ?? []).map(
     (d) => {
       const author = owners.get(d.author_id) ?? fallbackOwner(d.author_id);
@@ -243,7 +292,9 @@ export async function buildProjectDetailBundle(
   return {
     project,
     files: (filesRes.data ?? []) as ProjectFileItem[],
-    comments,
+    comments: [...commentsPage.comments],
+    comments_next_cursor: commentsPage.next_cursor,
+    comments_total: commentsPage.total,
     discussions,
   };
 }

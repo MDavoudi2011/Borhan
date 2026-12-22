@@ -119,10 +119,18 @@ export interface ProjectDiscussionItem {
   readonly created_at: string;
 }
 
+export interface ProjectCommentsPage {
+  readonly comments: readonly ProjectCommentItem[];
+  readonly next_cursor: string | null;
+  readonly total: number;
+}
+
 export interface ProjectDetailBundle {
   readonly project: ProjectDetail;
   readonly files: readonly ProjectFileItem[];
   readonly comments: readonly ProjectCommentItem[];
+  readonly comments_next_cursor: string | null;
+  readonly comments_total: number;
   readonly discussions: readonly ProjectDiscussionItem[];
 }
 
