@@ -7,6 +7,23 @@ import { getPublishedCurriculum } from "@/lib/curriculum";
 import { toPersianDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+export function CurriculumPreviewFallback() {
+  return (
+    <section
+      aria-busy="true"
+      className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 sm:py-16"
+    >
+      <div className="flex flex-col gap-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="h-8 w-36 animate-pulse rounded bg-muted/70 sm:h-9 sm:w-44" />
+          <div className="h-9 w-28 animate-pulse rounded-lg bg-muted/60" />
+        </div>
+        <div className="h-80 animate-pulse rounded-2xl border border-border bg-card" />
+      </div>
+    </section>
+  );
+}
+
 export async function CurriculumPreviewSection() {
   const { units, totalPlayableCount } = await getPublishedCurriculum();
 

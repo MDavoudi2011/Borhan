@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import {
   OnboardingFlow,
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function OnboardingPage() {
+async function OnboardingContent() {
   const { units } = await getPublishedCurriculum();
 
   const playableLessons: OnboardingLessonMeta[] = units.flatMap((unit) =>
@@ -32,3 +33,24 @@ export default async function OnboardingPage() {
   return <OnboardingFlow playableLessons={playableLessons} />;
 }
 
+function OnboardingFallback() {
+  return (
+    <div
+      aria-busy="true"
+      className="flex min-h-dvh flex-col items-center justify-center bg-background px-4"
+    >
+      <div className="flex w-full max-w-2xl flex-col gap-4">
+        <div className="h-8 w-44 animate-pulse rounded-lg bg-muted/60" />
+        <div className="h-64 animate-pulse rounded-2xl bg-muted/60" />
+      </div>
+    </div>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense fallback={<OnboardingFallback />}>
+      <OnboardingContent />
+    </Suspense>
+  );
+}
