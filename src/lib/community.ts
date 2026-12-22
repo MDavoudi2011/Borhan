@@ -205,7 +205,7 @@ export async function updateForumPost(
   input: UpdatePostInput
 ): Promise<void> {
   const supabase = createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("forum_posts")
     .update({
       title: input.title.trim(),
@@ -214,23 +214,31 @@ export async function updateForumPost(
       post_type: input.postType,
       tags: [...input.tags],
     })
-    .eq("id", postId);
+    .eq("id", postId)
+    .select("id");
 
   if (error) {
     throw new Error(error.message);
+  }
+  if (!data || data.length === 0) {
+    throw new Error("شما اجازهٔ ویرایش این گفتگو را ندارید.");
   }
   clearAppCachePrefix("community:");
 }
 
 export async function deleteForumPost(postId: string): Promise<void> {
   const supabase = createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("forum_posts")
     .delete()
-    .eq("id", postId);
+    .eq("id", postId)
+    .select("id");
 
   if (error) {
     throw new Error(error.message);
+  }
+  if (!data || data.length === 0) {
+    throw new Error("شما اجازهٔ حذف این گفتگو را ندارید.");
   }
   clearAppCachePrefix("community:");
 }
@@ -240,13 +248,17 @@ export async function adminUpdateForumPostFlags(
   patch: { readonly is_pinned?: boolean; readonly is_closed?: boolean }
 ): Promise<void> {
   const supabase = createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("forum_posts")
     .update(patch)
-    .eq("id", postId);
+    .eq("id", postId)
+    .select("id");
 
   if (error) {
     throw new Error(error.message);
+  }
+  if (!data || data.length === 0) {
+    throw new Error("شما اجازهٔ تغییر وضعیت این گفتگو را ندارید.");
   }
   clearAppCachePrefix("community:");
 }
@@ -298,13 +310,17 @@ export async function editForumAnswer(
 
 export async function deleteForumAnswer(answerId: string): Promise<void> {
   const supabase = createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("forum_answers")
     .delete()
-    .eq("id", answerId);
+    .eq("id", answerId)
+    .select("id");
 
   if (error) {
     throw new Error(error.message);
+  }
+  if (!data || data.length === 0) {
+    throw new Error("شما اجازهٔ حذف این پاسخ را ندارید.");
   }
   clearAppCachePrefix("community:");
 }
