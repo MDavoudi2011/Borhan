@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseUnsolvedGoals } from "@/lib/lean/lean-output-adapter";
+import {
+  adaptRemoteRunnerResponse,
+  parseUnsolvedGoals,
+} from "@/lib/lean/lean-output-adapter";
 
 describe("parseUnsolvedGoals", () => {
   it("parses hypotheses with Unicode names", () => {
@@ -34,5 +37,23 @@ describe("parseUnsolvedGoals", () => {
     const goals = parseUnsolvedGoals("unsolved goals\n⊢ P ∧\n  Q");
     assert.equal(goals.length, 1);
     assert.equal(goals[0].target, "P ∧\nQ");
+  });
+
+  it("synthesizes an error for an unsolved-goals-only non-accomplished response", () => {
+    const result = adaptRemoteRunnerResponse({
+      ok: false,
+      accomplished: false,
+      errors: [],
+      warnings: [],
+      unsolvedGoals: "⊢ P",
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.accomplished, false);
+    assert.ok(result.error);
+    assert.equal(result.error?.line, 1);
+    assert.ok(result.error?.messageFa.includes("اثبات هنوز کامل نشده"));
+    assert.equal(result.errors?.length, 1);
+    assert.equal(result.goals?.length, 1);
+    assert.equal(result.goals?.[0].target, "P");
   });
 });

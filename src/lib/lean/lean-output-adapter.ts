@@ -342,11 +342,23 @@ export function adaptRemoteRunnerResponse(
     };
   }
 
+  const incomplete = translateLeanErrorToPersian("unsolved goals");
   return {
     ok: false,
     accomplished: false,
     goals,
-    errors: [],
+    error: {
+      line: 1,
+      messageFa: incomplete.messageFa,
+      detailEn: incomplete.detailEn,
+    },
+    errors: [
+      {
+        line: 1,
+        col: 1,
+        message: incomplete.messageFa,
+      },
+    ],
     warnings: remote.warnings,
     engine: "lean4-kernel",
   };
