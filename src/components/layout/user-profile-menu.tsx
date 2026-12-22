@@ -74,7 +74,6 @@ export function UserProfileMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="منوی حساب کاربری"
         onClick={() => setOpenMenuPath((prev) => (prev === pathname ? null : pathname))}
         className={cn(
           "inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -83,6 +82,7 @@ export function UserProfileMenu() {
             : "border-border bg-background text-foreground hover:bg-muted"
         )}
       >
+        <span className="sr-only">منوی حساب کاربری</span>
         <UserAvatar src={avatarUrl} name={label} size="xs" />
 
         <span className="max-w-[110px] truncate text-xs font-semibold sm:text-sm">

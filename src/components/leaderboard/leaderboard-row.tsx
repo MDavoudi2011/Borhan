@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Award, Crown, Flame, Medal, MessageSquare, Zap } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { LEADERBOARD_COPY } from "@/data/leaderboard";
@@ -87,14 +88,16 @@ export function LeaderboardRow({
   const PrimaryIcon = primaryMetric.Icon;
 
   return (
-    <li
-      className={cn(
-        "surface-interactive flex min-w-0 items-center gap-3 rounded-xl border bg-card px-3 py-3 sm:px-4",
-        isCurrentUser
-          ? "border-primary/45 border-s-[3px] border-s-primary"
-          : "border-border"
-      )}
-    >
+    <li className="min-w-0">
+      <Link
+        href={`/u/${entry.user_id}`}
+        className={cn(
+          "surface-interactive flex min-w-0 items-center gap-3 rounded-xl border bg-card px-3 py-3 transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
+          isCurrentUser
+            ? "border-primary/45 border-s-[3px] border-s-primary"
+            : "border-border"
+        )}
+      >
       <RankMarker rank={rank} />
 
       <UserAvatar
@@ -157,6 +160,7 @@ export function LeaderboardRow({
         />
         <span>{toPersianDigits(primaryMetric.value)}</span>
       </div>
+      </Link>
     </li>
   );
 }

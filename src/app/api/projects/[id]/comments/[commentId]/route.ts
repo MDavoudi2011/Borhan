@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { isUuid } from "@/lib/projects/schemas";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
 
@@ -20,7 +19,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       );
     }
 
-    const user = await getAuthenticatedUser();
+    const user = await serverDeps.getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(
         { error: "برای حذف نظر باید وارد حساب کاربری خود شوید." },
@@ -44,7 +43,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       );
     }
 
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
     const { data: comment } = await admin
       .from("project_comments")
       .select("id, author_id, project_id")

@@ -8,7 +8,7 @@ import {
 } from "@/components/onboarding/onboarding-placement-result";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { ProofBlock } from "@/components/ui/proof-block";
 import { TacticChip } from "@/components/ui/tactic-chip";
 import {
@@ -81,7 +81,7 @@ export function OnboardingPlacementStep({
         <h1 className="text-xl leading-[1.4] font-bold text-foreground sm:text-2xl">
           <BidiText text={question.title} />
         </h1>
-        <MathText
+        <LazyMathText
           text={question.prompt}
           className="text-xs leading-[1.8] text-muted-foreground sm:text-sm"
         />

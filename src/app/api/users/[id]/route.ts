@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { isUuid } from "@/lib/projects/schemas";
 import type { ProjectListItem, ProjectOwnerSummary } from "@/lib/projects/types";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 import type { ForumPostType } from "@/lib/supabase/types";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
@@ -54,8 +53,8 @@ export async function GET(_request: Request, context: RouteContext) {
       );
     }
 
-    const admin = createAdminClient();
-    const viewer = await getAuthenticatedUser().catch(() => null);
+    const admin = serverDeps.createAdminClient();
+    const viewer = await serverDeps.getAuthenticatedUser().catch(() => null);
 
     // Strictly select ONLY non-PII public profile columns (never email!)
     const { data: profileRow, error: profileErr } = await admin

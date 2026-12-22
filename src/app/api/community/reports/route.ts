@@ -3,8 +3,7 @@ import { z } from "zod";
 import { readJsonWithLimit } from "@/lib/http/read-json";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 
 const createReportSchema = z.object({
   targetType: z.enum(["post", "answer"]),
@@ -21,7 +20,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const user = await getAuthenticatedUser();
+    const user = await serverDeps.getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(
         { error: "برای ثبت گزارش باید وارد حساب کاربری خود شوید." },
@@ -56,7 +55,7 @@ export async function POST(request: Request) {
     }
 
     const { targetType, targetId, reason } = parsed.data;
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
 
     await admin
       .from("profiles")

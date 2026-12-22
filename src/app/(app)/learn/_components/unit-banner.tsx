@@ -98,7 +98,7 @@ export function UnitBanner({
             <p
               className={cn(
                 "col-span-2 text-[11px] leading-[1.6] [text-wrap:balance] sm:col-span-1 sm:text-sm sm:leading-[1.65]",
-                isOpen ? "text-unit-on-solid/90" : "text-muted-foreground"
+                isOpen ? "text-unit-on-solid" : "text-muted-foreground"
               )}
             >
               <BidiText text={unit.summary} />

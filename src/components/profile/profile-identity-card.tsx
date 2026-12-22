@@ -79,9 +79,9 @@ export function ProfileIdentityCard({
       ) : null}
 
       <div className="flex max-w-full flex-col items-center gap-1">
-        <h2 className="max-w-full truncate text-xl font-bold text-foreground">
+        <h1 className="max-w-full truncate text-xl font-bold text-foreground">
           {name}
-        </h2>
+        </h1>
 
         {email ? (
           <p

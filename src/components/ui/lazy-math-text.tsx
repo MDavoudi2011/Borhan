@@ -23,7 +23,13 @@ function MathTextFallback({ text, className }: MathTextProps) {
   );
 }
 
+const MATH_MARKUP = /[$\x60]|\*\*/;
+
 export function LazyMathText(props: MathTextProps) {
+  if (!MATH_MARKUP.test(props.text)) {
+    return <MathTextFallback {...props} />;
+  }
+
   return (
     <Suspense fallback={<MathTextFallback {...props} />}>
       <LoadedMathText {...props} />

@@ -9,8 +9,7 @@ import {
   buildProjectDetailBundle,
   resolveProjectByIdOrSlug,
 } from "@/lib/projects/server-helpers";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 import type { Database } from "@/lib/supabase/types";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
@@ -22,7 +21,7 @@ type RouteContext = {
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const viewer = await getAuthenticatedUser().catch(() => null);
+    const viewer = await serverDeps.getAuthenticatedUser().catch(() => null);
     const access = await resolveProjectByIdOrSlug(id, viewer);
 
     if (!access) {
@@ -55,7 +54,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const viewer = await getAuthenticatedUser();
+    const viewer = await serverDeps.getAuthenticatedUser();
     if (!viewer) {
       return NextResponse.json(
         { error: "برای ویرایش پروژه باید وارد حساب کاربری خود شوید." },
@@ -96,7 +95,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
     const projectId = access.row.id;
     let codeChanged = false;
 
@@ -184,7 +183,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       );
     }
 
-    const viewer = await getAuthenticatedUser();
+    const viewer = await serverDeps.getAuthenticatedUser();
     if (!viewer) {
       return NextResponse.json(
         { error: "برای حذف پروژه باید وارد حساب کاربری خود شوید." },
@@ -208,7 +207,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       );
     }
 
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
     const { error } = await admin
       .from("projects")
       .delete()

@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { generateDailyChallengeWithRetry } from "@/lib/ai/generate-daily-challenge";
-import { isAuthorizedCronRequest } from "@/lib/cron/auth";
 import { getTehranDateString } from "@/lib/date";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { serverDeps } from "@/lib/server-deps";
 
 export const maxDuration = 60;
 
@@ -10,7 +8,7 @@ const DAILY_XP_REWARD = 50;
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
 
 export async function GET(request: NextRequest) {
-  if (!isAuthorizedCronRequest(request)) {
+  if (!serverDeps.isAuthorizedCronRequest(request)) {
     console.error("[cron/daily-challenge] Unauthorized cron invocation rejected.");
     return NextResponse.json(
       { error: "Unauthorized" },
@@ -20,7 +18,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const challengeDate = getTehranDateString();
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
 
     const { data: existing, error: existingError } = await admin
       .from("daily_challenges")
@@ -62,7 +60,7 @@ export async function GET(request: NextRequest) {
       .limit(14);
 
     const recentTitles = (recentRows ?? []).map((row) => row.title);
-    const result = await generateDailyChallengeWithRetry(
+    const result = await serverDeps.generateDailyChallengeWithRetry(
       recentTitles,
       challengeDate
     );

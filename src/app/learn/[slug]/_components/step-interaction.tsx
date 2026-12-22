@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Terminal } from "lucide-react";
 import { Callout } from "@/components/ui/callout";
 import { CollapsiblePanel } from "@/components/ui/collapsible-panel";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { TacticChip } from "@/components/ui/tactic-chip";
 import type { StepFeedback, VerificationStatus } from "@/engine/lesson-runner";
 import type { LessonStep, StepOption } from "@/engine/schema";
@@ -59,7 +59,7 @@ export function StepInteraction({
         <div className="flex flex-col gap-3.5 sm:gap-5">
           {step.type === "concept" && step.takeaway ? (
             <div className="rounded-xl border border-border border-s-[3px] border-s-primary bg-card px-3 py-2.5 text-[13px] leading-[1.75] text-foreground sm:border-s-4 sm:px-4 sm:py-3 sm:text-sm sm:leading-[1.85]">
-              <MathText text={step.takeaway} />
+              <LazyMathText text={step.takeaway} />
             </div>
           ) : null}
 
@@ -157,7 +157,7 @@ export function StepInteraction({
           {step.hint ? (
             <div className={cn(hasPrimaryContent && "pt-3.5 sm:pt-5")}>
               <Callout tone="hint" title="راهنما">
-                <MathText text={step.hint} />
+                <LazyMathText text={step.hint} />
               </Callout>
             </div>
           ) : null}
@@ -179,7 +179,7 @@ export function StepInteraction({
                 title={feedback.title}
                 codeSnippet={feedback.codeSnippet}
               >
-                <MathText text={feedback.message} />
+                <LazyMathText text={feedback.message} />
               </Callout>
             </div>
           ) : null}

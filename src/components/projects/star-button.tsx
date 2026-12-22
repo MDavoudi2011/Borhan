@@ -37,7 +37,7 @@ export function StarButton({
       onClick={handleClick}
       disabled={disabled}
       aria-pressed={starred}
-      aria-label={ariaLabel}
+      aria-label={`${ariaLabel} ${toPersianDigits(count)}`}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-semibold transition-[color,background-color,border-color,transform] duration-150 outline-none active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
         size === "md"

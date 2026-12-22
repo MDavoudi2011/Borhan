@@ -7,10 +7,17 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "node scripts/run-tests.mjs",
+    "test:coverage": "c8 node scripts/run-tests.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:visual": "playwright test --project=visual --update-snapshots=missing",
+    "test:e2e:cross-browser": "playwright test --project=firefox --project=webkit",
     "verify:content": "tsx scripts/verify-content.ts",
     "verify:projects": "tsx scripts/verify-projects.ts",
-    "verify:hybrid": "tsx scripts/verify-hybrid.ts"
+    "verify:hybrid": "tsx scripts/verify-hybrid.ts",
+    "verify:chunks": "node scripts/verify-chunks.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -29,13 +36,21 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/jsdom": "^30.0.0",
     "@types/katex": "^0.16.8",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "c8": "^12.0.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "jsdom": "^31.3.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"

@@ -101,11 +101,13 @@ export function OnboardingProfileStep({
               maxLength={60}
               value={displayName}
               aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? "onboarding-display-name-error" : undefined}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder={ONBOARDING_COPY.profile.namePlaceholder}
             />
             {nameError ? (
               <p
+                id="onboarding-display-name-error"
                 role="alert"
                 className="text-xs leading-relaxed text-destructive"
               >

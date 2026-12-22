@@ -12,8 +12,7 @@ import {
   resolveProjectByIdOrSlug,
 } from "@/lib/projects/server-helpers";
 import type { ProjectCommentItem } from "@/lib/projects/types";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
 
@@ -24,7 +23,7 @@ type RouteContext = {
 export async function GET(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const viewer = await getAuthenticatedUser().catch(() => null);
+    const viewer = await serverDeps.getAuthenticatedUser().catch(() => null);
     const access = await resolveProjectByIdOrSlug(id, viewer);
     if (!access) {
       return NextResponse.json(
@@ -69,7 +68,7 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const user = await getAuthenticatedUser();
+    const user = await serverDeps.getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(
         { error: "برای ثبت نظر باید وارد حساب کاربری خود شوید." },
@@ -112,7 +111,7 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
     await admin
       .from("profiles")
       .upsert({ id: user.id }, { onConflict: "id", ignoreDuplicates: true });

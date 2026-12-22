@@ -99,7 +99,7 @@ function ProofBlock({
         </div>
       ) : null}
 
-      <div dir="ltr" className="overflow-x-auto px-2.5 py-2.5 text-left sm:px-4 sm:py-3.5">
+      <div dir="ltr" tabIndex={0} className="overflow-x-auto px-2.5 py-2.5 text-left sm:px-4 sm:py-3.5">
         <pre className="font-mono text-xs leading-6 tabular-nums sm:text-sm sm:leading-7">
           <code className="flex flex-col">
             {lines.map((line) => (
@@ -136,6 +136,7 @@ function ProofBlock({
       {proofState ? (
         <div
           dir="ltr"
+          tabIndex={0}
           className={cn(
             "overflow-x-auto border-t px-3 py-2.5 text-left font-mono text-xs leading-6 transition-colors duration-200 sm:px-4 sm:py-3.5 sm:text-sm sm:leading-7",
             isAccomplished

@@ -139,7 +139,7 @@ export function ProjectHeader<T extends string>({
               type="button"
               disabled={starring}
               aria-pressed={project.viewer_starred}
-              aria-label={PROJECTS_COPY.directory.starAria}
+              aria-label={`${PROJECTS_COPY.directory.starAria} ${toPersianDigits(project.stars_count)}`}
               onClick={onStar}
               className={cn(
                 ACTION_BTN_BASE,

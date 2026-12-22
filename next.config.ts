@@ -18,8 +18,15 @@ function getSupabaseConnectSources(): string[] {
   }
 }
 
+function servesOverHttps(): boolean {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!siteUrl) return true;
+  return !siteUrl.toLowerCase().startsWith("http://");
+}
+
 function buildContentSecurityPolicy(): string {
   const isProduction = process.env.NODE_ENV === "production";
+  const enforceHttps = isProduction && servesOverHttps();
   const connectSources = [
     "'self'",
     "https://*.supabase.co",
@@ -43,7 +50,7 @@ function buildContentSecurityPolicy(): string {
     "frame-ancestors 'none'",
     "manifest-src 'self'",
   ];
-  if (isProduction) {
+  if (enforceHttps) {
     directives.push("upgrade-insecure-requests");
   }
   return directives.join("; ");
@@ -64,7 +71,7 @@ function buildSecurityHeaders(): { key: string; value: string }[] {
       value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     },
   ];
-  if (isProduction) {
+  if (isProduction && servesOverHttps()) {
     headers.push({
       key: "Strict-Transport-Security",
       value: "max-age=63072000; includeSubDomains; preload",

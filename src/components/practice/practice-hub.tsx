@@ -202,6 +202,7 @@ export function PracticeHub() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-6 pb-12 sm:px-6 sm:pt-8 lg:px-8">
+      <h1 className="sr-only">تمرین</h1>
       {loading ? (
         <PracticePageSkeleton />
       ) : error ? (

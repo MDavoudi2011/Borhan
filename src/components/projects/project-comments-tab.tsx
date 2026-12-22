@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Clock, Eye, Loader2, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { PROJECTS_COPY } from "@/data/projects";
 import { formatRelativePersianTime } from "@/engine/community-schema";
@@ -157,7 +157,7 @@ export function ProjectCommentsTab({
                   ) : null}
                 </div>
 
-                <MathText
+                <LazyMathText
                   text={comment.body}
                   className="text-xs leading-[1.9] text-foreground sm:text-sm"
                 />
@@ -221,7 +221,7 @@ export function ProjectCommentsTab({
             {showPreview ? (
               <div className="min-h-[96px] bg-secondary/20 p-3.5 text-sm">
                 {body.trim() ? (
-                  <MathText text={body} className="text-sm leading-[1.85]" />
+                  <LazyMathText text={body} className="text-sm leading-[1.85]" />
                 ) : (
                   <span className="text-xs text-muted-foreground">
                     متنی برای پیش‌نمایش وجود ندارد.

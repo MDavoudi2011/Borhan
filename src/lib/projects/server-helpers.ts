@@ -14,7 +14,7 @@ import type {
   ProjectForkSummary,
   ProjectOwnerSummary,
 } from "@/lib/projects/types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { serverDeps } from "@/lib/server-deps";
 import type { Database, ProfileRole } from "@/lib/supabase/types";
 
 type ProjectTableRow = Database["public"]["Tables"]["projects"]["Row"];
@@ -29,7 +29,7 @@ export interface ResolvedProjectAccess {
 
 export async function getViewerRole(user: User | null): Promise<ProfileRole> {
   if (!user) return "user";
-  const admin = createAdminClient();
+  const admin = serverDeps.createAdminClient();
   const { data } = await admin
     .from("profiles")
     .select("role")
@@ -42,7 +42,7 @@ export async function resolveProjectByIdOrSlug(
   idOrSlug: string,
   viewer: User | null
 ): Promise<ResolvedProjectAccess | null> {
-  const admin = createAdminClient();
+  const admin = serverDeps.createAdminClient();
   const column = isUuid(idOrSlug) ? "id" : "slug";
 
   const [{ data: row, error }, viewerRole] = await Promise.all([
@@ -69,7 +69,7 @@ export async function loadProjectOwnerMap(
   const map = new Map<string, ProjectOwnerSummary>();
   if (uniqueIds.length === 0) return map;
 
-  const admin = createAdminClient();
+  const admin = serverDeps.createAdminClient();
   const { data } = await admin
     .from("profiles")
     .select("id, display_name, avatar_url, reputation, role")
@@ -104,7 +104,7 @@ export async function loadForkedFromSummary(
   isAdmin: boolean
 ): Promise<ProjectForkSummary | null> {
   if (!forkedFromId) return null;
-  const admin = createAdminClient();
+  const admin = serverDeps.createAdminClient();
   const { data: src } = await admin
     .from("projects")
     .select("id, slug, title, owner_id, visibility")
@@ -138,7 +138,7 @@ export async function loadProjectCommentsPage(
   projectId: string,
   options: { readonly cursor?: number; readonly limit?: number } = {}
 ): Promise<ProjectCommentsPage> {
-  const admin = createAdminClient();
+  const admin = serverDeps.createAdminClient();
   const offset = Math.max(0, Math.floor(options.cursor ?? 0));
   const limit = Math.max(
     1,
@@ -204,7 +204,7 @@ export async function buildProjectDetailBundle(
   comments_total: number;
   discussions: ProjectDiscussionItem[];
 }> {
-  const admin = createAdminClient();
+  const admin = serverDeps.createAdminClient();
   const { row, isAdmin, isOwner, canEdit } = access;
 
   const [

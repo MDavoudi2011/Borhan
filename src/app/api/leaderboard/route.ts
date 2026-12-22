@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 import {
   toPublicLeaderboardEntry,
   type LeaderboardRpcEntryRow,
@@ -25,8 +24,8 @@ export async function GET(request: Request) {
     const category = parseCategory(url.searchParams.get("category"));
     const limit = parseLimit(url.searchParams.get("limit"));
 
-    const admin = createAdminClient();
-    const user = await getAuthenticatedUser().catch(() => null);
+    const admin = serverDeps.createAdminClient();
+    const user = await serverDeps.getAuthenticatedUser().catch(() => null);
 
     const { data: entriesData, error: entriesError } = await admin.rpc(
       "get_leaderboard_entries",

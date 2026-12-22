@@ -1,8 +1,7 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { readJsonWithLimit } from "@/lib/http/read-json";
 import { checkRateLimit, getClientIpKey } from "@/lib/lean/rate-limit";
-import { verifyHybrid } from "@/lib/lean/verify-hybrid";
-import { warmupRunnerIfDue } from "@/lib/lean/warmup";
+import { serverDeps } from "@/lib/server-deps";
 import {
   bundleProjectFiles,
   mapDiagnosticLineToFile,
@@ -14,8 +13,6 @@ import type {
   MappedProjectDiagnostic,
   ProjectVerificationResponse,
 } from "@/lib/projects/types";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
 
 export const maxDuration = 20;
 
@@ -50,7 +47,7 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
-    const viewer = await getAuthenticatedUser().catch(() => null);
+    const viewer = await serverDeps.getAuthenticatedUser().catch(() => null);
     const access = await resolveProjectByIdOrSlug(id, viewer);
 
     if (!access) {
@@ -75,7 +72,7 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
     const filesToVerify = await resolveFilesForVerification({
       persist: access.canEdit && parsed.data.persist,
       clientFiles: parsed.data.files,
@@ -100,12 +97,12 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const { bundledCode, fileLineRanges } = bundleProjectFiles(filesToVerify);
-    const result = await verifyHybrid(bundledCode, {
+    const result = await serverDeps.verifyHybrid(bundledCode, {
       mode: "community",
       timeoutMs: 12_000,
       onFallback: () => {
-        after(async () => {
-          await warmupRunnerIfDue(30_000, 15_000);
+        serverDeps.scheduleAfter(async () => {
+          await serverDeps.warmupRunnerIfDue(30_000, 15_000);
         });
       },
     });

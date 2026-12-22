@@ -1,0 +1,23 @@
+{
+  "all": true,
+  "include": [
+    "src/lib/**",
+    "src/engine/**"
+  ],
+  "exclude": [
+    "**/*.d.ts",
+    "src/lib/supabase/types.ts"
+  ],
+  "reporter": [
+    "text-summary",
+    "text",
+    "lcov",
+    "json-summary"
+  ],
+  "reports-dir": "coverage",
+  "check-coverage": true,
+  "lines": 70,
+  "functions": 70,
+  "branches": 60,
+  "statements": 70
+}

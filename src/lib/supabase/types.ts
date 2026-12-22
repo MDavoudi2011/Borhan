@@ -24,6 +24,7 @@ export type ProjectTagSlug =
   | "sandbox";
 
 export interface LeaderboardCategoryEntryRow {
+  user_id: string;
   display_name: string | null;
   avatar_url: string | null;
   xp: number;

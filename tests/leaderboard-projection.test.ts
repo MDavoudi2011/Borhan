@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { toPublicLeaderboardEntry } from "../src/lib/leaderboard/projection";
 
-test("leaderboard projection strips internal user id and normalizes rank", () => {
+test("leaderboard projection exposes public profile id and normalizes rank", () => {
   const projected = toPublicLeaderboardEntry({
     user_id: "11111111-1111-4111-8111-111111111111",
     display_name: "Test User",
@@ -24,8 +24,9 @@ test("leaderboard projection strips internal user id and normalizes rank", () =>
     "rank",
     "reputation",
     "streak",
+    "user_id",
     "xp",
   ]);
-  assert.equal("user_id" in projected, false);
+  assert.equal(projected.user_id, "11111111-1111-4111-8111-111111111111");
   assert.equal("created_at" in projected, false);
 });

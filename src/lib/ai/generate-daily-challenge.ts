@@ -133,6 +133,17 @@ function normalizeCandidate(candidate: GeneratedCodingChallenge): GeneratedCodin
   };
 }
 
+type GenerateContentOverride = (
+  args: { readonly model: string; readonly prompt: string; readonly signal: AbortSignal }
+) => Promise<{ readonly text?: string }>;
+
+let generateContentOverride: GenerateContentOverride | null = null;
+
+/** Test seam: bypass the Gemini SDK; pass null to restore. */
+export function setGenerateContentForTests(fn: GenerateContentOverride | null): void {
+  generateContentOverride = fn;
+}
+
 async function requestOnce(
   ai: GoogleGenAI,
   model: string,
@@ -142,6 +153,17 @@ async function requestOnce(
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   try {
+    if (generateContentOverride) {
+      const response = await generateContentOverride({
+        model,
+        prompt,
+        signal: controller.signal,
+      });
+      const overrideText = response.text?.trim();
+      if (!overrideText) throw new Error("Gemini returned an empty response.");
+      return parseGeminiJson(overrideText);
+    }
+
     const generationPromise = ai.models.generateContent({
       model,
       contents: prompt,

@@ -1,6 +1,6 @@
 "use client";
 
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { PROJECTS_COPY } from "@/data/projects";
 
 export interface ProjectNotesPanelProps {
@@ -29,7 +29,7 @@ export function ProjectNotesPanel({
           />
           <div className="min-h-[200px] overflow-y-auto p-5">
             {notes.trim() ? (
-              <MathText
+              <LazyMathText
                 text={notes}
                 className="text-sm leading-[1.9] text-foreground"
               />
@@ -43,7 +43,7 @@ export function ProjectNotesPanel({
       ) : (
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">
           {notes.trim() ? (
-            <MathText
+            <LazyMathText
               text={notes}
               className="max-w-3xl text-sm leading-[1.95] text-foreground"
             />

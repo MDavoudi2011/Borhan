@@ -43,7 +43,7 @@ const STATE_STYLES: Record<
     border: "border-unit-edge",
     header: "bg-unit-solid text-unit-on-solid",
     caret: "border-unit-edge bg-unit-solid",
-    closeBtn: "text-unit-on-solid/90 hover:bg-unit-on-solid/15",
+    closeBtn: "text-unit-on-solid hover:bg-unit-on-solid/15",
     statusLabel: "درس فعال",
   },
   completed: {
@@ -66,7 +66,7 @@ const STATE_STYLES: Record<
     border: "border-unit-edge",
     header: "bg-unit-solid text-unit-on-solid",
     caret: "border-unit-edge bg-unit-solid",
-    closeBtn: "text-unit-on-solid/90 hover:bg-unit-on-solid/15",
+    closeBtn: "text-unit-on-solid hover:bg-unit-on-solid/15",
     statusLabel: "میان‌بر با آزمون",
   },
   locked: {

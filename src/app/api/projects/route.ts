@@ -22,8 +22,7 @@ import type {
   ProjectSortOption,
   ProjectTagSlug,
 } from "@/lib/projects/types";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
 
@@ -81,7 +80,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const user = await getAuthenticatedUser().catch(() => null);
+    const user = await serverDeps.getAuthenticatedUser().catch(() => null);
     if ((scope === "mine" || scope === "starred") && !user) {
       return NextResponse.json(
         { projects: [] },
@@ -89,7 +88,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
     let starredFilterIds: string[] | null = null;
 
     if (scope === "starred" && user) {
@@ -232,7 +231,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const user = await getAuthenticatedUser();
+    const user = await serverDeps.getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(
         { error: "برای ساخت پروژه باید وارد حساب کاربری خود شوید." },
@@ -261,7 +260,7 @@ export async function POST(request: Request) {
     const template =
       PROJECT_TEMPLATES.find((t) => t.id === templateId) ?? PROJECT_TEMPLATES[0];
 
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
     await admin
       .from("profiles")
       .upsert({ id: user.id }, { onConflict: "id", ignoreDuplicates: true });

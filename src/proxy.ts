@@ -7,6 +7,7 @@ import {
   resolveRouteAccess,
 } from "@/lib/auth/route-guard";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { sessionCookieOptions } from "@/lib/supabase/cookie-options";
 import type { Database } from "@/lib/supabase/types";
 
 function redirectWithCookies(
@@ -58,6 +59,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const supabase = createServerClient<Database>(env.url, env.anonKey, {
+    cookieOptions: sessionCookieOptions(),
     cookies: {
       getAll() {
         return request.cookies.getAll();

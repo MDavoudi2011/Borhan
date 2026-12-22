@@ -3,7 +3,7 @@
 import { ArrowLeft, CheckCircle2, Compass, Loader2 } from "lucide-react";
 import { BidiText } from "@/components/ui/bidi-text";
 import { Button } from "@/components/ui/button";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { ONBOARDING_COPY } from "@/data/onboarding";
 import { toPersianDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -63,7 +63,7 @@ export function OnboardingPlacementResult({
           </h1>
         </div>
 
-        <MathText
+        <LazyMathText
           text={feedbackFa}
           className="text-xs leading-[1.8] text-muted-foreground sm:text-sm"
         />

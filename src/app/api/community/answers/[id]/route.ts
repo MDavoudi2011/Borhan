@@ -1,4 +1,4 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   sanitizeLeanCode,
@@ -7,10 +7,7 @@ import {
 import { readJsonWithLimit } from "@/lib/http/read-json";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
-import { verifyHybrid } from "@/lib/lean/verify-hybrid";
-import { warmupRunnerIfDue } from "@/lib/lean/warmup";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 import type { ForumAnswerDetailRow } from "@/lib/supabase/types";
 
 export const maxDuration = 20;
@@ -30,7 +27,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const user = await getAuthenticatedUser();
+    const user = await serverDeps.getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(
         { error: "برای ویرایش پاسخ باید وارد حساب کاربری خود شوید." },
@@ -70,7 +67,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const admin = createAdminClient();
+    const admin = serverDeps.createAdminClient();
 
     const [existingRes, viewerProfileRes] = await Promise.all([
       admin.from("forum_answers").select("*").eq("id", id).maybeSingle(),
@@ -111,12 +108,12 @@ export async function PATCH(request: Request, context: RouteContext) {
           { status: 429, headers: { "Retry-After": String(verifyLimit.retryAfterSec) } }
         );
       }
-      const verification = await verifyHybrid(leanCode, {
+      const verification = await serverDeps.verifyHybrid(leanCode, {
         mode: "community",
         timeoutMs: 12_000,
         onFallback: () => {
-          after(async () => {
-            await warmupRunnerIfDue(30_000, 15_000);
+          serverDeps.scheduleAfter(async () => {
+            await serverDeps.warmupRunnerIfDue(30_000, 15_000);
           });
         },
       });

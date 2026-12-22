@@ -15,7 +15,7 @@ import { ForumLeanRunner } from "@/components/community/forum-lean-runner";
 import { LikeButton } from "@/components/community/like-button";
 import { PostActionsMenu } from "@/components/community/post-actions-menu";
 import { BidiText } from "@/components/ui/bidi-text";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { COMMUNITY_COPY, getVisiblePostTags } from "@/data/community";
 import { shareCommunityUrl } from "@/lib/community";
 import type { ForumPostDetailRow } from "@/lib/supabase/types";
@@ -139,7 +139,7 @@ export function ForumQuestionCard({
         </div>
       ) : null}
 
-      <MathText
+      <LazyMathText
         text={post.body}
         className="text-sm leading-[1.95] text-foreground sm:text-[0.9375rem]"
       />

@@ -16,6 +16,7 @@ export function toPublicLeaderboardEntry(
   row: LeaderboardRpcEntryRow
 ): LeaderboardCategoryEntryRow {
   return {
+    user_id: row.user_id,
     display_name: row.display_name,
     avatar_url: row.avatar_url,
     xp: row.xp,

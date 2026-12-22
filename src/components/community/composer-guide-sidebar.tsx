@@ -1,5 +1,5 @@
 import { BookOpenCheck, Check, Code2, Sigma, Sparkles } from "lucide-react";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { InlineCode } from "@/components/ui/proof-block";
 import { COMMUNITY_COPY } from "@/data/community";
 
@@ -51,7 +51,7 @@ export function ComposerGuideContent() {
             <code dir="ltr" className="font-mono text-[11px] text-muted-foreground">
               {COMMUNITY_COPY.composer.guideMathSyntax}
             </code>
-            <MathText
+            <LazyMathText
               text={COMMUNITY_COPY.composer.guideMathPreview}
               className="text-sm font-medium text-foreground"
             />
@@ -62,7 +62,7 @@ export function ComposerGuideContent() {
               $$\forall n : \mathbb{"{N}"},\; n + 0 = n$$
             </code>
             <div className="flex justify-center pt-0.5">
-              <MathText
+              <LazyMathText
                 text="$\forall n : \mathbb{N},\; n + 0 = n$"
                 className="text-xs font-medium text-foreground"
               />
@@ -78,7 +78,7 @@ export function ComposerGuideContent() {
                 <code dir="ltr" className="font-mono text-[10px] text-muted-foreground">
                   {sym.syntax}
                 </code>
-                <MathText text={sym.formula} className="text-xs text-foreground" />
+                <LazyMathText text={sym.formula} className="text-xs text-foreground" />
               </div>
             ))}
           </div>

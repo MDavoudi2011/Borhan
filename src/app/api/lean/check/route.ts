@@ -1,10 +1,8 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { readJsonWithLimit } from "@/lib/http/read-json";
 import { checkRequestSchema, MAX_CHECK_CODE_BYTES } from "@/lib/lean/check-request";
-import { resolveAuthoritativeStarter } from "@/lib/lean/authoritative-starter";
 import { checkRateLimit, getClientIpKey } from "@/lib/lean/rate-limit";
-import { verifyHybrid } from "@/lib/lean/verify-hybrid";
-import { warmupRunnerIfDue } from "@/lib/lean/warmup";
+import { serverDeps } from "@/lib/server-deps";
 
 export const maxDuration = 20;
 
@@ -59,7 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const starter = await resolveAuthoritativeStarter({
+    const starter = await serverDeps.resolveAuthoritativeStarter({
       mode,
       slug,
       stepId,
@@ -83,13 +81,13 @@ export async function POST(request: Request) {
     const expectedStarterCode =
       mode === "community" ? undefined : starter.starterCode;
 
-    const result = await verifyHybrid(code, {
+    const result = await serverDeps.verifyHybrid(code, {
       mode,
       expectedStarterCode,
       timeoutMs: 8_000,
       onFallback: () => {
-        after(async () => {
-          await warmupRunnerIfDue(30_000, 15_000);
+        serverDeps.scheduleAfter(async () => {
+          await serverDeps.warmupRunnerIfDue(30_000, 15_000);
         });
       },
     });

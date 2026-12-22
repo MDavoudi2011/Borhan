@@ -11,7 +11,7 @@ import { LikeButton } from "@/components/community/like-button";
 import { MarkdownLeanEditor } from "@/components/community/markdown-lean-editor";
 import { PostActionsMenu } from "@/components/community/post-actions-menu";
 import { Button } from "@/components/ui/button";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { COMMUNITY_COPY } from "@/data/community";
 import { sanitizeLeanCode, updateAnswerSchema } from "@/engine/community-schema";
 import { editForumAnswer, shareCommunityUrl } from "@/lib/community";
@@ -189,7 +189,7 @@ export function ForumAnswerCard({
           </form>
         ) : (
           <>
-            <MathText
+            <LazyMathText
               text={answer.body}
               className="text-sm leading-[1.95] text-foreground sm:text-[0.9375rem]"
             />

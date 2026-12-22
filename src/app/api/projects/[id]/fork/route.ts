@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
-import { createClient, getAuthenticatedUser } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
 
@@ -19,7 +19,7 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const user = await getAuthenticatedUser();
+    const user = await serverDeps.getAuthenticatedUser();
     if (!user) {
       return NextResponse.json(
         { error: "برای انشعاب‌گیری باید وارد حساب کاربری خود شوید." },
@@ -47,7 +47,7 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const supabase = await createClient();
+    const supabase = await serverDeps.createClient();
     const { data, error } = await supabase.rpc("fork_project", {
       p_source_project_id: access.row.id,
     });

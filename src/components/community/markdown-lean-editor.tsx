@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { LeanCodeEditor } from "@/components/practice/lean-code-editor";
 import { LeanEngineBadge } from "@/components/ui/lean-engine-badge";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { COMMUNITY_COPY } from "@/data/community";
 import { toPersianDigits } from "@/lib/format";
 import { checkLeanProofRemote } from "@/lib/lean/client";
@@ -179,7 +179,7 @@ export function MarkdownLeanEditor({
           {showPreview ? (
             <div className="min-h-[140px] bg-secondary/20 px-4 py-3.5 text-sm leading-[1.9]">
               {body.trim() ? (
-                <MathText
+                <LazyMathText
                   text={body}
                   className="text-sm leading-[1.9] text-foreground"
                 />

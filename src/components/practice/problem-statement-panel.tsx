@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MessagesSquare } from "lucide-react";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { COMMUNITY_COPY } from "@/data/community";
 
 export interface ProblemStatementPanelProps {
@@ -14,7 +14,7 @@ export function ProblemStatementPanel({
 }: ProblemStatementPanelProps) {
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6">
-      <MathText
+      <LazyMathText
         text={statement}
         className="text-[13.5px] leading-[1.85] text-foreground sm:text-[0.9375rem] sm:leading-[1.9]"
       />

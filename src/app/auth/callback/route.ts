@@ -1,7 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveSafeAuthRedirectUrl } from "@/lib/auth/route-guard";
-import { createClient } from "@/lib/supabase/server";
+import { serverDeps } from "@/lib/server-deps";
 
 const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "signup",
@@ -13,7 +13,7 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
 ]);
 
 async function resolvePostAuthRedirect(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Awaited<ReturnType<typeof serverDeps.createClient>>,
   nextParam: string | null,
   origin: string
 ): Promise<string> {
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
   const rawType = searchParams.get("type");
   const nextParam = searchParams.get("next");
 
-  const supabase = await createClient();
+  const supabase = await serverDeps.createClient();
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);

@@ -1,16 +1,16 @@
-import { after, connection, NextResponse } from "next/server";
-import { getLeanRunnerConfig, warmupRunnerIfDue } from "@/lib/lean/warmup";
+import { NextResponse } from "next/server";
+import { serverDeps } from "@/lib/server-deps";
 
 const WARMUP_THROTTLE_MS = 3 * 60 * 1000;
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" } as const;
 
 export async function GET() {
-  await connection();
+  await serverDeps.markDynamic();
 
-  const { url } = getLeanRunnerConfig();
+  const { url } = serverDeps.getLeanRunnerConfig();
   if (url) {
-    after(async () => {
-      await warmupRunnerIfDue(WARMUP_THROTTLE_MS, 15_000);
+    serverDeps.scheduleAfter(async () => {
+      await serverDeps.warmupRunnerIfDue(WARMUP_THROTTLE_MS, 15_000);
     });
   }
 

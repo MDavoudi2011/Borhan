@@ -1,10 +1,11 @@
 export function WorkspaceSkeleton() {
   return (
     <div
+      role="status"
       aria-busy="true"
-      aria-label="در حال بارگذاری محیط تمرین"
       className="flex h-dvh flex-col overflow-hidden bg-background"
     >
+      <span className="sr-only">در حال بارگذاری محیط تمرین</span>
       <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
         <div className="h-5 w-44 animate-pulse rounded-lg bg-muted/60" />
         <div className="size-9 animate-pulse rounded-lg bg-muted/60" />

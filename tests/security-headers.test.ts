@@ -34,4 +34,52 @@ describe("security headers", () => {
       assert.match(csp, /connect-src[^;]*https:\/\/\*\.supabase\.co/);
     }
   });
+
+  it("adds HSTS and upgrades requests in production over HTTPS", async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    Object.assign(process.env, {
+      NODE_ENV: "production",
+      NEXT_PUBLIC_SITE_URL: "https://borhan.example",
+    });
+    try {
+      const rules = await nextConfig.headers?.();
+      const headers = new Map(rules?.[0]?.headers.map((h) => [h.key, h.value]));
+      assert.equal(
+        headers.get("Strict-Transport-Security"),
+        "max-age=63072000; includeSubDomains; preload"
+      );
+      const csp = headers.get("Content-Security-Policy") ?? "";
+      assert.match(csp, /upgrade-insecure-requests/);
+      assert.doesNotMatch(csp, /'unsafe-eval'/);
+    } finally {
+      if (previousNodeEnv === undefined) delete (process.env as Record<string, string | undefined>).NODE_ENV;
+      else Object.assign(process.env, { NODE_ENV: previousNodeEnv });
+      if (previousSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+      else process.env.NEXT_PUBLIC_SITE_URL = previousSiteUrl;
+    }
+  });
+
+  it("omits HSTS when the production site URL is plain HTTP", async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    Object.assign(process.env, {
+      NODE_ENV: "production",
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3100",
+    });
+    try {
+      const rules = await nextConfig.headers?.();
+      const headers = new Map(rules?.[0]?.headers.map((h) => [h.key, h.value]));
+      assert.equal(headers.get("Strict-Transport-Security"), undefined);
+      assert.doesNotMatch(
+        headers.get("Content-Security-Policy") ?? "",
+        /upgrade-insecure-requests/
+      );
+    } finally {
+      if (previousNodeEnv === undefined) delete (process.env as Record<string, string | undefined>).NODE_ENV;
+      else Object.assign(process.env, { NODE_ENV: previousNodeEnv });
+      if (previousSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+      else process.env.NEXT_PUBLIC_SITE_URL = previousSiteUrl;
+    }
+  });
 });

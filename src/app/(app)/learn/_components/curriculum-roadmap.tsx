@@ -193,6 +193,7 @@ export function CurriculumRoadmap({
 
   return (
     <div className="bg-roadmap-canvas flex flex-1 flex-col">
+      <h1 className="sr-only">مسیر یادگیری</h1>
       <RoadmapTopBar
         completedCount={masteredCount}
         totalPlayableCount={totalPlayableCount}

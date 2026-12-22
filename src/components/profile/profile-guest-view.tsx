@@ -23,9 +23,9 @@ export function ProfileGuestView({
       <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[84px]">
         <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-base font-bold text-foreground sm:text-lg">
+            <h1 className="text-base font-bold text-foreground sm:text-lg">
               {PROFILE_COPY.guest.title}
-            </h2>
+            </h1>
             <p className="text-xs leading-[1.85] text-muted-foreground sm:text-sm">
               {PROFILE_COPY.guest.description}
             </p>

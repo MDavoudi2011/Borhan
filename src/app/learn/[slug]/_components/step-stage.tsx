@@ -1,7 +1,7 @@
 import { CodeWriteStage } from "@/app/learn/[slug]/_components/code-write-stage";
 import { StepInteraction } from "@/app/learn/[slug]/_components/step-interaction";
 import { BidiText } from "@/components/ui/bidi-text";
-import { MathText } from "@/components/ui/math-text";
+import { LazyMathText } from "@/components/ui/lazy-math-text";
 import { ProofBlock } from "@/components/ui/proof-block";
 import type { CheckResult } from "@/engine/lean-checker";
 import { toProofLines, toProofStatePreview } from "@/engine/lean-tokenizer";
@@ -48,7 +48,7 @@ export function StepStage({
         <h1 className="text-[17px] leading-[1.45] font-bold text-foreground sm:text-2xl sm:leading-[1.4]">
           <BidiText text={step.title} />
         </h1>
-        <MathText
+        <LazyMathText
           text={step.prompt}
           className="text-[13.5px] leading-[1.8] text-muted-foreground sm:text-base sm:leading-[1.9]"
         />
@@ -56,7 +56,7 @@ export function StepStage({
         {step.type === "concept" ? (
           <div className="flex flex-col gap-2 pt-0.5 sm:gap-2.5 sm:pt-1">
             {step.body.map((paragraph, index) => (
-              <MathText
+              <LazyMathText
                 key={index}
                 text={paragraph}
                 className="text-[13.5px] leading-[1.85] text-foreground sm:text-base sm:leading-[1.9]"

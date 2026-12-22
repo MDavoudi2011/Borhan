@@ -75,7 +75,16 @@ const LessonDetailRowSchema = LessonSummaryRowSchema.extend({
   steps: z.unknown(),
 });
 
+type PublicSupabaseClient = ReturnType<typeof createClient<Database>>;
+
+let clientForTests: PublicSupabaseClient | null = null;
+
+export function setCurriculumClientForTests(client: PublicSupabaseClient | null) {
+  clientForTests = client;
+}
+
 function createPublicClient() {
+  if (clientForTests) return clientForTests;
   const env = getSupabaseEnv();
   if (!env) return null;
   return createClient<Database>(env.url, env.anonKey, {
@@ -116,7 +125,13 @@ function parseValidLessonSteps(
 
 async function fetchPublishedCurriculumCached(): Promise<CurriculumOverview> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
+  if (!clientForTests) {
+    try {
+      cacheLife({ stale: 30, revalidate: 30, expire: 300 });
+    } catch {
+      // Outside the Next.js cacheComponents runtime (unit tests).
+    }
+  }
 
   const supabase = createPublicClient();
   if (!supabase) {
@@ -238,7 +253,13 @@ async function fetchPublishedLessonCached(
   slug: string
 ): Promise<LessonWithNext | null> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
+  if (!clientForTests) {
+    try {
+      cacheLife({ stale: 30, revalidate: 30, expire: 300 });
+    } catch {
+      // Outside the Next.js cacheComponents runtime (unit tests).
+    }
+  }
 
   const supabase = createPublicClient();
   if (!supabase) return null;

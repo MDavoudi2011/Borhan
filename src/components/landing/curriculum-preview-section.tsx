@@ -115,7 +115,7 @@ export async function CurriculumPreviewSection() {
                         "col-span-2 text-[11px] leading-[1.6] [text-wrap:balance] sm:col-span-1 sm:text-sm sm:leading-[1.65]",
                         unit.comingSoon
                           ? "text-muted-foreground"
-                          : "text-unit-on-solid/90"
+                          : "text-unit-on-solid"
                       )}
                     >
                       <BidiText text={unit.summary} />
