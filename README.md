@@ -1,36 +1,119 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# برهان (Borhan)
 
-## Getting Started
+Interactive Persian-language platform for learning mathematical proof with Lean 4: lessons, practice exercises, daily challenges, a community forum, and collaborative Lean projects.
 
-First, run the development server:
+## Tech stack
+
+- [Next.js 16](https://nextjs.org) (App Router) with React 19 and TypeScript
+- Tailwind CSS 4 for styling (RTL-first UI)
+- [Supabase](https://supabase.com) for auth, Postgres, storage and RPCs
+- Lean 4 kernel runner (optional remote service) + local static fallback
+- KaTeX for math rendering, Zod for validation, Gemini for daily-challenge generation
+
+## Prerequisites
+
+- Node.js 22 (or 20.9+)
+- npm (the repo commits `package-lock.json`)
+- A Supabase project (for auth/database)
+- Optional: a Lean 4 runner service exposing `/health` and `/check`
+
+## Getting started
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Copy the environment template and fill in the values:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. Apply the database migrations (see [Database migrations](#database-migrations)).
+
+4. Start the dev server:
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).
+
+The landing page lives at `src/app/(marketing)/page.tsx`; the authenticated app routes are under `src/app/(app)/`.
+
+## Environment variables
+
+All variables are listed in [`.env.example`](.env.example).
+
+| Variable | Required | Where it is used | How to obtain / configure |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Browser/server Supabase clients (`src/lib/supabase/env.ts`, `src/lib/supabase/admin.ts`) | Supabase Dashboard → Project Settings → API → Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Browser/server Supabase clients | Supabase Dashboard → Project Settings → API → `anon` public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | For cron | Admin client in the daily-challenge cron route | Supabase Dashboard → Project Settings → API → `service_role` key (server-only; never expose to the client) |
+| `CRON_SECRET` | For cron | `GET /api/cron/daily-challenge` Bearer auth | Generate a random secret (e.g. `openssl rand -hex 32`) and set the same value in the deployment platform |
+| `GEMINI_API_KEY` | For cron | Daily challenge generation (`src/lib/ai/generate-daily-challenge.ts`) | Google AI Studio API key |
+| `GEMINI_MODEL` | No | Daily challenge model override | Defaults to `gemini-3.5-flash-lite` |
+| `LEAN_RUNNER_URL` | No | Remote Lean 4 runner requests (`src/lib/lean/warmup.ts`, verification scripts) | URL of the Lean runner service; without it, checks use the local static fallback |
+| `LEAN_RUNNER_SECRET` | No | Authenticated `/check` calls to the Lean runner | Shared secret configured on the runner |
+| `NEXT_PUBLIC_SITE_URL` | No | Canonical URLs, `sitemap.xml`, `robots.txt`, Open Graph image (`src/lib/site.ts`) | Production origin, e.g. `https://borhan.example.com`; falls back to Vercel URL env vars, then `http://localhost:3000` |
+| `VERIFY_LIVE_RUNNER` | No | `scripts/verify-hybrid.ts` | Set to `1` to opt in to probing `LEAN_RUNNER_URL`’s `/health` endpoint |
+
+## Database migrations
+
+SQL migrations live in `supabase/migrations/` and must be applied in filename order (timestamps ascending). The schema covers profiles, progress, curriculum (units/lessons/steps), practice exercises, daily challenges, leaderboard RPCs, community forum, and the projects workspace.
+
+With the [Supabase CLI](https://supabase.com/docs/guides/cli):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+supabase link --project-ref <your-project-ref>
+supabase db push
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Or apply them manually with `psql`/the SQL editor, executing each `supabase/migrations/*.sql` file in ascending filename order. Migration files contain their own `begin; ... commit;` blocks.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+pgTAP database tests live in `supabase/tests/` and can be run with `supabase test db` against a local Supabase/Postgres instance.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Cron job
 
-## Learn More
+`vercel.json` schedules `GET /api/cron/daily-challenge` at `35 20 * * *` (UTC), which is 00:05 Asia/Tehran.
 
-To learn more about Next.js, take a look at the following resources:
+- Set `CRON_SECRET`, `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL` in the deployment environment.
+- Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` automatically when `CRON_SECRET` is configured.
+- Manual invocation must include `Authorization: Bearer <CRON_SECRET>`; requests without it get `401`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Script | Description |
+| --- | --- |
+| `npm run dev` | Start the Next.js dev server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run unit tests (`tsx --test tests/*.test.ts`) |
+| `npm run verify:content` | Verify lessons and practice exercises data |
+| `npm run verify:projects` | Verify project bundler, proof analyzer, templates and seeded projects (live kernel check requires `LEAN_RUNNER_URL` + `LEAN_RUNNER_SECRET`) |
+| `npm run verify:hybrid` | Verify signature guard, output adapter, hybrid fallback and rate limiter (live runner checks skipped unless configured; health probe requires `VERIFY_LIVE_RUNNER=1`) |
 
-## Deploy on Vercel
+Typecheck with `npx next typegen && npx tsc --noEmit` (Next.js generates route/layout types under `.next/`).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```text
+src/
+  app/                  Next.js App Router routes (marketing, auth, app pages, API routes, metadata routes)
+  components/           UI and feature components (community, projects, practice, landing, auth, ui)
+  engine/               Progress store/sync, lesson runner, schema
+  lib/                  Supabase clients, Lean runner/guard/adapter, project helpers, AI, auth route guard
+  data/                 Static copy, curriculum/exercise metadata, landing content
+scripts/                Content and Lean pipeline verification scripts
+supabase/
+  migrations/           Ordered SQL schema + RPC migrations
+  tests/                pgTAP database tests
+tests/                  Node test-runner unit tests
+```
+
+## CI
+
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: installs dependencies, generates Next.js route types, typechecks, lints, runs unit tests, and runs `verify:content`, `verify:projects`, and `verify:hybrid`.
