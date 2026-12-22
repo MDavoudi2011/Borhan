@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { PROJECT_TEMPLATES } from "@/data/projects";
+import { readJsonWithLimit } from "@/lib/http/read-json";
 import { analyzeProjectProofs } from "@/lib/projects/proof-analyzer";
 import {
   createProjectSchema,
@@ -233,8 +234,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const rawBody: unknown = await request.json().catch(() => null);
-    const parsed = createProjectSchema.safeParse(rawBody);
+    const bodyResult = await readJsonWithLimit(request);
+    if (!bodyResult.ok) {
+      return NextResponse.json(
+        { error: bodyResult.message },
+        { status: bodyResult.status, headers: NO_STORE_HEADERS }
+      );
+    }
+    const parsed = createProjectSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       const firstIssue =
         parsed.error.issues[0]?.message ?? "اطلاعات پروژه نامعتبر است.";

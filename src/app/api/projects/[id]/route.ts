@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonWithLimit } from "@/lib/http/read-json";
 import {
   hasDuplicateFileNames,
   isUuid,
@@ -71,8 +72,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const rawBody: unknown = await request.json().catch(() => null);
-    const parsed = updateProjectSchema.safeParse(rawBody);
+    const bodyResult = await readJsonWithLimit(request, 512 * 1024);
+    if (!bodyResult.ok) {
+      return NextResponse.json(
+        { error: bodyResult.message },
+        { status: bodyResult.status, headers: NO_STORE_HEADERS }
+      );
+    }
+    const parsed = updateProjectSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       const firstIssue =
         parsed.error.issues[0]?.message ?? "اطلاعات ارسالی نامعتبر است.";

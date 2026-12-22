@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { readJsonWithLimit } from "@/lib/http/read-json";
 import { checkRequestSchema, MAX_CHECK_CODE_BYTES } from "@/lib/lean/check-request";
 import { resolveAuthoritativeStarter } from "@/lib/lean/authoritative-starter";
 import { checkRateLimit, getClientIpKey } from "@/lib/lean/rate-limit";
@@ -33,8 +34,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const rawBody: unknown = await request.json().catch(() => null);
-    const parsed = checkRequestSchema.safeParse(rawBody);
+    const bodyResult = await readJsonWithLimit(request);
+    if (!bodyResult.ok) {
+      return NextResponse.json(
+        { error: bodyResult.message },
+        { status: bodyResult.status, headers: NO_STORE_HEADERS }
+      );
+    }
+    const parsed = checkRequestSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       const firstIssue =
         parsed.error.issues[0]?.message ?? "اطلاعات ارسالی نامعتبر است.";

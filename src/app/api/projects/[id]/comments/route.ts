@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonWithLimit } from "@/lib/http/read-json";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { createProjectCommentSchema } from "@/lib/projects/schemas";
 import { resolveProjectByIdOrSlug } from "@/lib/projects/server-helpers";
@@ -42,8 +43,14 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const rawBody: unknown = await request.json().catch(() => null);
-    const parsed = createProjectCommentSchema.safeParse(rawBody);
+    const bodyResult = await readJsonWithLimit(request);
+    if (!bodyResult.ok) {
+      return NextResponse.json(
+        { error: bodyResult.message },
+        { status: bodyResult.status, headers: NO_STORE_HEADERS }
+      );
+    }
+    const parsed = createProjectCommentSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "متن نظر نامعتبر است." },

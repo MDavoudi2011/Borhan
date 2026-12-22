@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { readJsonWithLimit } from "@/lib/http/read-json";
 import { checkRateLimit, getClientIpKey } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
 import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
@@ -59,8 +60,14 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const rawBody: unknown = await request.json().catch(() => ({}));
-    const parsed = verifyProjectRequestSchema.safeParse(rawBody);
+    const bodyResult = await readJsonWithLimit(request);
+    if (!bodyResult.ok) {
+      return NextResponse.json(
+        { error: bodyResult.message },
+        { status: bodyResult.status, headers: NO_STORE_HEADERS }
+      );
+    }
+    const parsed = verifyProjectRequestSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "درخواست بررسی نامعتبر است." },

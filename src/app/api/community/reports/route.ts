@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readJsonWithLimit } from "@/lib/http/read-json";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
@@ -31,8 +32,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const rawBody: unknown = await request.json().catch(() => null);
-    const parsed = createReportSchema.safeParse(rawBody);
+    const bodyResult = await readJsonWithLimit(request);
+    if (!bodyResult.ok) {
+      return NextResponse.json(
+        { error: bodyResult.message },
+        { status: bodyResult.status }
+      );
+    }
+    const parsed = createReportSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "اطلاعات واردشده نامعتبر است." },

@@ -4,12 +4,15 @@ import {
   sanitizeLeanCode,
   updateAnswerSchema,
 } from "@/engine/community-schema";
+import { readJsonWithLimit } from "@/lib/http/read-json";
 import { checkUserRateLimit } from "@/lib/lean/rate-limit";
 import { verifyHybrid } from "@/lib/lean/verify-hybrid";
 import { pingLeanRunnerHealth, shouldTriggerWarmup } from "@/lib/lean/warmup";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import type { ForumAnswerDetailRow } from "@/lib/supabase/types";
+
+export const maxDuration = 20;
 
 const uuidSchema = z.string().uuid();
 
@@ -46,8 +49,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const rawBody: unknown = await request.json().catch(() => null);
-    const parsed = updateAnswerSchema.safeParse(rawBody);
+    const bodyResult = await readJsonWithLimit(request);
+    if (!bodyResult.ok) {
+      return NextResponse.json(
+        { error: bodyResult.message },
+        { status: bodyResult.status }
+      );
+    }
+    const parsed = updateAnswerSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0]?.message ?? "اطلاعات واردشده نامعتبر است.";
       return NextResponse.json({ error: firstIssue }, { status: 400 });
