@@ -42,11 +42,12 @@ const ARABIC_CHARS = /[\u064A\u0643]/;
 const SURROGATE_EMOJI = /[\uD83C-\uDBFF][\uDC00-\uDFFF]/;
 const FORBIDDEN_TERM_WORD = /ترم/;
 
-interface ExtractedLesson {
+export interface ExtractedLesson {
   readonly unitSlug: string;
   readonly slug: string;
   readonly title: string;
   readonly comingSoon: boolean;
+  readonly lessonKind: "lesson" | "exam";
   readonly stepsJson: string;
 }
 
@@ -61,9 +62,9 @@ interface ExtractedExercise {
   readonly solutionCode: string;
 }
 
-function extractLessonsFromSql(sql: string): ExtractedLesson[] {
+export function extractLessonsFromSql(sql: string): ExtractedLesson[] {
   const regex =
-    /\(\s*\(select id from public\.units where slug = '([^']+)'\),\s*'([^']+)',\s*\d+,\s*'([^']+)',\s*'[^']+',\s*'[^']+',\s*\d+,\s*\$json\$([\s\S]*?)\$json\$::jsonb,\s*(true|false),\s*true(?:\s*,\s*'(?:lesson|exam)')?\s*\)/g;
+    /\(\s*\(select id from public\.units where slug = '([^']+)'\),\s*'([^']+)',\s*\d+,\s*'([^']+)',\s*'[^']+',\s*'[^']+',\s*\d+,\s*\$json\$([\s\S]*?)\$json\$::jsonb,\s*(true|false),\s*true(?:\s*,\s*'(lesson|exam)')?\s*\)/g;
 
   const out: ExtractedLesson[] = [];
   for (const match of sql.matchAll(regex)) {
@@ -73,9 +74,70 @@ function extractLessonsFromSql(sql: string): ExtractedLesson[] {
       title: match[3],
       stepsJson: match[4],
       comingSoon: match[5] === "true",
+      lessonKind: match[6] === "exam" ? "exam" : "lesson",
     });
   }
   return out;
+}
+
+export function validateLessonKinds(
+  lessons: readonly ExtractedLesson[]
+): string[] {
+  const errors: string[] = [];
+  const live = lessons.filter((lesson) => !lesson.comingSoon);
+  const liveExams = live.filter((lesson) => lesson.lessonKind === "exam");
+  const expectedExamSlugs = [0, 1, 2, 3, 4, 5].map(
+    (unit) => `unit-${unit}-exam`
+  );
+
+  if (liveExams.length !== 6) {
+    errors.push(`Expected exactly 6 live exams, found ${liveExams.length}.`);
+  }
+
+  const liveExamSlugs = new Set(liveExams.map((lesson) => lesson.slug));
+  for (const slug of expectedExamSlugs) {
+    if (!liveExamSlugs.has(slug)) {
+      errors.push(`Expected live exam "${slug}" with lesson_kind = 'exam'.`);
+    }
+  }
+
+  for (const lesson of live) {
+    if (lesson.slug.endsWith("-exam") && lesson.lessonKind !== "exam") {
+      errors.push(
+        `Lesson "${lesson.slug}" is an exam by slug but has lesson_kind '${lesson.lessonKind}'.`
+      );
+    }
+    if (!lesson.slug.endsWith("-exam") && lesson.lessonKind === "exam") {
+      errors.push(
+        `Non-exam lesson "${lesson.slug}" must not have lesson_kind 'exam'.`
+      );
+    }
+  }
+
+  const examsByUnit = new Map<string, number>();
+  for (const exam of liveExams) {
+    examsByUnit.set(
+      exam.unitSlug,
+      (examsByUnit.get(exam.unitSlug) ?? 0) + 1
+    );
+  }
+  for (const unitSlug of [
+    "unit-0",
+    "unit-1",
+    "unit-2",
+    "unit-3",
+    "unit-4",
+    "unit-5",
+  ]) {
+    const count = examsByUnit.get(unitSlug) ?? 0;
+    if (count !== 1) {
+      errors.push(
+        `Expected exactly 1 live exam in ${unitSlug}, found ${count}.`
+      );
+    }
+  }
+
+  return errors;
 }
 
 function extractExercisesFromSql(sql: string): ExtractedExercise[] {
@@ -123,6 +185,8 @@ function verifyCurriculum(errors: string[]): void {
       `Expected 31 playable lessons across Units 0-5 (25 lessons + 6 unit exams), found ${playable.length}.`
     );
   }
+
+  errors.push(...validateLessonKinds(allLessons));
 
   const seenSlugs = new Set<string>();
   const seenStepIds = new Set<string>();
