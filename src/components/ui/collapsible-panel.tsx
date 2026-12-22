@@ -15,6 +15,7 @@ export function CollapsiblePanel({
   return (
     <div
       aria-hidden={!open}
+      inert={!open}
       className={cn(
         "grid transition-[grid-template-rows,opacity] duration-250 ease-out",
         open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
