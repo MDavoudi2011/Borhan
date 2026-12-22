@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { PROJECT_TEMPLATES } from "@/data/projects";
 import { readJsonWithLimit } from "@/lib/http/read-json";
+import {
+  MAX_PROJECT_OFFSET,
+  MAX_PROJECT_SEARCH_LENGTH,
+  sanitizeProjectSearch,
+} from "@/lib/projects/search-query";
 import { analyzeProjectProofs } from "@/lib/projects/proof-analyzer";
 import {
   createProjectSchema,
@@ -52,13 +57,26 @@ export async function GET(request: Request) {
     const scope = parseScope(url.searchParams.get("scope"));
     const sort = parseSort(url.searchParams.get("sort"));
     const verifiedOnly = url.searchParams.get("verified") === "true";
-    const search = url.searchParams.get("search")?.trim() ?? "";
+    const rawSearch = url.searchParams.get("search")?.trim() ?? "";
+    if (rawSearch.length > MAX_PROJECT_SEARCH_LENGTH) {
+      return NextResponse.json(
+        { error: "عبارت جستجو بیش از حد طولانی است." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+    const search = sanitizeProjectSearch(rawSearch);
     const rawTag = url.searchParams.get("tag")?.trim() ?? "";
     const tag = PROJECT_TAG_SLUGS.includes(rawTag as ProjectTagSlug)
       ? (rawTag as ProjectTagSlug)
       : null;
     const limit = parseLimit(url.searchParams.get("limit"));
     const offset = parseOffset(url.searchParams.get("offset"));
+    if (offset > MAX_PROJECT_OFFSET) {
+      return NextResponse.json(
+        { error: "مقدار offset بیش از حد مجاز است." },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
 
     const user = await getAuthenticatedUser().catch(() => null);
     if ((scope === "mine" || scope === "starred") && !user) {
@@ -111,8 +129,7 @@ export async function GET(request: Request) {
       query = query.contains("tags", [tag]);
     }
     if (search) {
-      const safe = search.replace(/[%_,]/g, " ");
-      query = query.or(`title.ilike.%${safe}%,summary.ilike.%${safe}%`);
+      query = query.or(`title.ilike.%${search}%,summary.ilike.%${search}%`);
     }
 
     if (sort === "newest") {
